@@ -91,6 +91,10 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .it{background:var(--panel2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .it .p{color:var(--gold)}
+.it .ico{width:64px;height:64px;margin:0 auto;display:block;background:#0003;border-radius:12px;padding:4px}
+.it .nm{font-size:18px;text-align:center}.it .up{font-size:14px;color:#cfe3ff}.it .up b{color:var(--hp);font-weight:400}
+.boxit{box-shadow:0 0 0 2px #b57bff}.shake{animation:shk .12s linear infinite}@keyframes shk{0%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}100%{transform:rotate(-3deg)}}
+.boxres{display:flex;gap:12px;align-items:center;background:#3b1f4f;border-radius:12px;padding:10px 14px;margin:8px 0;font-size:18px;box-shadow:0 0 0 2px var(--gold)}.boxres .ico{width:56px;height:56px;flex:none}
 .it.own{outline:2px solid var(--hp)}
 .box h3{margin:14px 0 8px;font-weight:400;color:var(--dim)}
 .formula{background:var(--panel2);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:19px}
@@ -272,8 +276,8 @@ const meHTML=(id,job)=>{if(P&&P.pix)return`<img src="${P.pix}" class="spr pixel"
 const sprite=(k,id)=>`<svg viewBox="0 0 120 120" class="spr" id="${id}">${SPR[k]}</svg>`;
 
 /* ---------- 데이터 ---------- */
-const WEAP=[{n:'나무 막대',atk:0,c:0,col:'#c9955a'},{n:'컴퍼스 단검',atk:5,c:30,col:'#dfe6ee'},{n:'원주율의 창',atk:12,c:90,col:'#8fd3f4'},{n:'반지름 대검',atk:20,c:200,col:'#b9f0c9'},{n:'지름 도끼',atk:30,c:380,col:'#ffb070'},{n:'은빛 원월도',atk:42,c:650,col:'#eef0ff'},{n:'전설의 검 π',atk:60,c:1000,col:'#f2c14e'}];
-const ARM=[{n:'천 옷',def:0,c:0},{n:'나무 원방패',def:2,c:25},{n:'강철 원방패',def:5,c:100},{n:'고리 갑옷',def:9,c:260},{n:'원형 성벽 갑옷',def:14,c:550},{n:'천체 갑옷',def:20,c:900}];
+const WEAP=[{n:'나무 막대',atk:0,c:0,col:'#c9955a'},{n:'컴퍼스 단검',atk:5,c:30,col:'#dfe6ee'},{n:'원주율의 창',atk:12,c:90,col:'#8fd3f4'},{n:'반지름 대검',atk:20,c:200,col:'#b9f0c9'},{n:'지름 도끼',atk:30,c:380,col:'#ffb070'},{n:'은빛 원월도',atk:42,c:650,col:'#eef0ff'},{n:'전설의 검 π',atk:60,c:1000,col:'#f2c14e'},{n:'무지개 원반',atk:80,c:1500,col:'#ff8fd8'},{n:'태양의 고리검',atk:100,c:2200,col:'#ffb347'},{n:'무한의 원 ∞',atk:130,c:3000,col:'#b57bff'}];
+const ARM=[{n:'천 옷',def:0,c:0},{n:'나무 원방패',def:2,c:25},{n:'강철 원방패',def:5,c:100},{n:'고리 갑옷',def:9,c:260},{n:'원형 성벽 갑옷',def:14,c:550},{n:'천체 갑옷',def:20,c:900},{n:'구름 망토',def:27,c:1300},{n:'별빛 갑옷',def:35,c:1900},{n:'원주율 왕관 갑옷',def:45,c:2700}];
 const MON={
  slime:{n:'동글 슬라임',hp:20,atk:5,exp:6,coin:5,sp:55},
  wolf:{n:'굴렁쇠 늑대',hp:26,atk:6,exp:8,coin:6,sp:85},
@@ -294,8 +298,8 @@ const NEW=()=>({job:'',cls:'',hero:'prince',lv:1,exp:0,hp:40,coin:0,w:0,a:0,pot:
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const HN=()=>P.hero==='princess'?'공주':'왕자';
-const maxhp=()=>40+(P.lv-1)*14;
-const atk=()=>10+(P.lv-1)*4+WEAP[P.w].atk;
+const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15;
+const atk=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3;
 const def=()=>ARM[P.a].def;
 const need=()=>P.lv*25;
 let floorNow=1;
@@ -321,9 +325,9 @@ function genStage(i,seed){
  let c=0,top=12;
  for(;c<8;c++)col(c,top);put(top-1,1,'<');
  if(SHOPS.includes(i))put(top-1,5,'$');
- const pool=['flat','flat','pit','step','plats','coins','step','ladder'];
- if(hard>=2)pool.push('spike','mover','plats','pit');
- if(hard>=3)pool.push('spike','mover','plats','ladder');
+ const pool=['flat','pit','step','plats','coins','ladder','stones','stairs','twolevel','zigzag','flat','stairs'];
+ if(hard>=2)pool.push('spike','mover','plats','pit','stones','twolevel','spikeplat');
+ if(hard>=3)pool.push('spike','mover','zigzag','ladder','spikeplat','stones');
  if(hard>=4)pool.push('mover','spike','plats');
  let lastT='';
  while(c<W-12){
@@ -339,6 +343,20 @@ function genStage(i,seed){
    while(x<c+wd-2){pr=Math.max(4,Math.min(top,pr+ri(-2,1)));put(pr,x,'=');put(pr,x+1,'=');if(rnd()<.6)coins.push([pr-1,x]);x+=2+gap}
    c+=wd;for(let k=0;k<3;k++)col(c+k,top);c+=3}
   else if(t==='mover'){const wd=ri(7,9);movers.push({x0:c*TS,x1:(c+wd-3)*TS,x:c*TS,y:top*TS,w:3*TS,sp:60+hard*12,dir:1,dx:0});c+=wd;for(let k=0;k<3;k++)col(c+k,top);c+=3}
+  else if(t==='stones'){const n=ri(3,hard>=3?5:4);let x=c,r=top;for(let k=0;k<n;k++){x+=3;r=Math.max(5,Math.min(12,top+ri(-2,1)));put(r,x,'#');put(r,x+1,'#');if(rnd()<.5)coins.push([r-2,x])}
+   c=x+4;top=Math.max(6,Math.min(12,r+ri(-1,1)));for(let k=0;k<4;k++)col(c+k,top);if(rnd()<.5)mons.push([top-1,c+2]);c+=4}
+  else if(t==='stairs'){const up=Math.min(3,top-5);if(up<2){for(let k=0;k<4;k++)col(c+k,top);c+=4;continue}
+   for(let s2=0;s2<=up;s2++){col(c,top-s2);col(c+1,top-s2);c+=2}const pl=ri(3,5),ht=top-up;for(let k=0;k<pl;k++)col(c+k,ht);mons.push([ht-1,c+Math.floor(pl/2)]);for(let k=0;k<pl;k++)coins.push([ht-2,c+k]);c+=pl;
+   for(let s2=up-1;s2>=0;s2--){col(c,top-s2);col(c+1,top-s2);c+=2}}
+  else if(t==='twolevel'){const L=ri(12,15),up=top-4;if(up<4){for(let k=0;k<5;k++)col(c+k,top);c+=5;continue}
+   for(let k=0;k<L;k++)col(c+k,top);for(let r=up;r<top;r++)put(r,c+1,'H');for(let k=2;k<L-1;k++)put(up,c+k,'=');
+   for(let k=3;k<L-2;k+=2)coins.push([up-1,c+k]);mons.push([up-1,c+Math.floor(L/2)]);mons.push([top-1,c+L-3]);
+   const s0=c+ri(4,6);for(let k=0;k<(hard>=2?3:2);k++)put(top-1,s0+k,'^');c+=L}
+  else if(t==='zigzag'){const L=10;for(let k=0;k<L;k++)col(c+k,top);const h=Math.min(3,Math.floor((top-3)/3));
+   for(let l=1;l<=h;l++){const pc=l%2?c+1:c+5;for(let k=0;k<3;k++)put(top-3*l,pc+k,'=');if(l===h){for(let k=0;k<3;k++)coins.push([top-3*l-1,pc+k])}}
+   if(rnd()<.7)mons.push([top-1,c+L-2]);c+=L}
+  else if(t==='spikeplat'){const L=ri(9,11);for(let k=0;k<L;k++)col(c+k,top);for(let k=2;k<L-2;k++)put(top-1,c+k,'^');
+   let x=c+1;while(x<c+L-2){const r=top-ri(3,4);put(r,x,'=');put(r,x+1,'=');x+=3}coins.push([top-5,c+Math.floor(L/2)]);c+=L}
   else if(t==='spike'){const len=7;for(let k=0;k<len;k++)col(c+k,top);const s0=c+ri(2,3),sl=hard>=3?3:2;for(let k=0;k<sl;k++)put(top-1,s0+k,'^');c+=len}
   else if(t==='ladder'){const nt=Math.max(5,top-5);if(top-nt<4){for(let k=0;k<4;k++)col(c+k,top);c+=4;continue}
    col(c,top);for(let r=nt;r<top;r++)put(r,c,'H');c++;const len=ri(5,8);for(let k=0;k<len;k++)col(c+k,nt);if(rnd()<.6)mons.push([nt-1,c+ri(2,len-2)]);top=nt;c+=len}
@@ -431,8 +449,8 @@ function step(dt){
  }
  jumpBuf-=dt;H.coy-=dt;
  if(H.climb){H.vx=dx*90;H.vy=((K.down?1:0)-(K.up?1:0))*180;if(jumpBuf>0){H.climb=false;H.vy=-JV*.85;jumpBuf=0}}
- else{H.vx=H.kb>0?H.kbv:dx*SPD;H.vy=Math.min(900,H.vy+GRAV*dt);
-  if(jumpBuf>0&&(H.gr||H.coy>0)){H.vy=-JV;H.gr=false;H.coy=0;jumpBuf=0;H.on=null;burst(H.x,H.y,'#ffffffaa',5)}}
+ else{H.vx=H.kb>0?H.kbv:dx*SPD*(P&&P.boots?1.15:1);H.vy=Math.min(900,H.vy+GRAV*dt);
+  if(jumpBuf>0&&(H.gr||H.coy>0)){H.vy=-JV*(P&&P.feather?1.1:1);H.gr=false;H.coy=0;jumpBuf=0;H.on=null;burst(H.x,H.y,'#ffffffaa',5)}}
  H.kb-=dt;H.walk+=dx&&H.gr?dt:0;
  const nx=H.x+H.vx*dt;if(!wall(nx,H.y))H.x=nx;
  const py=H.y;let ny=H.y+H.vy*dt;const wasGr=H.gr;H.gr=false;H.on=null;
@@ -450,6 +468,7 @@ function step(dt){
  if(H.gr&&!H.on){const r=Math.floor(H.y/TS);if(T(r,Math.floor((H.x-14)/TS))==='#'&&T(r,Math.floor((H.x+14)/TS))==='#'&&!'^'.includes(tileAt(H.x-30,H.y-1))&&tileAt(H.x+30,H.y-1)!=='^')H.safe={x:H.x,y:H.y}}
  if(H.y>ROWS*TS+120){H.x=H.safe.x;H.y=H.safe.y;H.vy=0;H.inv=1.2;toast('앗, 떨어졌다! 조금 전 자리로 돌아왔어요.')}
  if(tileAt(H.x-10,H.y-4)==='^'||tileAt(H.x+10,H.y-4)==='^'){if(H.inv<=0){hurt(Math.round(6*mult(MI)),H.x+H.face*10);H.vy=-520}}
+ if(P&&P.mag)for(const c of coins)if(!c.got){const dx=H.x-c.x,dy=H.y-24-c.y,d=Math.hypot(dx,dy);if(d<170&&d>1){c.x+=dx/d*420*dt;c.y+=dy/d*420*dt}}
  for(const c of coins){if(!c.got&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<30){c.got=true;const v=2+wOf(MI);P.coin+=v;pop(c.x,c.y-10,'+'+v,'#f2c14e');burst(c.x,c.y,'#f2c14e',6);hud()}}
  for(const m of mons){
   if(m.dead){m.rt-=dt;if(m.rt<=0&&Math.abs(H.x-m.hx)>340)Object.assign(m,newMon(m.hx,m.hy));continue}
@@ -671,19 +690,67 @@ function answer(v){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function openMenu(html){mode='menu';clearKeys();$('#mbox').innerHTML=html+`<div class="row"><button class="pri" id="mclose">닫기 (Esc)</button></div>`;$('#menu').classList.add('on');$('#mclose').onclick=closeMenu;$('#mbox').onclick=null;$('#mbox').onsubmit=null;setTimeout(()=>{const f=$('#mbox input')||$('#mclose');if(f)f.focus()},50)}
 function closeMenu(){$('#menu').classList.remove('on');mode='world';clearKeys();hud()}
-const POT=15;
-function openShop(){
+const ICOL={w:['#c9955a','#dfe6ee','#8fd3f4','#b9f0c9','#ffb070','#eef0ff','#f2c14e','#ff8fd8','#ffb347','#b57bff'],a:['#cfc2a8','#b98a4a','#9fb0c4','#c0c8d8','#e8d9a8','#a8d8ff','#f4f4ff','#ffe28a','#f2c14e']};
+function icon(kind,i){const O='stroke="#2b1d2e" stroke-width="3" stroke-linejoin="round"';let b='';
+ if(kind==='w'){const c=ICOL.w[i]||'#ddd';
+  if(i===1)b=`<path d="M32 8 L38 36 L32 42 L26 36Z" fill="${c}" ${O}/><rect x="22" y="40" width="20" height="5" fill="#f2c14e" ${O}/><rect x="29" y="45" width="6" height="12" fill="#6b4226" ${O}/><circle cx="32" cy="28" r="9" fill="none" stroke="#2b1d2e" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+  else if(i===2)b=`<rect x="30" y="18" width="4" height="40" fill="#8a6a3a" ${O}/><path d="M32 4 L40 20 L32 24 L24 20Z" fill="${c}" ${O}/><text x="32" y="17" font-size="9" text-anchor="middle" fill="#2b1d2e">π</text>`;
+  else if(i===3)b=`<path d="M27 6 L37 6 L39 40 L25 40Z" fill="${c}" ${O}/><rect x="18" y="40" width="28" height="6" fill="#f2c14e" ${O}/><rect x="29" y="46" width="6" height="12" fill="#6b4226" ${O}/><line x1="32" y1="10" x2="32" y2="38" stroke="#fff8" stroke-width="2"/>`;
+  else if(i===4)b=`<rect x="29" y="14" width="6" height="44" fill="#8a6a3a" ${O}/><path d="M35 10 A16 16 0 0 1 35 40 L35 10Z" fill="${c}" ${O}/><path d="M29 10 A16 16 0 0 0 29 40 L29 10Z" fill="${c}" ${O}/>`;
+  else if(i===5)b=`<path d="M20 50 Q14 20 40 6 Q28 26 36 44 Z" fill="${c}" ${O}/><rect x="30" y="44" width="6" height="14" fill="#6b4226" ${O}/>`;
+  else if(i===6)b=`<path d="M28 4 L36 4 L38 40 L26 40Z" fill="${c}" ${O}/><circle cx="32" cy="44" r="7" fill="#e05263" ${O}/><rect x="16" y="38" width="32" height="5" fill="#f2c14e" ${O}/><rect x="29" y="50" width="6" height="10" fill="#6b4226" ${O}/><text x="32" y="28" font-size="12" text-anchor="middle" fill="#7a4a00">π</text>`;
+  else if(i===7)b=`<circle cx="32" cy="32" r="22" fill="none" stroke="#2b1d2e" stroke-width="12"/><circle cx="32" cy="32" r="22" fill="none" stroke="url(#rb)" stroke-width="8"/><defs><linearGradient id="rb"><stop offset="0" stop-color="#ff5470"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#6aa8ff"/></linearGradient></defs>`;
+  else if(i===8)b=`${[0,1,2,3,4,5,6,7].map(k=>`<line x1="32" y1="32" x2="${32+26*Math.cos(k*.785)}" y2="${32+26*Math.sin(k*.785)}" stroke="#ffb347" stroke-width="4"/>`).join('')}<circle cx="32" cy="32" r="14" fill="${c}" ${O}/><circle cx="32" cy="32" r="6" fill="#fff6"/>`;
+  else b=`<path d="M10 32 C10 18 26 18 32 32 C38 46 54 46 54 32 C54 18 38 18 32 32 C26 46 10 46 10 32Z" fill="none" stroke="#2b1d2e" stroke-width="10"/><path d="M10 32 C10 18 26 18 32 32 C38 46 54 46 54 32 C54 18 38 18 32 32 C26 46 10 46 10 32Z" fill="none" stroke="${c}" stroke-width="6"/>`;}
+ else if(kind==='a'){const c=ICOL.a[i]||'#ccc';
+  if(i<=2)b=`<circle cx="32" cy="32" r="22" fill="${c}" ${O}/><circle cx="32" cy="32" r="13" fill="none" stroke="#2b1d2e" stroke-width="2.5"/><circle cx="32" cy="32" r="4" fill="#2b1d2e"/>`;
+  else if(i===6)b=`<path d="M12 18 Q32 4 52 18 L50 54 Q32 62 14 54Z" fill="${c}" ${O}/><path d="M18 26 Q32 16 46 26" fill="none" stroke="#fff" stroke-width="3"/>`;
+  else b=`<path d="M14 14 L24 10 Q32 16 40 10 L50 14 L54 28 L46 30 L46 56 L18 56 L18 30 L10 28Z" fill="${c}" ${O}/><circle cx="32" cy="34" r="7" fill="${i===8?'#e05263':i===7?'#fff':'#2b1d2e33'}" ${O}/>${i===8?'<path d="M22 6 L26 0 L32 6 L38 0 L42 6Z" fill="#f2c14e" stroke="#2b1d2e" stroke-width="2"/>':''}`;}
+ else b={pot:`<path d="M24 10 h16 v10 l8 14 a16 16 0 1 1 -32 0 l8 -14z" fill="#ff6b7f" ${O}/><rect x="22" y="6" width="20" height="7" rx="2" fill="#c9955a" ${O}/><circle cx="26" cy="38" r="4" fill="#fff8"/>`,
+  ring:`<circle cx="32" cy="38" r="16" fill="none" stroke="#2b1d2e" stroke-width="10"/><circle cx="32" cy="38" r="16" fill="none" stroke="#f2c14e" stroke-width="6"/><path d="M32 8 L40 18 L32 26 L24 18Z" fill="#e05263" ${O}/>`,
+  neck:`<path d="M12 10 Q32 40 52 10" fill="none" stroke="#c0c8d8" stroke-width="4"/><path d="M32 30 C20 18 10 34 32 54 C54 34 44 18 32 30Z" fill="#5ad19a" ${O}/>`,
+  boots:`<path d="M18 8 h16 v28 l16 8 v10 H18z" fill="#6aa8ff" ${O}/><path d="M10 20 h6 M8 30 h8 M10 40 h6" stroke="#fff" stroke-width="3"/>`,
+  feather:`<path d="M48 6 C20 10 12 34 16 56 C30 48 52 30 48 6Z" fill="#f4f0ff" ${O}/><path d="M16 56 L40 20" stroke="#2b1d2e" stroke-width="2.5"/>`,
+  mag:`<path d="M14 10 v20 a18 18 0 0 0 36 0 v-20 h-10 v20 a8 8 0 0 1 -16 0 v-20z" fill="#e05263" ${O}/><rect x="14" y="8" width="10" height="8" fill="#eee" ${O}/><rect x="40" y="8" width="10" height="8" fill="#eee" ${O}/>`,
+  scroll:`<rect x="14" y="12" width="36" height="40" rx="4" fill="#f3e3b8" ${O}/><rect x="10" y="8" width="44" height="8" rx="4" fill="#c9955a" ${O}/><rect x="10" y="48" width="44" height="8" rx="4" fill="#c9955a" ${O}/><text x="32" y="40" font-size="16" text-anchor="middle" fill="#7a4a00" font-weight="bold">EXP</text>`,
+  box:`<rect x="10" y="24" width="44" height="32" rx="3" fill="#8e44ad" ${O}/><rect x="6" y="16" width="52" height="12" rx="3" fill="#b57bff" ${O}/><rect x="28" y="16" width="8" height="40" fill="#f2c14e" ${O}/><text x="32" y="50" font-size="18" text-anchor="middle" fill="#fff" font-weight="bold">?</text>`}[kind]||'';
+ return `<svg class="ico" viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`}
+const POT=15,BOX=100;
+const TOOLS=[
+ {k:'pot',n:'회복 물약',c:POT,d:()=>`K 키로 마시면 HP ${Math.round(maxhp()*.5)} 회복 (최대 HP의 절반)`,has:()=>`가진 개수 ${P.pot}개`,ok:()=>true,buy:()=>{P.pot++}},
+ {k:'pot3',ic:'pot',n:'물약 5개 묶음',c:65,d:()=>'회복 물약 5개 (1개 13코인꼴, 10코인 아껴요)',has:()=>`가진 개수 ${P.pot}개`,ok:()=>true,buy:()=>{P.pot+=5}},
+ {k:'ring',n:'힘의 반지',c:80,d:()=>`공격력 +3 (지금 ${atk()} → ${atk()+3}), 최대 5번`,has:()=>`${P.ra|0} / 5`,ok:()=>(P.ra|0)<5,buy:()=>{P.ra=(P.ra|0)+1}},
+ {k:'neck',n:'체력의 목걸이',c:80,d:()=>`최대 HP +15 (지금 ${maxhp()} → ${maxhp()+15}), 최대 5번`,has:()=>`${P.rh|0} / 5`,ok:()=>(P.rh|0)<5,buy:()=>{P.rh=(P.rh|0)+1;P.hp+=15}},
+ {k:'boots',n:'바람 신발',c:150,d:()=>'달리기 속도 +15%',has:()=>P.boots?'가지고 있어요':'',ok:()=>!P.boots,buy:()=>{P.boots=1}},
+ {k:'feather',n:'점프 깃털',c:150,d:()=>'점프 높이 +10%',has:()=>P.feather?'가지고 있어요':'',ok:()=>!P.feather,buy:()=>{P.feather=1}},
+ {k:'mag',n:'코인 자석',c:120,d:()=>'가까이(4칸 안) 있는 코인이 저절로 날아와요',has:()=>P.mag?'가지고 있어요':'',ok:()=>!P.mag,buy:()=>{P.mag=1}},
+ {k:'scroll',n:'경험치 두루마리',c:60,d:()=>`경험치 +${Math.round(need()*.4)} (레벨업에 필요한 양의 40%)`,has:()=>`지금 ${P.exp} / ${need()}`,ok:()=>P.exp<need(),buy:()=>{P.exp=Math.min(need(),P.exp+Math.round(need()*.4))}},
+];
+function openShop(msg,keep){
+ const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
  const card=(arr,i,cur,kind)=>{const it=arr[i],own=i<=cur;const st=kind==='w'?`공격력 +${it.atk}`:`방어력 +${it.def}`;
-  return `<div class="it ${i===cur?'own':''}"><div>${it.n}</div><div>${st}</div><div class="p">${it.c} 코인</div>${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">이미 더 좋은 장비</div>':`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>사기</button>`}</div>`};
+  const diff=kind==='w'?`<div class="up">지금 공격력 ${atk()} → <b>${atk()-WEAP[P.w].atk+it.atk}</b> (${it.atk-WEAP[P.w].atk>=0?'+':''}${it.atk-WEAP[P.w].atk})</div>`:`<div class="up">몬스터에게 맞을 때 피해 <b>${it.def}</b> 줄어요 (지금보다 ${it.def-ARM[P.a].def>=0?'+':''}${it.def-ARM[P.a].def})</div>`;
+  return `<div class="it ${i===cur?'own':''}">${icon(kind,i)}<div class="nm">${it.n}</div><div>${st}</div>${own?'':diff}<div class="p">${it.c} 코인</div>${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">이미 더 좋은 장비</div>':`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>사기</button>`}</div>`};
+ const tool=(t,i)=>`<div class="it">${icon(t.ic||t.k)}<div class="nm">${t.n}</div><div class="up">${t.d()}</div><div style="color:var(--dim)">${t.has()}</div><div class="p">${t.c} 코인</div><button data-b="t${i}" ${P.coin<t.c||!t.ok()?'disabled':''}>${t.ok()?'사기':'더 살 수 없어요'}</button></div>`;
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
+ ${msg?`<div class="boxres">${msg}</div>`:''}
+ <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
  <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>방어구</h3><div class="items">${ARM.map((_,i)=>i?card(ARM,i,P.a,'a'):'').join('')}</div>
- <h3>도구</h3><div class="items"><div class="it"><div>회복 물약</div><div>HP 절반 회복 (지금 ${P.pot}개)</div><div class="p">${POT} 코인</div><button data-b="p" ${P.coin<POT?'disabled':''}>사기</button></div></div>`);
- $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const v=b.dataset.b;
-  if(v==='p'){if(P.coin>=POT){P.coin-=POT;P.pot++}}
-  else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(P.coin>=arr[i].c){P.coin-=arr[i].c;if(v[0]==='w')P.w=i;else P.a=i}}
-  save();hud();openShop()};
+ <h3>도구와 장신구</h3><div class="items">${TOOLS.map(tool).join('')}</div>`);
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const v=b.dataset.b;let m='';
+  if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
+  if(v[0]==='t'){const t=TOOLS[+v.slice(1)];if(P.coin>=t.c&&t.ok()){P.coin-=t.c;t.buy();m=`<b>${t.n}</b>을(를) 샀어요!`}}
+  else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(P.coin>=arr[i].c){P.coin-=arr[i].c;if(v[0]==='w')P.w=i;else P.a=i;m=`<b>${arr[i].n}</b> 장착!`}}
+  save();hud();openShop(m,true)};
 }
+function openBox(){const r=Math.random();
+ if(r<.04&&P.w<WEAP.length-1){P.w++;return`${icon('w',P.w)}<div>🎉 대박! <b>${WEAP[P.w].n}</b>이(가) 나왔어요! 공격력이 ${atk()}가 됐어요.</div>`}
+ if(r<.14&&(P.ra|0)<5){P.ra=(P.ra|0)+1;return`${icon('ring')}<div><b>힘의 반지</b>! 공격력 +3 (지금 ${atk()})</div>`}
+ if(r<.24&&(P.rh|0)<5){P.rh=(P.rh|0)+1;P.hp+=15;return`${icon('neck')}<div><b>체력의 목걸이</b>! 최대 HP +15 (지금 ${maxhp()})</div>`}
+ if(r<.42){P.pot+=3;return`${icon('pot')}<div>회복 물약 <b>3개</b>! (지금 ${P.pot}개)</div>`}
+ if(r<.56){const g=Math.round(need()*.5);P.exp=Math.min(need(),P.exp+g);return`${icon('scroll')}<div>경험치 <b>+${g}</b>! (${P.exp} / ${need()})</div>`}
+ const c=r<.62?300:r<.75?150:r<.9?80:30;P.coin+=c;return`<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#f2c14e" stroke="#8a6a1a" stroke-width="4"/><text x="32" y="40" font-size="22" text-anchor="middle" fill="#8a6a1a">₩</text></svg><div>코인 <b>${c}개</b>${c>=150?'! 이득이에요 😆':c>=100?'!':'… 아쉬워요 😅'}</div>`}
 function openInn(){
  openMenu(`<h2>동그라미 여관</h2><p>"푹 쉬면 HP가 모두 돌아온단다. 하룻밤에 5코인이야. 돈이 없으면 그냥 재워줄게."</p><p>지금 HP ${P.hp} / ${maxhp()}</p><div class="row"><button id="rest">쉬기 (${P.coin>=5?'5코인':'무료'})</button></div>`);
  $('#mbox').onclick=e=>{if(e.target.id==='rest'){if(P.coin>=5)P.coin-=5;P.hp=maxhp();save();hud();openMenu('<h2>동그라미 여관</h2><p>푹 잤다! HP가 모두 회복되었어요.</p>')}};
@@ -742,7 +809,7 @@ function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?
 const memberMask=uid=>'updateMask.fieldPaths='+encodeURIComponent('members.`'+uid+'`');
 async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let i=0;i<5;i++)c+=TC[Math.random()*TC.length|0];
  try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{owner:enc(NET.uid),started:enc(false),members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
-async function teamJoin(c){await fbAuth();const d=await fs(`/teams/${c}`);const m=decF(d.fields).members||{};const live=Object.keys(m).filter(k=>k!==NET.uid);if(live.length>=6)throw new Error('full');
+async function teamJoin(c){await fbAuth();const d=await fs(`/teams/${c}`);const m=decF(d.fields).members||{};const live=Object.keys(m).filter(k=>k!==NET.uid);if(live.length>=5)throw new Error('full');
  await fs(`/teams/${c}?${memberMask(NET.uid)}&currentDocument.exists=true`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}
 async function teamLeave(){const c=NET.team;setTeam(null);if(!c||!NET.uid)return;try{await fs(`/teams/${c}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{}})})}catch(e){}}
 function setTeam(c){NET.team=c;NET.mates={};NET.started=false;NET.owner=null;NET.lastSent='';try{c?localStorage.setItem('wonju-team',c):localStorage.removeItem('wonju-team')}catch(e){}if(P)hud()}
@@ -773,7 +840,7 @@ function teamScreen(back){
  const draw=(msg='')=>{$('#trow').innerHTML=`<div style="width:100%;max-width:460px;margin:0 auto;text-align:left">
   <h2 style="margin:0 0 6px;text-align:center">팀 함께하기</h2>
   ${NET.team?`<p style="text-align:center">지금 팀 코드: <b style="color:var(--gold);font-size:28px;letter-spacing:4px">${NET.team}</b></p>`:''}
-  <p>팀을 만들면 다섯 글자 팀 코드가 나와요. 친구는 그 코드를 넣고 <b>참가하기</b>를 누르면 돼요. 같은 맵에 들어가면 서로 보여요. (최대 6명)</p>
+  <p>팀을 만들면 다섯 글자 팀 코드가 나와요. 친구는 그 코드를 넣고 <b>참가하기</b>를 누르면 돼요. 같은 맵에 들어가면 서로 보여요. (최대 5명)</p>
   <div class="row" style="justify-content:center"><button class="pri" id="tmk">새 팀 만들기</button></div>
   <div class="row" style="justify-content:center;margin-top:8px"><input id="tcode" maxlength="5" placeholder="팀 코드 (예: K7M2Q)" style="text-transform:uppercase;width:180px;text-align:center;letter-spacing:3px"><button id="tjn">참가하기</button></div>
   <p id="tmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
@@ -781,7 +848,7 @@ function teamScreen(back){
   const busy=t=>{$('#tmsg').textContent=t;$('#trow').querySelectorAll('button').forEach(b=>b.disabled=true)};
   $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요. 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르면 팀 대기실로 가요.`)}catch(e){draw(netMsg(e))}};
   $('#tjn').onclick=async()=>{const c=$('#tcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#tmsg').textContent='팀 코드 다섯 글자를 넣어 주세요.';return}busy('참가하는 중…');
-   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요! 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르고 캐릭터를 준비하면 팀 대기실로 가요.`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 6명)':netMsg(e))}};
+   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요! 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르고 캐릭터를 준비하면 팀 대기실로 가요.`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 5명)':netMsg(e))}};
   $('#tcode').onkeydown=e=>{if(e.key==='Enter')$('#tjn').click()};
   if($('#tlv'))$('#tlv').onclick=async()=>{busy('나가는 중…');await teamLeave();draw('팀에서 나왔어요.')};
   $('#tbk').onclick=back;
@@ -801,7 +868,7 @@ async function lobbyTick(){if(!LB||LB.busy)return;LB.busy=true;const L=LB;
   const ids=Object.keys(m).sort((a,b)=>(b===NET.owner)-(a===NET.owner));
   const rows=ids.map(k=>{const v=m[k];return`<tr${k===me?' style="color:var(--gold)"':''}><td>${k===NET.owner?'👑 ':''}${esc(v.nick)}${k===me?' (나)':''}</td><td>Lv ${v.lv}</td><td>${v.rd?'준비 완료':'준비 중…'}</td></tr>`}).join('');
   $('#lbox').innerHTML=`<h2 style="margin:0 0 4px">팀 대기실 <span style="color:var(--gold);letter-spacing:3px">${NET.team}</span></h2>
-   <p>친구에게 팀 코드 <b style="color:var(--gold)">${NET.team}</b>를 알려 주세요. 모두 들어오면 방장이 시작해요. (최대 6명)</p>
+   <p>친구에게 팀 코드 <b style="color:var(--gold)">${NET.team}</b>를 알려 주세요. 모두 들어오면 방장이 시작해요. (최대 5명)</p>
    <table class="rk"><thead><tr><th>이름</th><th>레벨</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
    <div class="row" style="justify-content:center;margin-top:14px">${boss?`<button class="pri" id="lgo" style="font-size:22px;padding:10px 28px">시작하기 (${ids.length}명)</button>`:`<p style="color:var(--gold);font-size:20px;margin:6px 0">👑 방장이 시작하기를 누르기를 기다리는 중…</p>`}</div>
    <div class="row" style="justify-content:center"><button id="lsolo">팀 나가고 혼자 하기</button></div>`;
