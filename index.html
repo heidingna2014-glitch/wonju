@@ -78,6 +78,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .qt{font-size:20px;margin:0 0 4px}
 .pi{color:var(--gold);font-size:16px}
 .ans{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#tcode{font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ans input{font:inherit;font-size:22px;width:170px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ch{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
 .ch button{text-align:left;background:#0005}
@@ -583,6 +584,7 @@ function draw(now){
  if(BO){drawSpr(IMG[BO.k],BO.x,BO.y,BO.size,-BO.dir,BO.hurt>0?.5:1);if(!BO.awake)label(ctx,BO.n,BO.x,BO.y-BO.size-12,'#ff8fa0')}
  for(const o of orbs){ctx.fillStyle='#ff5470';ctx.strokeStyle='#2b1d2e';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(o.x,o.y,13,0,6.3);ctx.fill();ctx.stroke();ctx.strokeStyle='#ffd0d8';ctx.beginPath();ctx.arc(o.x,o.y,7,0,6.3);ctx.stroke();ctx.lineWidth=1}
  for(const m of mons)if(!m.dead){const fy=m.k==='bat'||m.k==='ghost'?Math.sin(now/200+m.hx)*5-8:Math.abs(Math.sin(now/150+m.hx))*-3;drawSpr(IMG[m.k],m.x,m.y+fy,54,-m.dir,m.hurt>0?.5:1);if(m.hp<m.max)hpbar(m.x,m.y-62+fy,44,m.hp/m.max)}
+ {const tn=performance.now();drawMates(Math.min(.05,(tn-(draw.mt||tn))/1000));draw.mt=tn}
  if(P){
   H.bob=H.gr&&(K.left||K.right)?-Math.abs(Math.sin(H.walk*14))*4:0;
   const a=H.inv>0&&Math.floor(now/100)%2?.35:1;ctx.globalAlpha=a;
@@ -612,8 +614,8 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat"><b>${esc(P.n
 <span class="stat">코인 <b>${P.coin}</b></span>
 <span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>
 <span class="stat">${WEAP[P.w].n} · ${ARM[P.a].n} · 물약 ${P.pot}</span>
-${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
-$('#hud').addEventListener('click',e=>{if(e.target.id==='lvbtn')openQuiz()});
+${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
+$('#hud').addEventListener('click',e=>{if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
 
 /* ---------- 레벨업 시험 ---------- */
 let Q=null;
@@ -704,21 +706,109 @@ function openNotes(){
  <div class="formula"><b>고리 모양 넓이</b> = 큰 원 넓이 − 작은 원 넓이</div>
  <p style="color:var(--dim)">문제마다 원주율이 3.14, 3.1, 3 중 하나로 정해져 있어요. 꼭 확인하세요! 틀리면 풀이를 보여줘요.</p>`);
 }
+/* ---------- 온라인 (Firebase: 명예의 전당 · 팀) ---------- */
+const FB={key:'AIzaSyCMQmDC4xm5mr0Y1dHc0gSma2sWq3HyIrM',pid:'wonju-7e786'};
+const FSN=`projects/${FB.pid}/databases/(default)/documents`,FSB='https://firestore.googleapis.com/v1/'+FSN;
+const NET={uid:null,tok:null,exp:0,team:null,mates:{},lastW:0,lastR:0,lastSent:'',busy:false,fail:0,joinedAt:0};
+try{NET.team=localStorage.getItem('wonju-team')||null}catch(e){}
+const enc=v=>typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:Number.isInteger(v)?{integerValue:String(v)}:typeof v==='number'?{doubleValue:v}:{mapValue:{fields:encF(v)}};
+const encF=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null).map(([k,v])=>[k,enc(v)]));
+const dec=v=>'stringValue'in v?v.stringValue:'integerValue'in v?+v.integerValue:'doubleValue'in v?v.doubleValue:'booleanValue'in v?v.booleanValue:'mapValue'in v?decF(v.mapValue.fields||{}):'timestampValue'in v?v.timestampValue:null;
+const decF=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
+async function fbAuth(){
+ if(NET.tok&&Date.now()<NET.exp-60000)return NET.tok;
+ let rt=null;try{rt=localStorage.getItem('wonju-fb-rt')}catch(e){}
+ const keep=(tok,uid,exp,r)=>{NET.tok=tok;NET.uid=uid;NET.exp=Date.now()+(+exp||3600)*1000;try{localStorage.setItem('wonju-fb-rt',r)}catch(e){}return tok};
+ if(rt){try{const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)}).then(x=>x.json());
+  if(r.id_token)return keep(r.id_token,r.user_id,r.expires_in,r.refresh_token)}catch(e){}}
+ const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'}).then(x=>x.json());
+ if(!r.idToken)throw new Error(r.error&&r.error.message||'auth');
+ return keep(r.idToken,r.localId,r.expiresIn,r.refreshToken);
+}
+async function fs(path,opt={}){const tok=await fbAuth();const r=await fetch(FSB+path,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok}});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error&&j.error.status||('HTTP '+r.status));e.code=r.status;throw e}return j}
+const netMsg=e=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e.message)?'온라인 로그인이 아직 꺼져 있어요. 선생님께 알려 주세요.':e.code===403||/PERMISSION/.test(e.message)?'온라인 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.':'인터넷에 연결할 수 없어요.'+(location.hostname.endsWith('github.io')?'':' 팀과 전국 랭킹은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 돼요.');
+/* 명예의 전당 */
+const cut=(s,n)=>String(s||'').trim().slice(0,n);
+async function pushRank(){if(!P||!P.nick||!P.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
+ const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(300,P.lv|0),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0};
+ await fs(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:`${FSN}/ranks/${id}`,fields:encF(f)},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})}).catch(async e=>{throw e});
+ }catch(e){console.log('rank',e.message)}}
+async function pullRanks(){let out=[],tok='';for(let pg=0;pg<5;pg++){const r=await fetch(`${FSB}/ranks?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}&key=${FB.key}`);const j=await r.json();if(!r.ok){const e=new Error(j.error&&j.error.status||'HTTP');e.code=r.status;throw e}
+ for(const d of j.documents||[]){const o=decF(d.fields);o.id=d.name.split('/').pop();out.push(o)}tok=j.nextPageToken;if(!tok)break}return out}
+/* 팀 */
+const TC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function myMember(){return{nick:cut(P&&P.nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MI|0,x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:''}}
+const memberMask=uid=>'updateMask.fieldPaths='+encodeURIComponent('members.`'+uid+'`');
+async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let i=0;i<5;i++)c+=TC[Math.random()*TC.length|0];
+ try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
+async function teamJoin(c){await fbAuth();const d=await fs(`/teams/${c}`);const m=decF(d.fields).members||{};const live=Object.keys(m).filter(k=>k!==NET.uid);if(live.length>=6)throw new Error('full');
+ await fs(`/teams/${c}?${memberMask(NET.uid)}&currentDocument.exists=true`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}
+async function teamLeave(){const c=NET.team;setTeam(null);if(!c||!NET.uid)return;try{await fs(`/teams/${c}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{}})})}catch(e){}}
+function setTeam(c){NET.team=c;NET.mates={};NET.lastSent='';try{c?localStorage.setItem('wonju-team',c):localStorage.removeItem('wonju-team')}catch(e){}if(P)hud()}
+async function teamTick(){if(!NET.team||!P||!M||NET.busy||mode==='title')return;const now=Date.now();NET.busy=true;
+ try{const me=myMember(),sig=[me.map,Math.round(me.x/12),Math.round(me.y/12),me.f,me.lv,me.job].join(',');
+  if((sig!==NET.lastSent&&now-NET.lastW>1500)||now-NET.lastW>12000){await fs(`/teams/${NET.team}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(me)}}}}})});NET.lastW=now;NET.lastSent=sig}
+  if(now-NET.lastR>1800){const d=await fs(`/teams/${NET.team}`);NET.lastR=now;const m=decF(d.fields).members||{};
+   for(const k in NET.mates)if(!m[k])delete NET.mates[k];
+   for(const [k,v] of Object.entries(m)){if(k===NET.uid)continue;const o=NET.mates[k]||(NET.mates[k]={dx:v.x,dy:v.y,seen:now,ts:v.ts});if(o.ts!==v.ts){o.seen=now;o.ts=v.ts}if(o.map!==v.map){o.dx=v.x;o.dy=v.y}Object.assign(o,v)}
+   if(!NET.hudT||now-NET.hudT>5000){NET.hudT=now;hud()}}
+  NET.fail=0}catch(e){NET.fail++;if(e.code===404){toast('팀이 사라졌어요.');setTeam(null)}}finally{NET.busy=false}}
+setInterval(teamTick,500);
+const mateOn=o=>Date.now()-o.seen<25000;
+const mateImg={};
+function mateSprite(o){const key=o.pix?'p'+o.pix.length+o.pix.slice(-24):[o.hero,o.hair,o.cloth,o.job].join('|');if(!mateImg[key]){if(o.pix){const im=new Image();im.src=o.pix;im.pix=true;mateImg[key]=im}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth},o.job))}}return mateImg[key]}
+function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MI||!mateOn(o))continue;o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5);
+ drawSpr(mateSprite(o),o.dx,o.dy,60,o.f||1,.8);label(ctx,`${o.nick} Lv${o.lv}`,o.dx,o.dy-78,'#9fe8ff')}}
+function teamCount(){return Object.values(NET.mates).filter(mateOn).length+1}
+function openTeam(){
+ const L=Object.values(NET.mates).filter(mateOn);
+ const rows=L.map(o=>`<tr><td>${esc(o.nick)}</td><td>Lv ${o.lv}</td><td>${JOBS[o.job]?JOBS[o.job].n:'-'}</td><td>${esc(mapName(o.map))}${o.map===MI?' (같은 곳!)':''}</td></tr>`).join('');
+ openMenu(`<h2>우리 팀 <span style="color:var(--gold)">${NET.team}</span></h2><p>친구에게 이 팀 코드를 알려 주면 같은 팀이 돼요. 같은 맵에 있으면 친구 캐릭터가 하늘색 이름표로 보여요.</p>
+ <table class="rk"><thead><tr><th>이름</th><th>레벨</th><th>직업</th><th>있는 곳</th></tr></thead><tbody><tr style="color:var(--gold)"><td>${esc(P.nick||HN())} (나)</td><td>Lv ${P.lv}</td><td>${JOBS[P.job]?JOBS[P.job].n:'-'}</td><td>${esc(mapName(MI))}</td></tr>${rows||'<tr><td colspan="4">아직 접속한 친구가 없어요.</td></tr>'}</tbody></table>
+ <div class="row"><button class="red" id="tleave">팀 나가기</button></div>`);
+ $('#tleave').onclick=()=>{teamLeave();closeMenu();toast('팀에서 나왔어요.')};
+}
+function teamScreen(back){
+ const draw=(msg='')=>{$('#trow').innerHTML=`<div style="width:100%;max-width:460px;margin:0 auto;text-align:left">
+  <h2 style="margin:0 0 6px;text-align:center">팀 함께하기</h2>
+  ${NET.team?`<p style="text-align:center">지금 팀 코드: <b style="color:var(--gold);font-size:28px;letter-spacing:4px">${NET.team}</b></p>`:''}
+  <p>팀을 만들면 다섯 글자 팀 코드가 나와요. 친구는 그 코드를 넣고 <b>참가하기</b>를 누르면 돼요. 같은 맵에 들어가면 서로 보여요. (최대 6명)</p>
+  <div class="row" style="justify-content:center"><button class="pri" id="tmk">새 팀 만들기</button></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><input id="tcode" maxlength="5" placeholder="팀 코드 (예: K7M2Q)" style="text-transform:uppercase;width:180px;text-align:center;letter-spacing:3px"><button id="tjn">참가하기</button></div>
+  <p id="tmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
+  <div class="row" style="justify-content:center">${NET.team?'<button class="red" id="tlv">팀 나가기</button>':''}<button id="tbk">돌아가기</button></div></div>`;
+  const busy=t=>{$('#tmsg').textContent=t;$('#trow').querySelectorAll('button').forEach(b=>b.disabled=true)};
+  $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요.`)}catch(e){draw(netMsg(e))}};
+  $('#tjn').onclick=async()=>{const c=$('#tcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#tmsg').textContent='팀 코드 다섯 글자를 넣어 주세요.';return}busy('참가하는 중…');
+   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요!`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 6명)':netMsg(e))}};
+  $('#tcode').onkeydown=e=>{if(e.key==='Enter')$('#tjn').click()};
+  if($('#tlv'))$('#tlv').onclick=async()=>{busy('나가는 중…');await teamLeave();draw('팀에서 나왔어요.')};
+  $('#tbk').onclick=back;
+ };draw();
+}
 /* ---------- 랭킹 (이 기기에 저장) ---------- */
 const loadRanks=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}};
-function saveRank(){if(!P||!P.nick||!P.clear)return;const L=loadRanks().filter(r=>r.id!==P.id);L.push({id:P.id,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,hero:P.hero});try{localStorage.setItem(RKEY,JSON.stringify(L.slice(-500)))}catch(e){}}
+function saveRank(){if(!P||!P.nick||!P.clear)return;const L=loadRanks().filter(r=>r.id!==P.id);L.push({id:P.id,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,hero:P.hero});try{localStorage.setItem(RKEY,JSON.stringify(L.slice(-500)))}catch(e){}pushRank()}
 const acc=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0;
-function openRank(scope,by){
+let RANKC=null;
+function openRank(scope,by,fresh){
  if(!P.nick){openRegister();return}
- let L=loadRanks();if(scope==='school')L=L.filter(r=>r.school===P.school);if(scope==='cls')L=L.filter(r=>r.school===P.school&&r.cls===P.cls);
+ if(!RANKC||fresh){openMenu('<h2>천국의 랭킹</h2><p>전국 기록을 불러오는 중…</p>');
+  pullRanks().then(L=>{RANKC={on:true,L,t:Date.now()};if(mode==='menu')showRank(scope,by)}).catch(e=>{RANKC={on:false,L:loadRanks(),msg:netMsg(e)};if(mode==='menu')showRank(scope,by)});return}
+ showRank(scope,by)}
+function showRank(scope,by){
+ const myId=NET.uid?NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24):P.id;
+ let L=RANKC.L.slice();if(RANKC.on&&P.clear&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor});
+ if(scope==='school')L=L.filter(r=>r.school===P.school);if(scope==='cls')L=L.filter(r=>r.school===P.school&&r.cls===P.cls);
  L.sort(by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||b.lv-a.lv:(a,b)=>b.lv-a.lv||acc(b)-acc(a));
- const rows=L.slice(0,30).map((r,i)=>`<tr${r.id===P.id?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${r.lv}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
+ const mine=r=>r.id===myId||r.id===P.id;
+ const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${r.lv}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
  const tb=(k,v,t)=>`<button data-r="${k}" data-v="${v}" class="${(k==='s'?scope:by)===v?'pri':''}">${t}</button>`;
- openMenu(`<h2>천국의 랭킹</h2>
- <div class="row">${tb('s','all','전체')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}</div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
+ openMenu(`<h2>천국의 랭킹 ${RANKC.on?'<span style="font-size:16px;color:var(--hp)">● 전국 온라인</span>':''}</h2>
+ <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
  <div class="scroll" style="margin-top:12px"><table class="rk"><thead><tr><th>순위</th><th>이름(별명)</th><th>학교</th><th>반</th><th>직업</th><th>레벨</th><th>정답률</th><th>무한의 탑</th></tr></thead><tbody>${rows||'<tr><td colspan="8">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
- <p style="color:var(--dim);font-size:14px">이 랭킹은 이 컴퓨터(브라우저)에서 마왕을 물리친 친구들의 기록이에요. 같은 컴퓨터로 여러 명이 하면 서로 비교할 수 있어요. 레벨업 시험을 볼 때마다 기록이 바뀌어요.</p>`);
- $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='s')openRank(b.dataset.v,by);else openRank(scope,b.dataset.v)};
+ <p style="color:var(--dim);font-size:14px">${RANKC.on?'마왕을 물리친 전국 친구들의 기록이에요. 레벨업 시험을 볼 때마다 내 기록이 새로 올라가요. 진짜 이름 대신 별명을 써 주세요.':esc(RANKC.msg||'')+' 이 기기에서 마왕을 물리친 친구들의 기록이에요.'}</p>`);
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='f')openRank(scope,by,true);else if(b.dataset.r==='s')showRank(b.dataset.v,by);else showRank(scope,b.dataset.v)};
 }
 const PKEY='wonju-profile';const prof=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){return{}}};
 const knownSchools=()=>{const S=new Set();for(const r of loadRanks())if(r.school)S.add(r.school);const o=prof();if(o.school)S.add(o.school);try{for(const x of JSON.parse(localStorage.getItem('wonju-schools')||'[]'))S.add(x)}catch(e){}return[...S]};
@@ -809,7 +899,8 @@ function ending(){
 }
 function titleScreen(){
  const sv=load();
- $('#trow').innerHTML=`<button class="pri" id="tnew">새로 시작</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}`;
+ $('#trow').innerHTML=`<button class="pri" id="tnew">새로 시작</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button>`;
+ $('#tteam').onclick=()=>teamScreen(titleScreen);
  $('#tnew').onclick=()=>infoScreen(chooseHero);
  if(sv)$('#tcon').onclick=()=>{P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
