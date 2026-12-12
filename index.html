@@ -162,6 +162,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 </div></div>
 <div class="ov" id="story"><div class="box"><h2 id="sth"></h2><div class="story" id="stx"></div><div class="row"><button class="pri" id="stn">다음 ▶</button></div></div></div>
 <div class="ov" id="battle"><div class="box" id="bbox"></div></div>
+<div class="ov" id="lobby"><div class="box" id="lbox"><h2>팀 대기실</h2><p>불러오는 중…</p></div></div>
 <div class="ov" id="menu"><div class="box" id="mbox"></div></div>
 
 <script>
@@ -737,14 +738,14 @@ async function pullRanks(){let out=[],tok='';for(let pg=0;pg<5;pg++){const r=awa
  for(const d of j.documents||[]){const o=decF(d.fields);o.id=d.name.split('/').pop();out.push(o)}tok=j.nextPageToken;if(!tok)break}return out}
 /* 팀 */
 const TC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function myMember(){return{nick:cut(P&&P.nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MI|0,x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:''}}
+function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MI|0,x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:'',rd:true}}
 const memberMask=uid=>'updateMask.fieldPaths='+encodeURIComponent('members.`'+uid+'`');
 async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let i=0;i<5;i++)c+=TC[Math.random()*TC.length|0];
- try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
+ try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{owner:enc(NET.uid),started:enc(false),members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
 async function teamJoin(c){await fbAuth();const d=await fs(`/teams/${c}`);const m=decF(d.fields).members||{};const live=Object.keys(m).filter(k=>k!==NET.uid);if(live.length>=6)throw new Error('full');
  await fs(`/teams/${c}?${memberMask(NET.uid)}&currentDocument.exists=true`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}
 async function teamLeave(){const c=NET.team;setTeam(null);if(!c||!NET.uid)return;try{await fs(`/teams/${c}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{}})})}catch(e){}}
-function setTeam(c){NET.team=c;NET.mates={};NET.lastSent='';try{c?localStorage.setItem('wonju-team',c):localStorage.removeItem('wonju-team')}catch(e){}if(P)hud()}
+function setTeam(c){NET.team=c;NET.mates={};NET.started=false;NET.owner=null;NET.lastSent='';try{c?localStorage.setItem('wonju-team',c):localStorage.removeItem('wonju-team')}catch(e){}if(P)hud()}
 async function teamTick(){if(!NET.team||!P||!M||NET.busy||mode==='title')return;const now=Date.now();NET.busy=true;
  try{const me=myMember(),sig=[me.map,Math.round(me.x/12),Math.round(me.y/12),me.f,me.lv,me.job].join(',');
   if((sig!==NET.lastSent&&now-NET.lastW>1500)||now-NET.lastW>12000){await fs(`/teams/${NET.team}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(me)}}}}})});NET.lastW=now;NET.lastSent=sig}
@@ -778,14 +779,36 @@ function teamScreen(back){
   <p id="tmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
   <div class="row" style="justify-content:center">${NET.team?'<button class="red" id="tlv">팀 나가기</button>':''}<button id="tbk">돌아가기</button></div></div>`;
   const busy=t=>{$('#tmsg').textContent=t;$('#trow').querySelectorAll('button').forEach(b=>b.disabled=true)};
-  $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요.`)}catch(e){draw(netMsg(e))}};
+  $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요. 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르면 팀 대기실로 가요.`)}catch(e){draw(netMsg(e))}};
   $('#tjn').onclick=async()=>{const c=$('#tcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#tmsg').textContent='팀 코드 다섯 글자를 넣어 주세요.';return}busy('참가하는 중…');
-   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요!`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 6명)':netMsg(e))}};
+   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요! 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르고 캐릭터를 준비하면 팀 대기실로 가요.`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 6명)':netMsg(e))}};
   $('#tcode').onkeydown=e=>{if(e.key==='Enter')$('#tjn').click()};
   if($('#tlv'))$('#tlv').onclick=async()=>{busy('나가는 중…');await teamLeave();draw('팀에서 나왔어요.')};
   $('#tbk').onclick=back;
  };draw();
 }
+
+/* 팀 대기실: 방장이 시작하기를 누르면 모두 출발 */
+async function teamDoc(){const d=await fs(`/teams/${NET.team}`);const o=decF(d.fields);NET.owner=o.owner||null;NET.started=o.started===true||!o.owner;return o}
+let LB=null;
+function openLobby(go){$('#lobby').classList.add('on');mode='lobby';LB={go,lastW:0,t:null};lobbyTick();LB.t=setInterval(lobbyTick,1500)}
+function closeLobby(){if(LB&&LB.t)clearInterval(LB.t);LB=null;$('#lobby').classList.remove('on')}
+async function lobbyTick(){if(!LB||LB.busy)return;LB.busy=true;const L=LB;
+ try{const now=Date.now();if(now-L.lastW>4000){await fs(`/teams/${NET.team}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});L.lastW=now}
+  const o=await teamDoc();if(LB!==L)return;
+  if(NET.started){const go=L.go;closeLobby();toast('출발! 팀 친구들과 함께 모험을 시작해요.');go();return}
+  const m=o.members||{},me=NET.uid,boss=NET.owner===me;
+  const ids=Object.keys(m).sort((a,b)=>(b===NET.owner)-(a===NET.owner));
+  const rows=ids.map(k=>{const v=m[k];return`<tr${k===me?' style="color:var(--gold)"':''}><td>${k===NET.owner?'👑 ':''}${esc(v.nick)}${k===me?' (나)':''}</td><td>Lv ${v.lv}</td><td>${v.rd?'준비 완료':'준비 중…'}</td></tr>`}).join('');
+  $('#lbox').innerHTML=`<h2 style="margin:0 0 4px">팀 대기실 <span style="color:var(--gold);letter-spacing:3px">${NET.team}</span></h2>
+   <p>친구에게 팀 코드 <b style="color:var(--gold)">${NET.team}</b>를 알려 주세요. 모두 들어오면 방장이 시작해요. (최대 6명)</p>
+   <table class="rk"><thead><tr><th>이름</th><th>레벨</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="row" style="justify-content:center;margin-top:14px">${boss?`<button class="pri" id="lgo" style="font-size:22px;padding:10px 28px">시작하기 (${ids.length}명)</button>`:`<p style="color:var(--gold);font-size:20px;margin:6px 0">👑 방장이 시작하기를 누르기를 기다리는 중…</p>`}</div>
+   <div class="row" style="justify-content:center"><button id="lsolo">팀 나가고 혼자 하기</button></div>`;
+  if($('#lgo'))$('#lgo').onclick=async()=>{$('#lgo').disabled=true;$('#lgo').textContent='출발하는 중…';try{await fs(`/teams/${NET.team}?updateMask.fieldPaths=started`,{method:'PATCH',body:JSON.stringify({fields:{started:enc(true)}})});LB&&(LB.lastW=Date.now());lobbyTick()}catch(e){toast(netMsg(e));$('#lgo').disabled=false}};
+  $('#lsolo').onclick=()=>{const go=L.go;closeLobby();teamLeave();go()};
+ }catch(e){if(LB===L){if(e.code===404){const go=L.go;closeLobby();setTeam(null);toast('팀이 사라졌어요. 혼자 시작해요.');go()}else $('#lbox').innerHTML=`<h2>팀 대기실</h2><p>${esc(netMsg(e))}</p><div class="row"><button id="lsolo">혼자 하기</button></div>`,$('#lsolo').onclick=()=>{const go=L.go;closeLobby();go()}}}
+ finally{L.busy=false}}
 /* ---------- 랭킹 (이 기기에 저장) ---------- */
 const loadRanks=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}};
 function saveRank(){if(!P||!P.nick||!P.clear)return;const L=loadRanks().filter(r=>r.id!==P.id);L.push({id:P.id,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,hero:P.hero});try{localStorage.setItem(RKEY,JSON.stringify(L.slice(-500)))}catch(e){}pushRank()}
@@ -889,7 +912,7 @@ function pixelEditor(){
 function showStory(){si=0;$('#title').classList.remove('on');$('#story').classList.add('on');mode='story';pageStory()}
 function pageStory(){const S=STORY();$('#sth').textContent=S[si][0];$('#stx').textContent=S[si][1];$('#stn').textContent=si<S.length-1?'다음 ▶':'모험 시작!';setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50)}
 $('#stn').onclick=()=>{if(mode==='ending'){$('#story').classList.remove('on');mode='world';hud();if(!P.nick)openRegister();else openRank('all','acc');return}si++;if(si<STORY().length)pageStory();else{$('#story').classList.remove('on');startWorld()}};
-function startWorld(){mode='world';enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
+function startWorld(){if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
 function ending(){
  mode='ending';clearKeys();
  $('#sth').textContent='천국 · 성을 되찾았다!';
