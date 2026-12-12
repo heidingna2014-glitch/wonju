@@ -373,7 +373,7 @@ function genStage(i,seed){
 function buildMap(i){
  if(i===0)return fixed(48,o=>{o.g(0,47);o.s(11,6,'S');o.s(11,15,'I');o.s(11,23,'N');o.s(11,31,'Q');o.s(11,45,'>');o.p(8,18,21)});
  if(BOSSES[i])return fixed(32,o=>{o.g(0,31);o.p(9,6,9);o.p(9,22,25);o.p(6,13,18);o.s(11,1,'<');o.s(11,28,'>')});
- if(i===HEAVEN)return fixed(40,o=>{o.g(0,39);o.s(11,1,'<');o.s(11,12,'R');o.s(11,5,'F');o.s(11,20,'A');o.s(11,37,'>');o.p(8,24,28)});
+ if(i===HEAVEN)return fixed(40,o=>{o.g(0,39);o.s(11,1,'<');o.s(11,12,'R');o.s(11,5,'Q');o.s(11,20,'A');o.s(11,37,'>');o.p(8,24,28)});
  return genStage(i,i===ENDLESS?5000+floorNow*31:i*7919+13);
 }
 
@@ -917,11 +917,13 @@ function openShop(msg,keep){
  const tool=(t,i)=>`<div class="it">${icon(t.ic||t.k)}<div class="nm">${t.n}</div><div class="up">${t.d()}</div><div style="color:var(--dim)">${t.has()}</div><div class="p">${t.c} 코인</div><button data-b="t${i}" ${P.coin<t.c||!t.ok()?'disabled':''}>${t.ok()?'사기':'더 살 수 없어요'}</button></div>`;
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
+ ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기 강화하기 (지금 +${P.wup|0})</button></div>`:''}
  <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
  <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="items">${petCards()}</div>
  <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>방어구</h3><div class="items">${ARM.map((_,i)=>i?card(ARM,i,P.a,'a'):'').join('')}</div>
  <h3>도구와 장신구</h3><div class="items">${TOOLS.map(tool).join('')}</div>`);
+ if($('#gofg'))$('#gofg').onclick=()=>openForge();
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const v=b.dataset.b;let m='';
   if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
   if(v[0]==='p'&&v!=='p'){m=petClick(v)}
@@ -939,7 +941,7 @@ function openBox(){const r=Math.random();
 
 function upTier(n){return n>=20?{c:'#ff5470',n:'전설'}:n>=10?{c:'#ffde59',n:'황금'}:n>=5?{c:'#b57bff',n:'보라'}:n>=1?{c:'#6ac8ff',n:'파랑'}:null}
 function openForge(msg){const n=P.wup|0,c=upCost(n),nxt=upAtk(n+1)-upAtk(n),tier=upTier(n+1);
- openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>천국 대장간 · 무기 강화</h2><p>"코인만 주면 네 무기를 더 세게 두드려 주지! 무기를 바꿔도 강화는 그대로야." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
+ openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>둥근 대장간 · 무기 강화</h2><p>"코인만 주면 네 무기를 더 세게 두드려 주지! 무기를 바꿔도 강화는 그대로야." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
  <div class="items"><div class="it" style="grid-column:1/-1;align-items:center;text-align:center">${icon('w',Math.max(1,P.w))}
   <div class="nm">${WEAP[P.w].n} <b style="color:${(upTier(n)||{c:'#fff'}).c}">+${n}</b></div>
@@ -948,7 +950,9 @@ function openForge(msg){const n=P.wup|0,c=upCost(n),nxt=upAtk(n+1)-upAtk(n),tier
   <div class="up">${tier?`무기가 <b style="color:${tier.c}">${tier.n}빛</b>으로 빛나요`:''}</div>
   <div class="p">${c} 코인</div><button class="pri" id="fup" style="font-size:20px;padding:8px 26px" ${P.coin<c?'disabled':''}>강화하기 (+${n+1})</button>`}
  </div></div>
+ <div class="row"><button id="fshop">🛒 물건 사러 가기</button></div>
  <p style="color:var(--dim);font-size:14px">5단계마다 보너스 공격력이 더 붙고, 무기 빛 색깔이 바뀌어요: 파랑(+1) → 보라(+5) → 황금(+10) → 전설(+20). 최대 +${UPMAX}.</p>`);
+ $('#fshop').onclick=()=>openShop();
  if($('#fup'))$('#fup').onclick=()=>{const n2=P.wup|0,c2=upCost(n2);if(P.coin<c2||n2>=UPMAX)return;P.coin-=c2;P.wup=n2+1;sfx('open');shake(5);save();hud();openForge(`${icon('w',Math.max(1,P.w))}<div>쾅! 쾅! <b>${WEAP[P.w].n} +${P.wup}</b> 강화 성공! 공격력 ${atk()}</div>`)}}
 function openInn(){
  openMenu(`<h2>동그라미 여관</h2><p>"푹 쉬면 HP가 모두 돌아온단다. 하룻밤에 5코인이야. 돈이 없으면 그냥 재워줄게."</p><p>지금 HP ${P.hp} / ${maxhp()}</p><div class="row"><button id="rest">쉬기 (${P.coin>=5?'5코인':'무료'})</button></div>`);
@@ -956,8 +960,12 @@ function openInn(){
 }
 function openWarp(){
  const list=[];for(let i=1;i<=Math.max(1,P.max);i++)list.push(i);
- openMenu(`<h2>이동의 돌</h2><p>한 번 가 본 곳이면 바로 이동할 수 있어요.</p><div class="items">${list.map(i=>`<button data-g="${i}">${esc(mapName(i))}</button>`).join('')}${P.clear?`<button data-g="${HEAVEN}" class="pri">천국</button>`:''}</div>`);
- $('#mbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const i=+b.dataset.g;$('#menu').classList.remove('on');mode='world';clearKeys();enter(i,i===HEAVEN?null:'<')};
+ const town=[['마을 입구',2],['⚒ 둥근 대장간 (무기 강화)',6],['🛏 동그라미 여관',15],['📖 공식 노트',23]];
+ openMenu(`<h2>이동의 돌</h2><p>가고 싶은 곳을 누르면 바로 이동해요.</p><h3>마을</h3><div class="items">${town.map(([n,c])=>`<button data-t="${c}">${n}</button>`).join('')}</div>
+ <h3>가 본 곳</h3><div class="items">${list.map(i=>`<button data-g="${i}">${esc(mapName(i))}</button>`).join('')}${P.clear?`<button data-g="${HEAVEN}" class="pri">천국</button>`:''}</div>`);
+ $('#mbox').onclick=e=>{const t=e.target.closest('[data-t]'),b=e.target.closest('[data-g]');if(!t&&!b)return;$('#menu').classList.remove('on');mode='world';clearKeys();
+  if(t){enter(0);H.x=+t.dataset.t*TS+20;H.safe={x:H.x,y:H.y};toast('마을로 이동했어요!');return}
+  const i=+b.dataset.g;enter(i,i===HEAVEN?null:'<')};
 }
 function openJob(){if(mode!=='world'||P.job)return;
  openMenu(`<h2>직업을 고르세요!</h2><p>직업마다 일반 공격(J) 말고 필살기(U)가 하나씩 있어요. 한 번 고르면 바꿀 수 없어요.</p><div class="items">${Object.entries(JOBS).map(([k,j])=>`<button class="it" data-j="${k}" style="text-align:center">${meHTML('j'+k,k)}<b style="font-size:20px;color:var(--gold)">${j.n}</b><span>${j.sp}</span><span style="font-size:14px;color:var(--dim)">${j.d}</span></button>`).join('')}</div>`);
@@ -1119,7 +1127,7 @@ function openRegister(){
 }
 function openAngel(){
  openMenu(`<div class="qhead">${sprite('angel','x')}<div><h2>천사</h2><p>"성의 원래 주인, ${HN()}님! 이곳 천국에서 쉬어 가세요."</p></div></div>
- <p>왼쪽 <b>천국 대장간</b>에서는 코인으로 무기를 강화할 수 있어요. 오른쪽 <b>무한의 탑</b> 포털로 가면 몬스터가 끝없이 나와요. 층을 올라가며 레벨업 시험을 보고 랭킹을 올려 보세요. 랭킹은 왼쪽 랭킹 게시판에서 볼 수 있어요.</p>
+ <p>왼쪽 <b>이동의 돌</b>로 마을 대장간에 가면 코인으로 무기를 강화할 수 있어요. 오른쪽 <b>무한의 탑</b> 포털로 가면 몬스터가 끝없이 나와요. 층을 올라가며 레벨업 시험을 보고 랭킹을 올려 보세요. 랭킹은 왼쪽 랭킹 게시판에서 볼 수 있어요.</p>
  <p>지금 기록: Lv ${P.lv} · 정답률 ${Math.round(acc(P)*100)}% · 무한의 탑 최고 ${P.floor||0}층</p>
  <div class="row"><button id="reg">내 정보 바꾸기</button></div>`);
  $('#mbox').onclick=e=>{if(e.target.id==='reg')openRegister()};
