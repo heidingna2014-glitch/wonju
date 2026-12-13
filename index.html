@@ -394,12 +394,12 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 function clearKeys(){K.up=K.down=K.left=K.right=0}
 function newMon(x,y){const o=newMon0(x,y);{const tm=teamMult();if(tm.n>1){o.hp=o.max=Math.round(o.max*tm.hp);o.atk=Math.round(o.atk*tm.atk);o.exp=Math.round(o.exp*(1+.1*(tm.n-1)))}}if(Math.random()<.05&&MI!==ENDLESS+99){o.gold=true;o.hp=o.max=Math.round(o.max*.6);o.coin*=8;o.exp*=2;o.sp*=1.6}return o}
 function newMon0(x,y){const k=pick(WLIST[wOf(MI)]),b=MON[k],m=mult(MI);return{hx:x,hy:y,x,y,dir:Math.random()<.5?-1:1,k,n:b.n,sp:b.sp,hp:Math.round(b.hp*m*1.9),max:Math.round(b.hp*m*1.9),atk:Math.round(b.atk*m*1.5),exp:Math.round(b.exp*m*1.3),coin:Math.round(b.coin*m*1.2),dead:false,rt:0,hurt:0,kb:0,sq:0,dash:0,dcd:1+Math.random()*2,id:Math.random()}}
-function enter(i,at){
+function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
  mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc}));orbs=[];fxs=[];parts=[];BO=null;
- const bd=BOSSES[i];if(bd&&!(i===KING?P.clear:P.beat[i]))BO={...bd,hp:Math.round(bd.hp*teamMult().hp),x:(M.W-8)*TS,y:12*TS,vy:0,max:Math.round(bd.hp*teamMult().hp),dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true};
+ const bd=BOSSES[i];if(bd&&(!(i===KING?P.clear:P.beat[i])||(warp&&i!==KING)))BO={...bd,hp:Math.round(bd.hp*teamMult().hp),x:(M.W-8)*TS,y:12*TS,vy:0,max:Math.round(bd.hp*teamMult().hp),dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  toast(mapName(i)+(SHOPS.includes(i)?' · 상인이 있어요':'')+(BO?` · ${BO.n}이(가) 기다리고 있어요`:''));hud();save();
  if(i>=2&&i<=KING&&!P.job)setTimeout(openJob,700);
@@ -411,7 +411,7 @@ const tileAt=(x,y)=>T(Math.floor(y/TS),Math.floor(x/TS));
 const hereTile=()=>tileAt(H.x,H.y-1);
 function dest(k){if(MI===HEAVEN)return k==='<'?0:ENDLESS;if(MI===ENDLESS)return k==='<'?HEAVEN:ENDLESS;return k==='>'?MI+1:MI-1}
 function lockMsg(k){
- if(k==='>'&&BOSSES[MI]&&BO)return`${BOSSES[MI].n}을(를) 물리쳐야 포털이 열려요!`;
+ if(k==='>'&&BOSSES[MI]&&BO&&!P.beat[MI])return`${BOSSES[MI].n}을(를) 물리쳐야 포털이 열려요!`;
  const to=dest(k);if(k==='>'&&to<=KING&&P.lv<REQ[to])return`레벨 ${REQ[to]} 이상이 되어야 들어갈 수 있어요! (지금 Lv ${P.lv})`;
  return''}
 function portal(k){const m=lockMsg(k);if(m){toast(m);return}
@@ -967,7 +967,7 @@ function openWarp(){
  $('#mbox').onclick=e=>{const t=e.target.closest('[data-t]'),b=e.target.closest('[data-g]'),fl=e.target.closest('[data-f]');if(!t&&!b&&!fl)return;$('#menu').classList.remove('on');mode='world';clearKeys();
   if(fl){floorNow=+fl.dataset.f;enter(ENDLESS,'<');toast(`무한의 탑 ${floorNow}층으로 이동했어요!`);return}
   if(t){enter(0);H.x=+t.dataset.t*TS+20;H.safe={x:H.x,y:H.y};toast('마을로 이동했어요!');return}
-  const i=+b.dataset.g;enter(i,i===HEAVEN?null:'<')};
+  const i=+b.dataset.g;enter(i,i===HEAVEN?null:'<',true);if(BOSSES[i]&&i!==KING&&P.beat[i]&&BO)toast(`${BO.n}이(가) 다시 나타났다! 또 물리치면 상과 룰렛을 받아요.`)};
 }
 function openJob(){if(mode!=='world'||P.job)return;
  openMenu(`<h2>직업을 고르세요!</h2><p>직업마다 일반 공격(J) 말고 필살기(U)가 하나씩 있어요. 한 번 고르면 바꿀 수 없어요.</p><div class="items">${Object.entries(JOBS).map(([k,j])=>`<button class="it" data-j="${k}" style="text-align:center">${meHTML('j'+k,k)}<b style="font-size:20px;color:var(--gold)">${j.n}</b><span>${j.sp}</span><span style="font-size:14px;color:var(--dim)">${j.d}</span></button>`).join('')}</div>`);
