@@ -505,7 +505,7 @@ function step(dt){
  if(P&&P.mag)for(const c of coins)if(!c.got){const dx=H.x-c.x,dy=H.y-24-c.y,d=Math.hypot(dx,dy);if(d<170&&d>1){c.x+=dx/d*420*dt;c.y+=dy/d*420*dt}}
  for(const c of coins)if(c.fall&&!c.got){c.vy+=1500*dt;c.x+=c.vx*dt;const ny=c.y+c.vy*dt,r=Math.floor((ny+11)/TS),col=Math.floor(c.x/TS);if(c.vy>0&&stand(r,col)&&c.y+11<=r*TS+2){c.y=r*TS-11;c.vy=-c.vy*.35;c.vx*=.6;if(Math.abs(c.vy)<60){c.fall=false}}else c.y=ny;if(T(Math.floor(c.y/TS),Math.floor((c.x+Math.sign(c.vx)*10)/TS))==='#')c.vx=-c.vx*.5}
  coinT-=dt;if(coinT<=0)coinChain=0;
- for(const c of coins){if(!c.got&&(!c.fall||c.vy>0)&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<42){c.got=true;const v=2+wOf(MI);P.coin+=v;coinChain++;coinT=.6;sfx('coin');pop(c.x,c.y-10,'+'+v,'#ffde59');burst(c.x,c.y,'#ffde59',8);flyc.push({x:c.x-camNow(),y:c.y,t:0});hud()}}
+ for(const c of coins){if(!c.got&&(!c.fall||c.vy>0)&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<42){c.got=true;const v=3+(Math.random()*3|0);P.coin+=v;coinChain++;coinT=.6;sfx('coin');pop(c.x,c.y-10,'+'+v,'#ffde59');burst(c.x,c.y,'#ffde59',8);flyc.push({x:c.x-camNow(),y:c.y,t:0});hud()}}
  for(const ch of chests){ch.hurt-=dt;if(!ch.open&&H.vy>0&&Math.abs(ch.x-H.x)<26&&H.y>ch.y-46&&H.y<ch.y-30){H.vy=-480;hitChest(ch)}}
  COMBO.t-=dt;COMBO.pop=Math.max(0,COMBO.pop-dt);if(COMBO.t<=0)COMBO.n=0;
  for(const m of mons){
