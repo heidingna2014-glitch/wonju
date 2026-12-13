@@ -291,7 +291,9 @@ const MON={
  ghost:{n:'고리 유령',hp:40,atk:9,exp:12,coin:9,sp:75},
  knight:{n:'원방패 기사',hp:56,atk:11,exp:15,coin:11,sp:60}
 };
-const BOSSES={5:{k:'kingslime',n:'슬라임 대왕 말랑',hp:520,atk:16,sp:80,orb:1,size:130,exp:120,coin:80},10:{k:'giant',n:'맷돌 거인 쿵쿵',hp:1050,atk:24,sp:55,orb:2,size:150,exp:250,coin:150},15:{k:'general',n:'원방패 대장군',hp:1600,atk:32,sp:95,orb:2,size:140,exp:400,coin:250},18:{k:'boss',n:'어둠의 마왕',hp:2600,atk:40,sp:80,orb:2,size:165,exp:0,coin:0}};
+const BOSSES={5:{k:'kingslime',n:'슬라임 대왕 말랑',hp:520,atk:16,sp:80,orb:1,size:130,exp:120,coin:80},10:{k:'giant',n:'맷돌 거인 쿵쿵',hp:1050,atk:24,sp:55,orb:2,size:150,exp:250,coin:150},15:{k:'general',n:'원방패 대장군',hp:1600,atk:32,sp:95,orb:2,size:140,exp:400,coin:250},18:{k:'boss',n:'어둠의 마왕',hp:6000,atk:55,sp:95,orb:3,size:180,exp:600,coin:1500}};
+const KING_CD=6*3600*1000;const kingLeft=()=>P&&P.clear&&P.kingT?Math.max(0,P.kingT+KING_CD-Date.now()):0;
+const hms=ms=>{const t=Math.ceil(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`};
 const REQ=[1, 1,1,2,2,3, 4,4,5,5,6, 7,7,8,8,9, 9,10, 10, 1,1];
 const SHOPS=[2,4,7,9,12,14,17];
 const KING=18,HEAVEN=19,ENDLESS=20;
@@ -399,7 +401,7 @@ function enter(i,at,warp){
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
  mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc}));orbs=[];fxs=[];parts=[];BO=null;
- const bd=BOSSES[i];if(bd&&(!(i===KING?P.clear:P.beat[i])||(warp&&i!==KING)))BO={...bd,hp:Math.round(bd.hp*teamMult().hp),x:(M.W-8)*TS,y:12*TS,vy:0,max:Math.round(bd.hp*teamMult().hp),dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true};
+ const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp)))BO={...bd,hp:Math.round(bd.hp*teamMult().hp*(i===KING?1+.25*(P.kingN|0):1)),x:(M.W-8)*TS,y:12*TS,vy:0,max:Math.round(bd.hp*teamMult().hp*(i===KING?1+.25*(P.kingN|0):1)),dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  toast(mapName(i)+(SHOPS.includes(i)?' · 상인이 있어요':'')+(BO?` · ${BO.n}이(가) 기다리고 있어요`:''));hud();save();
  if(i>=2&&i<=KING&&!P.job)setTimeout(openJob,700);
@@ -411,7 +413,7 @@ const tileAt=(x,y)=>T(Math.floor(y/TS),Math.floor(x/TS));
 const hereTile=()=>tileAt(H.x,H.y-1);
 function dest(k){if(MI===HEAVEN)return k==='<'?0:ENDLESS;if(MI===ENDLESS)return k==='<'?HEAVEN:ENDLESS;return k==='>'?MI+1:MI-1}
 function lockMsg(k){
- if(k==='>'&&BOSSES[MI]&&BO&&!P.beat[MI])return`${BOSSES[MI].n}을(를) 물리쳐야 포털이 열려요!`;
+ if(k==='>'&&BOSSES[MI]&&BO&&!(MI===KING?P.clear:P.beat[MI]))return`${BOSSES[MI].n}을(를) 물리쳐야 포털이 열려요!`;
  const to=dest(k);if(k==='>'&&to<=KING&&P.lv<REQ[to])return`레벨 ${REQ[to]} 이상이 되어야 들어갈 수 있어요! (지금 Lv ${P.lv})`;
  return''}
 function portal(k){const m=lockMsg(k);if(m){toast(m);return}
@@ -439,7 +441,9 @@ function hitMon(m,d,crit){m.hp-=d;m.hurt=.2;m.kb=.15;m.kbv=(H.x<m.x?1:-1)*(crit?
 function hitBoss(d,fromMate){if(!BO||BO.hp<=0)return;BO.hp-=d;BO.hurt=.2;pop(BO.x+(Math.random()-.5)*40,BO.y-BO.size-10,''+d,'#fff',1.4);sfx('boss');shake(6);HITSTOP=Math.max(HITSTOP,.05);comboHit(BO.x,BO.y);burst(BO.x,BO.y-70,'#fff',10);
  if(BO.phase===1&&BO.hp<=BO.max/2){BO.phase=2;toast(`${BO.n}이(가) 분노했다! 더 빨라지고 구슬을 더 많이 던져요!`)}
  if(BO.hp<=0){BO.hp=0;if(!fromMate)netKill('b');burst(BO.x,BO.y-70,'#f2c14e',60);shake(16);sfx('open');const bd=BOSSES[MI];
-  if(MI===KING){P.clear=true;toast('어둠의 마왕을 물리쳤다! 오른쪽의 천국 포털로 가세요!')}
+  if(MI===KING){const first=!P.clear;P.clear=true;P.kingT=Date.now();P.kingN=(P.kingN|0)+1;
+   if(first)toast('어둠의 마왕을 물리쳤다! 오른쪽의 천국 포털로 가세요! 마왕은 6시간 뒤 더 강해져서 돌아와요.');
+   else{P.coin+=bd.coin;gainExp(bd.exp);pop(BO.x,BO.y-120,`EXP +${bd.exp}  코인 +${bd.coin}`,'#f2c14e',1.3);toast(`어둠의 마왕을 또 물리쳤다! (${P.kingN}번째) 6시간 뒤 더 강해져서 돌아와요.`);setTimeout(()=>{if(mode==='world')openRoulette('마왕을 물리친 상! 룰렛을 돌려요')},1300)}}
   else{P.beat[MI]=true;P.coin+=bd.coin;gainExp(bd.exp);pop(BO.x,BO.y-120,`EXP +${bd.exp}  코인 +${bd.coin}`,'#f2c14e');toast(`${bd.n}을(를) 물리쳤다! 다음 포털이 열렸어요.`);setTimeout(()=>{if(mode==='world')openRoulette(`${bd.n}을(를) 물리친 상! 룰렛을 돌려요`)},1300)}
   BO=null;orbs=[];save();hud()}}
 function step(dt){
@@ -505,18 +509,20 @@ function bossStep(dt){
  const b=BO;if(b.hp<=0)return;
  if(!b.awake){if(H.x>9*TS){b.awake=true;toast(MI===KING?`어둠의 마왕: "돌아왔느냐, 꼬마 ${HN()}! 이 성은 이제 내 것이다!"`:`${b.n}이(가) 길을 막는다!`)}return}
  b.hurt-=dt;b.cool-=dt;
- const sp=b.phase===2?b.sp*1.4:b.sp;b.dir=H.x<b.x?-1:1;
+ if(MI===KING&&b.phase===2&&b.hp<=b.max*.25){b.phase=3;shake(12);toast('어둠의 마왕이 진짜 힘을 드러냈다! 부하들을 부르고 구슬비를 내려요!');for(let k=0;k<3;k++)mons.push(newMon(b.x+(k-1)*120,12*TS))}
+ if(b.phase===3){b.rain=(b.rain||0)-dt;if(b.rain<=0){b.rain=.9;for(let k=0;k<2;k++)orbs.push({x:H.x+(Math.random()-.5)*360,y:-20,vx:(Math.random()-.5)*60,vy:100,life:4})}}
+ const sp=b.phase>=2?b.sp*(b.phase===3?1.7:1.4):b.sp;b.dir=H.x<b.x?-1:1;
  b.vy=Math.min(900,b.vy+GRAV*dt);b.x+=b.dir*sp*dt;b.y+=b.vy*dt;
  if(b.y>=12*TS){b.y=12*TS;b.vy=0;b.gr=true}
  b.x=Math.max(3*TS,Math.min((M.W-2)*TS,b.x));
  if(b.cool<=0){
-  b.cool=b.phase===2?1.6:2.5;
-  const n=b.orb+(b.phase===2?1:0);for(let i=0;i<n;i++)orbs.push({x:b.x,y:b.y-b.size*.6,vx:b.dir*(160+i*70),vy:-420-i*90,life:4.5});
+  b.cool=b.phase===3?1.1:b.phase===2?1.6:2.5;
+  const n=b.orb+(b.phase>=2?1:0)+(b.phase===3?1:0);for(let i=0;i<n;i++)orbs.push({x:b.x,y:b.y-b.size*.6,vx:b.dir*(160+i*70),vy:-420-i*90,life:4.5});
   if(b.gr&&Math.random()<.45){b.vy=-660;b.gr=false}
  }
  const hw=b.size*.32,ht=b.size*.8;
  if(Math.abs(b.x-H.x)<hw+14&&H.y>b.y-ht&&H.y-38<b.y){
-  if(H.vy>0&&H.y<b.y-ht+24){H.vy=-580;hitBoss(atk())}else hurt(b.phase===2?Math.round(b.atk*1.2):b.atk,b.x)}
+  if(H.vy>0&&H.y<b.y-ht+24){H.vy=-580;hitBoss(atk())}else hurt(b.phase>=2?Math.round(b.atk*(b.phase===3?1.4:1.2)):b.atk,b.x)}
  for(const o of orbs){o.life-=dt;o.vy+=1200*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;if(o.y>12*TS-12){o.y=12*TS-12;o.vy=-Math.max(380,Math.abs(o.vy)*.75)}
   if(Math.hypot(o.x-H.x,o.y-(H.y-22))<26){o.life=0;hurt(Math.round(b.atk*.7),o.x)}}
  orbs=orbs.filter(o=>o.life>0&&o.x>-50&&o.x<M.W*TS+50);
@@ -798,6 +804,7 @@ function draw(now){
  ctx.restore();
  for(const f of flyc){const k=f.t/.55,e=k*k;const x=f.x+(40-f.x)*e,y=f.y+(10-f.y)*e-Math.sin(k*3.14)*60;ctx.fillStyle='#ffcf33';ctx.strokeStyle='#8a5a00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9*(1-k*.4),0,6.3);ctx.fill();ctx.stroke()}
  drawCombo();
+ if(P&&MI===KING&&!BO&&kingLeft()>0){ctx.save();ctx.fillStyle='#000a';ctx.beginPath();ctx.roundRect(VW/2-200,130,400,120,18);ctx.fill();ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ff8fa0';ctx.font='22px "Black Han Sans", Jua';ctx.fillText('어둠의 마왕이 다시 나타날 때까지',VW/2,160);ctx.font='52px "Black Han Sans", Jua';ctx.lineWidth=6;ctx.strokeStyle='#2b1d2e';ctx.strokeText('⏰ '+hms(kingLeft()),VW/2,212);ctx.fillStyle='#ffde59';ctx.fillText('⏰ '+hms(kingLeft()),VW/2,212);ctx.restore()}
  label(ctx,mapName(MI),Math.max(80,ctx.measureText(mapName(MI)).width/2+30),24,'#fff');
  if(M.W*TS>VW){ctx.fillStyle='#0006';ctx.fillRect(VW-220,16,200,8);ctx.fillStyle='#f2c14e';ctx.fillRect(VW-220,16,200*H.x/(M.W*TS),8)}
  if(P&&P.job){const r=H.cd>0?H.cd/JOBS[P.job].cd:0;label(ctx,`U ${JOBS[P.job].sp} `+(r>0?'…':'준비!'),110,58,r>0?'#999':'#f2c14e')}
@@ -817,7 +824,7 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat"><b>${esc(P.n
 <span class="stat">코인 <b>${P.coin}</b></span>
 <span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
-<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
+${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
 $('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
 
 /* ---------- 레벨업 시험 ---------- */
@@ -1031,6 +1038,7 @@ async function teamTick(){if(!NET.team||!P||!M||NET.busy||mode==='title')return;
    if(!NET.hudT||now-NET.hudT>5000){NET.hudT=now;hud()}}
   NET.fail=0}catch(e){NET.fail++;if(e.code===404){toast('팀이 사라졌어요.');setTeam(null)}}finally{NET.busy=false}}
 setInterval(teamTick,500);
+setInterval(()=>{const k=$('#kclock');if(k&&P){const l=kingLeft();if(l>0)k.textContent='⏰ 마왕까지 '+hms(l);else hud()}},1000);
 /* 팀: 부드러운 움직임(지나온 길 재생) · 처치 공유 · 인원수 난이도 */
 NET.trail=[];NET.kills=[];NET.seenK=new Set();NET.trailT=0;
 function trailRec(){if(!NET.team||!P||!M||mode==='title')return;const t=Date.now();const L=NET.trail,last=L[L.length-1];
