@@ -78,6 +78,19 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .qt{font-size:20px;margin:0 0 4px}
 .pi{color:var(--gold);font-size:16px}
 .ans{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+#tpbtn,#helpbtn{position:absolute;right:10px;z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #b57bff,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#tpbtn small,#helpbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
+#tpbtn{top:38%}#helpbtn{top:calc(38% + 72px);box-shadow:0 0 0 3px #6aa8ff,0 4px 0 #0006}
+#tpbtn.on,#helpbtn.on{display:flex}
+#lvnote{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:4;display:none;background:linear-gradient(#ffe066,#ffb347);color:#3a2000;font:20px "Black Han Sans",Jua,sans-serif;padding:10px 22px;border-radius:999px;box-shadow:0 0 0 4px #2b1d2e,0 0 24px #ffde59;animation:lvp 1s ease-in-out infinite}
+#lvnote b{background:#2b1d2e;color:#ffde59;border-radius:6px;padding:0 8px;font-weight:400}
+#lvnote.on{display:block}
+@keyframes lvp{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.08)}}
+.tut{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}.tut .big{font-size:76px;text-align:center;line-height:1}
+.tut kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:8px;background:#fff;color:#2b1d2e;box-shadow:0 3px 0 #999;font:16px Jua;text-align:center;margin:0 2px}
+.tdots{display:flex;gap:6px;justify-content:center;margin-top:10px}.tdots i{width:10px;height:10px;border-radius:50%;background:#fff3}.tdots i.on{background:var(--gold)}
+@media(max-width:640px){.tut{grid-template-columns:1fr}.tut .big{font-size:56px}}
+@media (pointer:coarse){#tpbtn,#helpbtn{width:52px;height:52px;font-size:22px;top:24%;right:auto;left:8px}#helpbtn{top:calc(24% + 60px)}#lvnote{font-size:16px;top:4%}}
 #tcode{font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ans input{font:inherit;font-size:22px;width:170px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ch{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
@@ -144,11 +157,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 <body>
 <div id="wrap">
   <div id="hud"></div>
-  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div></div>
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
   <div id="keys">
     <span><kbd>A</kbd> 왼쪽</span><span><kbd>D</kbd> 오른쪽</span><span><kbd>Space</kbd> 점프</span>
     <span><kbd>W</kbd> 앞으로: 포털 들어가기, 상인·문에 말 걸기, 사다리 오르기</span><span><kbd>S</kbd> 뒤로: 사다리·발판 아래로</span>
-    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span>
+    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span>
     <span>방향키(← ↑ → ↓)로도 움직일 수 있어요.</span><span>몬스터 머리를 밟아도 공격돼요. 경험치가 가득 차면 문제를 맞혀야 레벨업!</span>
   </div>
   <div id="pad">
@@ -291,7 +304,10 @@ const MON={
  ghost:{n:'고리 유령',hp:40,atk:9,exp:12,coin:9,sp:75},
  knight:{n:'원방패 기사',hp:56,atk:11,exp:15,coin:11,sp:60}
 };
-const BOSSES={5:{k:'kingslime',n:'슬라임 대왕 말랑',hp:520,atk:16,sp:80,orb:1,size:130,exp:120,coin:80},10:{k:'giant',n:'맷돌 거인 쿵쿵',hp:1050,atk:24,sp:55,orb:2,size:150,exp:250,coin:150},15:{k:'general',n:'원방패 대장군',hp:1600,atk:32,sp:95,orb:2,size:140,exp:400,coin:250},18:{k:'boss',n:'어둠의 마왕',hp:6000,atk:55,sp:95,orb:3,size:180,exp:600,coin:1500}};
+const BOSSES={5:{k:'kingslime',n:'슬라임 대왕 말랑',hp:520,atk:16,sp:80,orb:1,size:130,exp:150,coin:120,spin:1},10:{k:'giant',n:'맷돌 거인 쿵쿵',hp:1300,atk:27,sp:60,orb:2,size:150,exp:350,coin:300,spin:1},15:{k:'general',n:'원방패 대장군',hp:2600,atk:40,sp:100,orb:2,size:140,exp:700,coin:600,spin:2},18:{k:'boss',n:'어둠의 마왕',hp:7000,atk:60,sp:100,orb:3,size:180,exp:1500,coin:3000,spin:3}};
+/* 같은 보스를 다시 잡을수록: 체력 +25%, 공격 +10%, 보상 +30% 씩 */
+const bossN=i=>i===KING?(P.kingN|0):((P.bk||{})[i]|0);
+const bossLv=i=>{const n=bossN(i);return{hp:1+.25*n,atk:1+.1*n,rw:1+.3*n,n}};
 const KING_CD=6*3600*1000;const kingLeft=()=>P&&P.clear&&P.kingT?Math.max(0,P.kingT+KING_CD-Date.now()):0;
 const hms=ms=>{const t=Math.ceil(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return`${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`};
 const REQ=[1, 1,1,2,2,3, 4,4,5,5,6, 7,7,8,8,9, 9,10, 10, 1,1];
@@ -373,9 +389,9 @@ function genStage(i,seed){
  return{W,g,mons,coins,movers,chests};
 }
 function buildMap(i){
- if(i===0)return fixed(48,o=>{o.g(0,47);o.s(11,6,'S');o.s(11,15,'I');o.s(11,23,'N');o.s(11,31,'Q');o.s(11,45,'>');o.p(8,18,21)});
+ if(i===0)return fixed(48,o=>{o.g(0,47);o.s(11,6,'S');o.s(11,15,'I');o.s(11,23,'N');o.s(11,45,'>');o.p(8,18,21)});
  if(BOSSES[i])return fixed(32,o=>{o.g(0,31);o.p(9,6,9);o.p(9,22,25);o.p(6,13,18);o.s(11,1,'<');o.s(11,28,'>')});
- if(i===HEAVEN)return fixed(40,o=>{o.g(0,39);o.s(11,1,'<');o.s(11,12,'R');o.s(11,5,'Q');o.s(11,20,'A');o.s(11,37,'>');o.p(8,24,28)});
+ if(i===HEAVEN)return fixed(40,o=>{o.g(0,39);o.s(11,1,'<');o.s(11,12,'R');o.s(11,20,'A');o.s(11,37,'>');o.p(8,24,28)});
  return genStage(i,i===ENDLESS?5000+floorNow*31:i*7919+13);
 }
 
@@ -401,7 +417,7 @@ function enter(i,at,warp){
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
  mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc}));orbs=[];fxs=[];parts=[];BO=null;
- const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp)))BO={...bd,hp:Math.round(bd.hp*teamMult().hp*(i===KING?1+.25*(P.kingN|0):1)),x:(M.W-8)*TS,y:12*TS,vy:0,max:Math.round(bd.hp*teamMult().hp*(i===KING?1+.25*(P.kingN|0):1)),dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true};
+ const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),hp=Math.round(bd.hp*teamMult().hp*bl.hp);BO={...bd,atk:Math.round(bd.atk*bl.atk),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  toast(mapName(i)+(SHOPS.includes(i)?' · 상인이 있어요':'')+(BO?` · ${BO.n}이(가) 기다리고 있어요`:''));hud();save();
  if(i>=2&&i<=KING&&!P.job)setTimeout(openJob,700);
@@ -434,17 +450,20 @@ function burst(x,y,col,n=10){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=8
 function hurt(d,fromX){if(H.inv>0||mode!=='world')return;d=Math.max(1,d-def());if(P.pet==='turtle')d=Math.max(1,Math.round(d*.8));P.hp-=d;H.inv=1.1;H.kb=.22;H.kbv=(H.x<fromX?-1:1)*260;H.vy=-360;H.climb=false;H.on=null;pop(H.x,H.y-70,'-'+d,'#ff6b7f',1.3);sfx('hurt');shake(8);COMBO.n=0;COMBO.t=0;H.redT=.25;burst(H.x,H.y-30,'#ff6b7f',8);hud();if(P.hp<=0){P.hp=0;die()}}
 function die(){const lost=Math.floor(P.coin*.2);P.coin-=lost;P.hp=maxhp();
  toast(`쓰러졌다… 코인 ${lost}개를 잃고 입구에서 다시 시작해요. 레벨을 올리고 장비를 갖춰요!`);enter(MI,MI===0||MI===HEAVEN?null:'<');H.inv=2;save()}
-function gainExp(e){P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast('경험치가 가득 찼어요! L 키로 레벨업 시험을 보세요.')}}
+function gainExp(e){P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast(matchMedia('(pointer:coarse)').matches?'경험치가 가득 찼어요! 위의 노란 알림을 눌러 레벨업 시험을 보세요.':'경험치가 가득 찼어요! L 키나 노란 알림을 눌러 레벨업 시험을 보세요.')}}
 function hitMon(m,d,crit){m.hp-=d;m.hurt=.2;m.kb=.15;m.kbv=(H.x<m.x?1:-1)*(crit?320:220);m.sq=.35;pop(m.x+(Math.random()-.5)*20,m.y-64,(crit?'크리티컬! ':'')+d,crit?'#ffde59':'#fff',crit?1.6:1.15);sfx(crit?'crit':'hit');shake(crit?6:3);HITSTOP=Math.max(HITSTOP,crit?.07:.035);comboHit(m.x,m.y);burst(m.x,m.y-26,crit?'#f2c14e':'#fff',crit?14:7);
  if(m.hp<=0){m.dead=true;m.rt=14;P.kills++;netKill(mons.indexOf(m));P.coin+=m.coin;sfx(m.gold?'gold':'kill');shake(m.gold?10:5);for(let i=0;i<14;i++)parts.push({x:m.x,y:m.y-26,vx:(Math.random()-.5)*420,vy:-200-Math.random()*300,life:.7,col:m.gold?'#ffde59':['#fff','#ffb3c1','#b5f5ff'][i%3],r:3+Math.random()*4});if(m.gold){toast(`황금 ${m.n}을(를) 잡았다! 코인 +${m.coin}`)}gainExp(m.exp);pop(m.x,m.y-90,`EXP +${m.exp}  코인 +${m.coin}`,'#f2c14e');burst(m.x,m.y-26,'#f2c14e',16);
   if(Math.random()<.12){P.pot++;pop(m.x,m.y-114,'물약 +1','#5ad19a')}hud()}}
 function hitBoss(d,fromMate){if(!BO||BO.hp<=0)return;BO.hp-=d;BO.hurt=.2;pop(BO.x+(Math.random()-.5)*40,BO.y-BO.size-10,''+d,'#fff',1.4);sfx('boss');shake(6);HITSTOP=Math.max(HITSTOP,.05);comboHit(BO.x,BO.y);burst(BO.x,BO.y-70,'#fff',10);
  if(BO.phase===1&&BO.hp<=BO.max/2){BO.phase=2;toast(`${BO.n}이(가) 분노했다! 더 빨라지고 구슬을 더 많이 던져요!`)}
  if(BO.hp<=0){BO.hp=0;if(!fromMate)netKill('b');burst(BO.x,BO.y-70,'#f2c14e',60);shake(16);sfx('open');const bd=BOSSES[MI];
+  const bl=bossLv(MI),cn=Math.round(bd.coin*bl.rw),ex=Math.round(bd.exp*bl.rw),spins=bd.spin+(bl.n>=2?1:0);
+  P.coin+=cn;gainExp(ex);pop(BO.x,BO.y-120,`EXP +${ex}  코인 +${cn}`,'#f2c14e',1.4);
+  const rt=()=>setTimeout(()=>{if(mode==='world')openRoulette(`${bd.n}을(를) 물리친 상! 룰렛 ${spins}번`,spins)},1300);
   if(MI===KING){const first=!P.clear;P.clear=true;P.kingT=Date.now();P.kingN=(P.kingN|0)+1;
-   if(first)toast('어둠의 마왕을 물리쳤다! 오른쪽의 천국 포털로 가세요! 마왕은 6시간 뒤 더 강해져서 돌아와요.');
-   else{P.coin+=bd.coin;gainExp(bd.exp);pop(BO.x,BO.y-120,`EXP +${bd.exp}  코인 +${bd.coin}`,'#f2c14e',1.3);toast(`어둠의 마왕을 또 물리쳤다! (${P.kingN}번째) 6시간 뒤 더 강해져서 돌아와요.`);setTimeout(()=>{if(mode==='world')openRoulette('마왕을 물리친 상! 룰렛을 돌려요')},1300)}}
-  else{P.beat[MI]=true;P.coin+=bd.coin;gainExp(bd.exp);pop(BO.x,BO.y-120,`EXP +${bd.exp}  코인 +${bd.coin}`,'#f2c14e');toast(`${bd.n}을(를) 물리쳤다! 다음 포털이 열렸어요.`);setTimeout(()=>{if(mode==='world')openRoulette(`${bd.n}을(를) 물리친 상! 룰렛을 돌려요`)},1300)}
+   if(first)toast(`어둠의 마왕을 물리쳤다! 코인 +${cn}! 룰렛 뒤 오른쪽 천국 포털로 가세요. 마왕은 6시간 뒤 더 강해져서 돌아와요.`);
+   else toast(`어둠의 마왕을 또 물리쳤다! (${P.kingN}번째) 코인 +${cn}. 6시간 뒤 더 강해져서 돌아와요.`);rt()}
+  else{const again=P.beat[MI];P.beat[MI]=true;P.bk=P.bk||{};P.bk[MI]=(P.bk[MI]|0)+1;toast(again?`${bd.n}을(를) 또 물리쳤다! 다음엔 더 강해지고 상도 커져요.`:`${bd.n}을(를) 물리쳤다! 다음 포털이 열렸어요.`);rt()}
   BO=null;orbs=[];save();hud()}}
 function step(dt){
  for(const f of fxs){f.life-=dt;f.y-=40*dt}fxs=fxs.filter(f=>f.life>0);
@@ -632,7 +651,7 @@ function wheelPrize(i){const t=WHEEL[i].t;
  if(t==='체력 목걸이'){if((P.rh|0)<5){P.rh=(P.rh|0)+1;P.hp+=15;return`체력의 목걸이! 최대 HP +15 (지금 ${maxhp()})`}P.coin+=300;return'목걸이는 이미 가득해서 코인 300개로 바꿔 줬어요!'}
  if(t==='경험치 가득'){P.exp=need();return'경험치가 가득 찼어요! L 키로 레벨업 시험을 보세요.'}
  const k=Math.random()<.3&&!hasPet('gold')?'gold':randomNewPet(true);if(k){givePet(k);return`${petIco(k)}<div><b>${PETS[k].n}</b>이(가) 친구가 됐어요! ${PETS[k].d}</div>`}P.coin+=400;return'펫을 모두 모아서 코인 400개로 바꿔 줬어요!'}
-function openRoulette(title){
+function openRoulette(title,left){left=left||1;
  openMenu(`<h2 style="text-align:center">${title||'보스를 물리친 상! 룰렛을 돌려요'}</h2><div style="display:flex;justify-content:center"><canvas id="whl" width="360" height="380" style="width:min(320px,70vw);height:auto"></canvas></div><p id="wres" style="text-align:center;min-height:2em;font-size:20px"></p><div class="row" style="justify-content:center"><button class="pri" id="wgo" style="font-size:22px;padding:10px 30px">돌리기!</button></div>`);
  const c=$('#whl'),g=c.getContext('2d'),N=WHEEL.length,R=160,cx=180,cy=200;let ang=0,spinning=false,done=false;
  const drawW=()=>{g.clearRect(0,0,360,380);g.save();g.translate(cx,cy);g.rotate(ang);for(let i=0;i<N;i++){const a0=i*2*Math.PI/N-Math.PI/2-Math.PI/N;g.fillStyle=WHEEL[i].col;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a0,a0+2*Math.PI/N);g.closePath();g.fill();g.strokeStyle='#2b1d2e';g.lineWidth=3;g.stroke();
@@ -640,11 +659,36 @@ function openRoulette(title){
   g.beginPath();g.arc(0,0,R,0,6.3);g.lineWidth=8;g.strokeStyle='#2b1d2e';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(0,0,22,0,6.3);g.fill();g.lineWidth=4;g.stroke();g.fillStyle='#f2c14e';g.font='22px "Black Han Sans"';g.fillText('π',0,8);g.restore();
   g.fillStyle='#ff5470';g.strokeStyle='#2b1d2e';g.lineWidth=4;g.beginPath();g.moveTo(cx-16,8);g.lineTo(cx+16,8);g.lineTo(cx,44);g.closePath();g.fill();g.stroke()};
  drawW();
- $('#wgo').onclick=()=>{if(done){closeMenu();return}if(spinning)return;spinning=true;$('#wgo').disabled=true;const win=Math.random()*N|0,turns=5+Math.random()*2|0;
+ $('#wgo').onclick=()=>{if(done){if(left>1)openRoulette(title,left-1);else closeMenu();return}if(spinning)return;spinning=true;$('#wgo').disabled=true;const win=Math.random()*N|0,turns=5+Math.random()*2|0;
   const target=turns*2*Math.PI+(2*Math.PI-win*2*Math.PI/N)+(Math.random()-.5)*(Math.PI/N)*.8,start=ang,T0=performance.now(),D=3600;let lastSeg=-1;
   const tick=t=>{const k=Math.min(1,(t-T0)/D),e=1-Math.pow(1-k,4);ang=start+(target-start)*e;drawW();const seg=Math.floor(((ang%(2*Math.PI))/(2*Math.PI/N)));if(seg!==lastSeg){lastSeg=seg;tone(900,700,.03,'square',.03)}
    if(k<1)requestAnimationFrame(tick);else{const msg=wheelPrize(win);sfx('open');save();hud();$('#wres').innerHTML=`<div class="boxres" style="justify-content:center">${msg}</div>`;$('#wgo').disabled=false;$('#wgo').textContent='받기!';done=true;spinning=false}};
   requestAnimationFrame(tick)}}
+
+/* 화면 버튼 · 레벨업 알림 */
+let lvAlerted=false;
+setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#helpbtn').classList.toggle('on',!!w);
+ const can=!!(w&&P.exp>=need());$('#lvnote').classList.toggle('on',can);
+ if(can&&!lvAlerted){lvAlerted=true;sfx('open');shake(4);pop(H.x,H.y-110,'레벨업 준비 완료!','#ffde59',1.6);burst(H.x,H.y-40,'#ffde59',24)}if(!can&&P&&P.exp<need())lvAlerted=false},250);
+$('#tpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openWarp()};
+$('#helpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openTut(0)};
+$('#lvnote').onclick=e=>{e.currentTarget.blur();if(mode==='world')openQuiz()};
+/* 튜토리얼 */
+function TUT(){const t=matchMedia('(pointer:coarse)').matches,k=(a,b)=>t?b:a;return[
+ ['👑','원주에 온 걸 환영해요!',`<p>마왕에게 빼앗긴 성을 되찾는 모험이에요. 몬스터를 물리쳐 경험치와 코인을 모으고, <b>원의 둘레와 넓이 문제</b>를 맞혀 레벨업하며 마왕성까지 가요.</p><p>짧게 하는 방법을 알려 줄게요. 언제든 ${k('<kbd>H</kbd> 키나','')} 화면의 <b>? 도움말</b> 버튼으로 다시 볼 수 있어요.</p>`],
+ ['🏃','움직이기',k(`<p><kbd>A</kbd> <kbd>D</kbd> 왼쪽·오른쪽으로 걷기<br><kbd>Space</kbd> 점프 (멀리 뛰려면 달리면서!)<br><kbd>W</kbd> 사다리 오르기 · <kbd>S</kbd> 사다리 내려가기, 발판 아래로 내려가기</p><p>방향키(← ↑ → ↓)로도 움직일 수 있어요.</p>`,`<p>화면 한쪽의 <b>◀ ▶</b>로 걷고, <b>점프</b> 버튼으로 뛰어요.<br><b>▲ 들어가기</b>로 사다리를 오르고, <b>▼ 아래</b>로 내려가요.</p><p>⚙ 설정에서 이동 버튼을 왼쪽·오른쪽으로 바꿀 수 있어요.</p>`)],
+ ['⚔','싸우기',`<p>${k('<kbd>J</kbd>','<b>공격</b> 버튼')}으로 무기를 휘둘러요. 몬스터 머리를 밟아도 공격돼요.</p><p>두 번째 포털에서 <b>직업</b>(마법사·검사·닌자)을 고르면 ${k('<kbd>U</kbd>','<b>필살</b> 버튼')}으로 필살기를 쓸 수 있어요.</p><p>연속으로 때리면 <b>콤보</b>! 5콤보마다 보너스 코인이 나와요.</p>`],
+ ['❤','위쪽 정보 줄 보는 법',`<p><b>HP</b>(초록 막대)가 0이 되면 쓰러져요. ${k('<kbd>K</kbd>','<b>물약</b> 버튼')}으로 물약을 마셔 회복해요.</p><p><b>EXP</b>(파란 막대)는 경험치, <b>코인</b>은 상점에서 쓰는 돈이에요. 공격·방어, 장비, 펫도 여기에 보여요.</p>`],
+ ['⬆','레벨업하는 법',`<p>EXP 막대가 가득 차면 화면 위에 <b>노란 알림</b>이 반짝여요.</p><p>${k('<kbd>L</kbd> 키나 ','')}알림을 누르면 <b>원주·원주율·원의 넓이 문제</b>가 나와요. 맞히면 레벨업! 레벨이 높아야 열리는 포털도 있어요.</p><p>${k('<kbd>M</kbd>','<b>노트</b> 버튼')}을 누르면 공식 노트를 볼 수 있어요.</p>`],
+ ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요.</p>`],
+ ['⏩','순간이동',`<p>${k('<kbd>T</kbd> 키나 ','')}화면의 <b>T 버튼</b>을 누르면 순간이동 창이 열려요.</p><p>마을 대장간·여관·공식 노트, 가 본 맵, 천국, 무한의 탑 층으로 바로 갈 수 있어요.</p>`],
+ ['🤝','함께하기와 랭킹',`<p>첫 화면 <b>팀 함께하기</b>에서 팀 코드로 친구와 같이 놀 수 있어요. (최대 5명)</p><p>마왕을 물리치면 천국에서 <b>전국·학교·반 랭킹</b>에 내 기록이 올라가요. 진짜 이름 대신 별명을 써 주세요.</p><p>자, 이제 출발! 🗡</p>`]]}
+function openTut(i){const T=TUT();i=Math.max(0,Math.min(T.length-1,i));const [ic,h,b]=T[i];
+ openMenu(`<div class="tut"><div class="big">${ic}</div><div><h2 style="margin:0 0 6px">${h} <span style="font-size:15px;color:var(--dim)">(${i+1}/${T.length})</span></h2>${b}</div></div><div class="tdots">${T.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+ <div class="row" style="justify-content:center;margin-top:10px">${i>0?'<button id="tprev">◀ 이전</button>':''}<button class="pri" id="tnext" style="min-width:140px">${i<T.length-1?'다음 ▶':'시작하기!'}</button></div>`);
+ $('#mclose').textContent='건너뛰기 (Esc)';
+ $('#tnext').onclick=()=>{if(i<T.length-1)openTut(i+1);else{closeMenu();if(P&&!P.tut){P.tut=1;save()}}};if($('#tprev'))$('#tprev').onclick=()=>openTut(i-1);
+ setTimeout(()=>{const f=$('#tnext');if(f)f.focus()},60);if(P&&!P.tut){P.tut=1;save()}}
 /* ---------- 그리기 ---------- */
 const WP={0:{sky:['#8fd3f4','#e6f6ff'],far:'#b5dcc0',mid:'#6fb36f',gr:'#7a5230',grd:'#5e3d22',top:'#5fae4b',plat:'#b07a45',sun:'#fff6c8'},
 1:{sky:['#5fb58a','#d6f2dc'],far:'#8fcca4',mid:'#2f7a52',gr:'#5b3f26',grd:'#45301c',top:'#3f9a4a',plat:'#9a6a3a',sun:'#fff6c8'},
@@ -808,7 +852,7 @@ function draw(now){
  label(ctx,mapName(MI),Math.max(80,ctx.measureText(mapName(MI)).width/2+30),24,'#fff');
  if(M.W*TS>VW){ctx.fillStyle='#0006';ctx.fillRect(VW-220,16,200,8);ctx.fillStyle='#f2c14e';ctx.fillRect(VW-220,16,200*H.x/(M.W*TS),8)}
  if(P&&P.job){const r=H.cd>0?H.cd/JOBS[P.job].cd:0;label(ctx,`U ${JOBS[P.job].sp} `+(r>0?'…':'준비!'),110,58,r>0?'#999':'#f2c14e')}
- if(BO&&BO.awake){ctx.fillStyle='#000a';ctx.fillRect(230,46,500,26);ctx.fillStyle=BO.phase===2?'#ff3355':'#e05263';ctx.fillRect(233,49,494*BO.hp/BO.max,20);ctx.fillStyle='#fff';ctx.font='16px Jua';ctx.textAlign='center';ctx.fillText(`${BO.n}  ${BO.hp} / ${BO.max}`,480,60)}
+ if(BO&&BO.awake){ctx.fillStyle='#000a';ctx.fillRect(230,46,500,26);ctx.fillStyle=BO.phase===2?'#ff3355':'#e05263';ctx.fillRect(233,49,494*BO.hp/BO.max,20);ctx.fillStyle='#fff';ctx.font='16px Jua';ctx.textAlign='center';ctx.fillText(`${BO.n}${BO.rank?' ★'+(BO.rank+1)+'단계':''}  ${BO.hp} / ${BO.max}`,480,60)}
  if(mode==='world'&&!focused&&!matchMedia('(pointer:coarse)').matches){ctx.fillStyle='#000b';ctx.fillRect(0,0,VW,VH);label(ctx,'게임 화면을 한 번 클릭하면 키보드로 움직일 수 있어요',VW/2,VH/2,'#f2c14e')}
 }
 let last=0;
@@ -968,13 +1012,13 @@ function openInn(){
 function openWarp(){
  const list=[];for(let i=1;i<=Math.max(1,P.max);i++)list.push(i);
  const town=[['마을 입구',2],['⚒ 둥근 대장간 (무기 강화)',6],['🛏 동그라미 여관',15],['📖 공식 노트',23]];
- openMenu(`<h2>이동의 돌</h2><p>가고 싶은 곳을 누르면 바로 이동해요.</p><h3>마을</h3><div class="items">${town.map(([n,c])=>`<button data-t="${c}">${n}</button>`).join('')}</div>
+ openMenu(`<h2>🌀 순간이동 (T)</h2><p>가고 싶은 곳을 누르면 바로 이동해요. 언제든 <b>T 키</b>나 화면 오른쪽 <b>T 버튼</b>으로 열 수 있어요.</p><h3>마을</h3><div class="items">${town.map(([n,c])=>`<button data-t="${c}">${n}</button>`).join('')}</div>
  <h3>가 본 곳</h3><div class="items">${list.map(i=>`<button data-g="${i}">${esc(mapName(i))}</button>`).join('')}${P.clear?`<button data-g="${HEAVEN}" class="pri">천국</button>`:''}</div>
  ${P.clear?`<h3>🗼 무한의 탑 (가 본 층: ${Math.max(1,P.floor|0)}층까지)</h3><div class="items">${Array.from({length:Math.max(1,P.floor|0)},(_,k)=>`<button data-f="${k+1}">무한의 탑 ${k+1}층</button>`).join('')}</div>`:''}`);
  $('#mbox').onclick=e=>{const t=e.target.closest('[data-t]'),b=e.target.closest('[data-g]'),fl=e.target.closest('[data-f]');if(!t&&!b&&!fl)return;$('#menu').classList.remove('on');mode='world';clearKeys();
   if(fl){floorNow=+fl.dataset.f;enter(ENDLESS,'<');toast(`무한의 탑 ${floorNow}층으로 이동했어요!`);return}
   if(t){enter(0);H.x=+t.dataset.t*TS+20;H.safe={x:H.x,y:H.y};toast('마을로 이동했어요!');return}
-  const i=+b.dataset.g;enter(i,i===HEAVEN?null:'<',true);if(BOSSES[i]&&i!==KING&&P.beat[i]&&BO)toast(`${BO.n}이(가) 다시 나타났다! 또 물리치면 상과 룰렛을 받아요.`)};
+  const i=+b.dataset.g;enter(i,i===HEAVEN?null:'<',true);if(BOSSES[i]&&i!==KING&&P.beat[i]&&BO)toast(`${BO.n}이(가) ${BO.rank+1}단계로 더 강해져서 다시 나타났다! 이번 상은 더 커요.`)};
 }
 function openJob(){if(mode!=='world'||P.job)return;
  openMenu(`<h2>직업을 고르세요!</h2><p>직업마다 일반 공격(J) 말고 필살기(U)가 하나씩 있어요. 한 번 고르면 바꿀 수 없어요.</p><div class="items">${Object.entries(JOBS).map(([k,j])=>`<button class="it" data-j="${k}" style="text-align:center">${meHTML('j'+k,k)}<b style="font-size:20px;color:var(--gold)">${j.n}</b><span>${j.sp}</span><span style="font-size:14px;color:var(--dim)">${j.d}</span></button>`).join('')}</div>`);
@@ -1166,7 +1210,7 @@ function openRegister(){
 }
 function openAngel(){
  openMenu(`<div class="qhead">${sprite('angel','x')}<div><h2>천사</h2><p>"성의 원래 주인, ${HN()}님! 이곳 천국에서 쉬어 가세요."</p></div></div>
- <p>왼쪽 <b>이동의 돌</b>로 마을 대장간에 가면 코인으로 무기를 강화할 수 있어요. 오른쪽 <b>무한의 탑</b> 포털로 가면 몬스터가 끝없이 나와요. 층을 올라가며 레벨업 시험을 보고 랭킹을 올려 보세요. 랭킹은 왼쪽 랭킹 게시판에서 볼 수 있어요.</p>
+ <p><b>T 키(순간이동)</b>로 마을 대장간에 가면 코인으로 무기를 강화할 수 있어요. 오른쪽 <b>무한의 탑</b> 포털로 가면 몬스터가 끝없이 나와요. 층을 올라가며 레벨업 시험을 보고 랭킹을 올려 보세요. 랭킹은 왼쪽 랭킹 게시판에서 볼 수 있어요.</p>
  <p>지금 기록: Lv ${P.lv} · 정답률 ${Math.round(acc(P)*100)}% · 무한의 탑 최고 ${P.floor||0}층</p>
  <div class="row"><button id="reg">내 정보 바꾸기</button></div>`);
  $('#mbox').onclick=e=>{if(e.target.id==='reg')openRegister()};
@@ -1225,7 +1269,8 @@ function pixelEditor(){
 function showStory(){si=0;$('#title').classList.remove('on');$('#story').classList.add('on');mode='story';pageStory()}
 function pageStory(){const S=STORY();$('#sth').textContent=S[si][0];$('#stx').textContent=S[si][1];$('#stn').textContent=si<S.length-1?'다음 ▶':'모험 시작!';setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50)}
 $('#stn').onclick=()=>{if(mode==='ending'){$('#story').classList.remove('on');mode='world';hud();if(!P.nick)openRegister();else openRank('all','acc');return}si++;if(si<STORY().length)pageStory();else{$('#story').classList.remove('on');startWorld()}};
-function startWorld(){if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
+function startWorld(){if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';if(P&&!P.tut)setTimeout(()=>{if(mode==='world')openTut(0)},700);enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
+
 function ending(){
  mode='ending';clearKeys();
  $('#sth').textContent='천국 · 성을 되찾았다!';
@@ -1249,8 +1294,8 @@ function infoScreen(next){
 
 /* ---------- 입력 ---------- */
 const MOVE={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU',' ':'Space'};
-const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
+const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU','t':'KeyT','ㅅ':'KeyT','h':'KeyH','ㅗ':'KeyH',' ':'Space'};
+const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',84:'KeyT',72:'KeyH',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
 function codeOf(e){const k=(e.key||'').toLowerCase();if(KMAP[k])return KMAP[k];if(e.code&&e.code!=='Unidentified')return e.code;return KC[e.keyCode]||''}
 addEventListener('keydown',e=>{
  const c=codeOf(e);if(e.target&&e.target.tagName==='INPUT'&&mode!=='world')return;
@@ -1261,6 +1306,8 @@ addEventListener('keydown',e=>{
   else if(c==='KeyK')potion();
   else if(c==='KeyL')openQuiz();
   else if(c==='KeyM')openNotes();
+  else if(c==='KeyT')openWarp();
+  else if(c==='KeyH')openTut(0);
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
   if(c==='Escape'&&Q.state==='ask')closeQuiz();
