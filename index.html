@@ -636,6 +636,7 @@ const PETS={
 const PIMG={};for(const k in PETS)PIMG[k]=svgImg(PETS[k].svg);
 const petIco=k=>`<img class="ico" src="${PIMG[k].src}" alt="">`;
 const PET={x:0,y:0,cd:0,hc:5,tgt:null};
+const PORD=()=>Object.keys(PETS).sort((a,b)=>(PETS[b].only?1e9:PETS[b].c)-(PETS[a].only?1e9:PETS[a].c));
 const hasPet=k=>(P.pets||[]).includes(k);
 function givePet(k){P.pets=P.pets||[];if(!P.pets.includes(k))P.pets.push(k);P.pet=k;PET.x=H.x;PET.y=H.y-60;save();hud()}
 function randomNewPet(allowGold){const L=Object.keys(PETS).filter(k=>!hasPet(k)&&(allowGold||!PETS[k].only));return L.length?L[Math.random()*L.length|0]:null}
@@ -649,7 +650,7 @@ function petStep(dt){if(!P||!P.pet||!PETS[P.pet])return;const k=P.pet;
   if(t||tgtB){const tx2=t?t.x:BO.x,ty2=t?t.y-26:BO.y-BO.size*.5,a=Math.atan2(ty2-PET.y,tx2-PET.x);shots.push({k:k==='gold'?'pstar':'feather',x:PET.x,y:PET.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:.8,dmg:Math.max(1,Math.round(atk()*((k==='gold'?.6:.4)+.08*petLv(k)))),r:9,hit:new Set()});PET.cd=k==='gold'?.8:1.2;tone(1400,900,.06,'triangle',.03)}}
  if(k==='jelly'){PET.hc-=dt;if(PET.hc<=0){PET.hc=5;if(P.hp<maxhp()){const h=Math.max(1,Math.round(maxhp()*(.04+.01*petLv('jelly'))));P.hp=Math.min(maxhp(),P.hp+h);pop(H.x,H.y-80,'+'+h+' HP','#5ad19a');burst(PET.x,PET.y,'#7cf0b8',8);hud()}}}}
 function drawPet(){if(!P||!P.pet||!PIMG[P.pet])return;const f=PET.x<H.x?1:-1;drawSpr(PIMG[P.pet],PET.x,PET.y+24,P.pet==='gold'?54:48,f,1);if(P.pet==='gold'&&Math.random()<.2)parts.push({x:PET.x+(Math.random()-.5)*30,y:PET.y,vx:0,vy:20,life:.4,col:'#fff59a',r:2})}
-function petCards(){return Object.entries(PETS).map(([k,p])=>{const own=hasPet(k),on=P.pet===k;
+function petCards(){return PORD().map(k=>[k,PETS[k]]).map(([k,p])=>{const own=hasPet(k),on=P.pet===k;
  return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n}${p.only?' ⭐':''}</div><div class="up">${p.d}</div>${own?(on?'<div>함께 다니는 중</div><button data-b="pu">쉬게 하기</button>':`<button class="pri" data-b="pe${k}">데리고 다니기</button>`):p.only?'<div style="color:var(--dim)">보스 룰렛에서만 나와요</div>':`<div class="p">${p.c} 코인</div><button data-b="pb${k}" ${P.coin<p.c?'disabled':''}>사기</button>`}</div>`}).join('')}
 function petClick(v){if(v==='pu'){P.pet='';return'펫이 쉬러 갔어요.'}if(v.startsWith('pe')){P.pet=v.slice(2);PET.x=H.x;PET.y=H.y-60;return`<b>${PETS[P.pet].n}</b>와(과) 함께 다녀요!`}
  if(v.startsWith('pb')){const k=v.slice(2),p=PETS[k];if(P.coin>=p.c&&!hasPet(k)){P.coin-=p.c;givePet(k);return`${petIco(k)}<div><b>${p.n}</b>을(를) 데려왔어요! ${p.d}</div>`}}return''}
@@ -1016,12 +1017,13 @@ function openShop(msg,keep){
  const tool=(t,i)=>`<div class="it">${icon(t.ic||t.k)}<div class="nm">${t.n}</div><div class="up">${t.d()}</div><div style="color:var(--dim)">${t.has()}</div><div class="p">${t.c} 코인</div><button data-b="t${i}" ${P.coin<t.c||!t.ok()?'disabled':''}>${t.ok()?'사기':'더 살 수 없어요'}</button></div>`;
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
+ <p class="strong-note" style="font-size:13px;color:var(--dim);margin:2px 0 8px">※ 모든 아이템은 왼쪽부터 오른쪽으로 강한 순서로 놓여 있어요. (왼쪽일수록 강해요)</p>
  ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기 강화하기 (지금 +${P.wup|0})</button></div>`:''}
  <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
  <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="items">${petCards()}</div>
- <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').join('')}</div>
- <h3>방어구</h3><div class="items">${ARM.map((_,i)=>i?card(ARM,i,P.a,'a'):'').join('')}</div>
- <h3>도구와 장신구</h3><div class="items">${TOOLS.map(tool).join('')}</div>`);
+ <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').reverse().join('')}</div>
+ <h3>방어구</h3><div class="items">${ARM.map((_,i)=>i?card(ARM,i,P.a,'a'):'').reverse().join('')}</div>
+ <h3>도구와 장신구</h3><div class="items">${TOOLS.map((t,i)=>[t,i]).sort((a,b)=>b[0].c-a[0].c).map(([t,i])=>tool(t,i)).join('')}</div>`);
  if($('#gofg'))$('#gofg').onclick=()=>openForge();
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const v=b.dataset.b;let m='';
   if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
@@ -1069,11 +1071,11 @@ function openBag(msg,keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;se
   <div style="color:var(--dim);font-size:14px">${kind==='w'?'무기':'방어구'}를 바꿔 껴도 강화는 그대로 남아요. (${nm})</div></div>`};
  const acc=[[`힘의 반지 × ${P.ra|0}`,`공격력 +${(P.ra|0)*3}`,'ring',P.ra|0],[`체력의 목걸이 × ${P.rh|0}`,`최대 HP +${(P.rh|0)*15}`,'neck',P.rh|0],['바람 신발','달리기 속도 +15%','boots',P.boots],['점프 깃털','점프 높이 +10%','feather',P.feather],[`회복 물약 × ${P.pot|0}`,'K 키로 마시면 HP 회복','pot',P.pot|0]]
   .filter(a=>a[3]).map(a=>`<div class="it">${icon(a[2])}<div class="nm">${a[0]}</div><div class="up">${a[1]}</div></div>`).join('')||'<p style="color:var(--dim)">아직 없어요. 상점과 랜덤박스, 보스 룰렛에서 얻을 수 있어요.</p>';
- openMenu(`<h2>🎒 내 가방</h2><p>공격력 <b>${atk()}</b> · 방어력 <b>${def()}</b> · 최대 HP <b>${maxhp()}</b> · 코인 <b style="color:var(--gold)">${P.coin}</b></p>
+ openMenu(`<h2>🎒 내 가방</h2><p class="strong-note" style="font-size:13px;color:var(--dim);margin:2px 0 8px">※ 모든 아이템은 왼쪽부터 오른쪽으로 강한 순서로 놓여 있어요. (왼쪽일수록 강해요)</p><p>공격력 <b>${atk()}</b> · 방어력 <b>${def()}</b> · 최대 HP <b>${maxhp()}</b> · 코인 <b style="color:var(--gold)">${P.coin}</b></p>
  ${msg?`<div class="boxres">${msg}</div>`:''}
- <h3>⚔ 무기 (${ow.length}개)</h3><div class="items">${ow.map(wcard).join('')}${upBox('w')}</div>
- <h3>🛡 방어구 (${oa.length}개)</h3><div class="items">${oa.map(acard).join('')}${upBox('a')}</div>
- <h3>🐾 펫 (${pets.length}마리)</h3><div class="items">${pets.length?pets.filter(k=>PETS[k]).map(pcard).join(''):'<p style="color:var(--dim)">아직 펫이 없어요. 상점이나 보물상자, 보스 룰렛에서 만날 수 있어요.</p>'}</div>
+ <h3>⚔ 무기 (${ow.length}개)</h3><div class="items">${ow.slice().reverse().map(wcard).join('')}${upBox('w')}</div>
+ <h3>🛡 방어구 (${oa.length}개)</h3><div class="items">${oa.slice().reverse().map(acard).join('')}${upBox('a')}</div>
+ <h3>🐾 펫 (${pets.length}마리)</h3><div class="items">${pets.length?PORD().filter(k=>pets.includes(k)).map(pcard).join(''):'<p style="color:var(--dim)">아직 펫이 없어요. 상점이나 보물상자, 보스 룰렛에서 만날 수 있어요.</p>'}</div>
  <h3>💍 장신구와 도구</h3><div class="items">${acc}</div>`);
  $('#mclose').textContent='닫기 (Esc · B)';
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const v=b.dataset.g;let m='';
