@@ -1225,14 +1225,14 @@ async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let
  try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{owner:enc(NET.uid),started:enc(false),members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
 async function teamJoin(c){await fbAuth();const d=await fs(`/teams/${c}`);const m=decF(d.fields).members||{};const live=Object.keys(m).filter(k=>k!==NET.uid);if(live.length>=5)throw new Error('full');
  await fs(`/teams/${c}?${memberMask(NET.uid)}&currentDocument.exists=true`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}
-async function teamLeave(){const c=NET.team;setTeam(null);if(!c||!NET.uid)return;try{await fs(`/teams/${c}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{}})})}catch(e){}}
+async function teamLeave(){const c=NET.team;rtLeave(c,NET.uid);setTeam(null);if(!c||!NET.uid)return;try{await fs(`/teams/${c}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{}})})}catch(e){}}
 function setTeam(c){NET.team=c;NET.mates={};NET.started=false;NET.owner=null;NET.lastSent='';try{c?localStorage.setItem('wonju-team',c):localStorage.removeItem('wonju-team')}catch(e){}if(P)hud()}
 async function teamTick(){if(!NET.team||!P||!M||NET.busy||mode==='title')return;const now=Date.now();NET.busy=true;
  try{const me=myMember(),sig=[me.map,Math.round(me.x/12),Math.round(me.y/12),me.f,me.lv,me.job,me.kl].join(',');
-  if((sig!==NET.lastSent&&now-NET.lastW>1200)||now-NET.lastW>12000){await fs(`/teams/${NET.team}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(me)}}}}})});NET.lastW=now;NET.lastSent=sig}
+  if((sig!==NET.lastSent&&now-NET.lastW>(RT.ok?5000:1200))||now-NET.lastW>12000){await fs(`/teams/${NET.team}?${memberMask(NET.uid)}`,{method:'PATCH',body:JSON.stringify({fields:{members:{mapValue:{fields:{[NET.uid]:enc(me)}}}}})});NET.lastW=now;NET.lastSent=sig}
   if(now-NET.lastR>1800){const d=await fs(`/teams/${NET.team}`);NET.lastR=now;const m=decF(d.fields).members||{};
    for(const k in NET.mates)if(!m[k])delete NET.mates[k];
-   for(const [k,v] of Object.entries(m)){if(k===NET.uid)continue;const o=NET.mates[k]||(NET.mates[k]={dx:v.x,dy:v.y,seen:now,ts:0});const fresh=o.ts!==v.ts;if(fresh){o.seen=now;mateIngest(o,v,now);o.ts=v.ts}if(o.map!==v.map){o.dx=v.x;o.dy=v.y}const keepTs=o.ts;Object.assign(o,v);o.ts=keepTs}
+   for(const [k,v] of Object.entries(m)){if(k===NET.uid)continue;const o=NET.mates[k]||(NET.mates[k]={dx:v.x,dy:v.y,seen:now,ts:0});const fresh=o.ts!==v.ts;if(fresh){o.seen=now;mateIngest(o,v,now);o.ts=v.ts}if(o.map!==v.map){o.dx=v.x;o.dy=v.y}const keepTs=o.ts;Object.assign(o,v);o.ts=keepTs;if(RT.mirror[k]&&o.rt&&now-o.rt<3000)o.map=RT.mirror[k].m}
    if(!NET.hudT||now-NET.hudT>5000){NET.hudT=now;hud()}}
   NET.fail=0}catch(e){NET.fail++;if(e.code===404){toast('팀이 사라졌어요.');setTeam(null)}}finally{NET.busy=false}}
 setInterval(teamTick,500);
@@ -1243,7 +1243,8 @@ function trailRec(){if(!NET.team||!P||!M||mode==='title')return;const t=Date.now
  const x=Math.round(H.x),y=Math.round(H.y),f=H.face<0?-1:1;if(last&&last[1]===x&&last[2]===y&&last[3]===f&&t-last[0]<1000)return;L.push([t,x,y,f,MI]);while(L.length&&t-L[0][0]>4000)L.shift()}
 setInterval(trailRec,90);
 function trailStr(){const L=NET.trail.filter(s=>s[4]===MI&&Date.now()-s[0]<3000);if(!L.length)return'';const tb=L[0][0];return tb+':'+L.map(s=>`${s[0]-tb},${s[1]},${s[2]},${s[3]}`).join(';')}
-function mateIngest(o,v,now){if(o.map!==v.map)o.buf=[];o.buf=o.buf||[];
+function mateIngest(o,v,now){const live=o.rt&&now-o.rt<3000;if(live){const ids=(v.kl||'').split(',').filter(Boolean);if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true}else for(const id of ids){const key=k2(o,id);if(!NET.seenK.has(key)){NET.seenK.add(key);NET.pk.push({o,id,at:now})}}return}
+ if(o.map!==v.map)o.buf=[];o.buf=o.buf||[];
  const est=now-v.ts;if(o.off==null||est<o.off)o.off=est;else o.off+=(est-o.off)*.05;
  if(v.tr){const [tb,rest]=v.tr.split(':');const b=+tb;for(const e of (rest||'').split(';')){const q=e.split(',').map(Number);if(q.length<4)continue;const t=b+q[0];if(!o.buf.length||t>o.buf[o.buf.length-1][0])o.buf.push([t,q[1],q[2],q[3]])}}
  const t=v.ts;if(!o.buf.length||t>o.buf[o.buf.length-1][0])o.buf.push([t,v.x,v.y,v.f||1]);
@@ -1254,8 +1255,32 @@ function mateIngest(o,v,now){if(o.map!==v.map)o.buf=[];o.buf=o.buf||[];
  for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);const tk=parseInt(id.split('.')[3],36);let at=isFinite(tk)?tk+(o.off||0)+MDELAY:now;at=Math.max(now,Math.min(now+MDELAY+1500,at));NET.pk.push({o,id,at})}}
 NET.pk=[];setInterval(()=>{if(!NET.pk.length)return;const now=Date.now();NET.pk=NET.pk.filter(k=>{if(k.at>now)return true;try{applyMateKill(k.o,k.id)}catch(e){}return false})},80);
 const k2=(o,id)=>o.nick+'|'+id;
+/* ---------- 실시간 위치 (Realtime Database): 팀원이 거의 바로 보이게 ---------- */
+const RT={urls:[`https://${FB.pid}-default-rtdb.firebaseio.com`,`https://${FB.pid}-default-rtdb.asia-southeast1.firebasedatabase.app`,`https://${FB.pid}-default-rtdb.europe-west1.firebasedatabase.app`],q:'',base:null,ok:false,tried:0,es:null,team:null,last:'',lastT:0,busy:false,mirror:{},err:''};
+const RTDELAY=220;
+async function rtFind(){if(RT.base||Date.now()-RT.tried<60000)return RT.base;RT.tried=Date.now();const tok=await fbAuth();
+ for(const u of RT.urls){try{const r=await fetch(`${u}/pos/ZZZZZ.json?auth=${tok}${RT.q}&shallow=true`);if(r.ok||r.status===401){if(r.ok){RT.base=u;return u}RT.err='rules'}}catch(e){}}RT.err=RT.err||'nodb';return null}
+function rtStop(){if(RT.es){try{RT.es.close()}catch(e){}}RT.es=null;RT.ok=false;RT.team=null;RT.mirror={}}
+async function rtStart(){if(!NET.team||!NET.uid)return;if(RT.es&&RT.team===NET.team)return;rtStop();const base=await rtFind();if(!base||!NET.team)return;const tok=await fbAuth();
+ const es=new EventSource(`${base}/pos/${NET.team}.json?auth=${tok}${RT.q}`);RT.es=es;RT.team=NET.team;
+ const apply=(path,data)=>{const parts=path.split('/').filter(Boolean);if(!parts.length){RT.mirror=data||{};for(const k in RT.mirror)rtIngest(k,RT.mirror[k]);return}
+  const k=parts[0];if(parts.length===1){if(data==null)delete RT.mirror[k];else RT.mirror[k]=data}else{RT.mirror[k]=RT.mirror[k]||{};RT.mirror[k][parts[1]]=data}rtIngest(k,RT.mirror[k])};
+ es.addEventListener('put',e=>{RT.ok=true;try{const d=JSON.parse(e.data);apply(d.path,d.data)}catch(_){}});
+ es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);const parts=d.path.split('/').filter(Boolean);if(!parts.length){for(const k in d.data){RT.mirror[k]=d.data[k];rtIngest(k,d.data[k])}}else{const k=parts[0];RT.mirror[k]=Object.assign(RT.mirror[k]||{},d.data);rtIngest(k,RT.mirror[k])}}catch(_){}});
+ const restart=()=>{if(RT.es===es){rtStop();setTimeout(rtStart,1500)}};es.addEventListener('auth_revoked',restart);es.addEventListener('cancel',()=>{RT.err='rules';rtStop()});es.onerror=()=>{if(es.readyState===2)restart()}}
+function rtIngest(k,v){if(!v||k===NET.uid)return;const o=NET.mates[k];if(!o)return;const now=Date.now();
+ if(o.rtT===v.t)return;o.rtT=v.t;o.rt=now;if(v.m!==o.map){o.map=v.m;o.buf=[];o.dx=v.x;o.dy=v.y}o.buf=o.buf||[];
+ if(o.buf.length&&o.buf[o.buf.length-1][0]>=now)return;o.buf.push([now,v.x,v.y,v.f||1]);while(o.buf.length>60)o.buf.shift();o.seen=now;
+ if(v.kl){const ids=String(v.kl).split(',').filter(Boolean);if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true}else for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);NET.pk.push({o,id,at:now+RTDELAY})}}}
+async function rtTick(){if(!NET.team||!P||!M||mode==='title'||RT.busy){return}if(RT.team!==NET.team||!RT.es){rtStart().catch(()=>{});return}if(!RT.ok)return;
+ const now=Date.now(),me={x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,m:MI|0,t:now,kl:NET.kills.map(k=>k.id).join(',')},sig=[me.x,me.y,me.f,me.m,me.kl].join(',');
+ if(sig===RT.last&&now-RT.lastT<2000)return;RT.busy=true;
+ try{const tok=await fbAuth();await fetch(`${RT.base}/pos/${NET.team}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(me),keepalive:true});RT.last=sig;RT.lastT=now}catch(e){}finally{RT.busy=false}}
+setInterval(rtTick,100);
+function rtLeave(c,uid){if(RT.base&&c&&uid)fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${uid}.json?auth=${tok}${RT.q}`,{method:'DELETE'})).catch(()=>{});rtStop()}
+
 const MDELAY=3200;
-function matePos(o){const b=o.buf;if(!b||!b.length)return null;const tp=Date.now()-(o.off||0)-MDELAY;
+function matePos(o){const b=o.buf;if(!b||!b.length)return null;const live=o.rt&&Date.now()-o.rt<3000,tp=live?Date.now()-RTDELAY:Date.now()-(o.off||0)-MDELAY;
  while(b.length>2&&b[1][0]<=tp)b.shift();
  if(tp<=b[0][0])return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
  if(b.length===1)return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};

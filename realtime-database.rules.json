@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "pos": {
+      "$team": {
+        ".read": "auth != null && $team.matches(/^[A-Z0-9]{5}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $team.matches(/^[A-Z0-9]{5}$/)",
+          ".validate": "newData.hasChildren(['x', 'y', 't']) && newData.child('x').isNumber() && newData.child('y').isNumber()",
+          "kl": { ".validate": "newData.isString() && newData.val().length <= 400" },
+          "$other": { ".validate": "$other === 'x' || $other === 'y' || $other === 'f' || $other === 'm' || $other === 't' || $other === 'kl'" }
+        }
+      }
+    }
+  }
+}
