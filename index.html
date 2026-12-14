@@ -1394,7 +1394,11 @@ async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}
 async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d=localStorage.getItem(KEY);if(!d||(!force&&d===ACCT.last))return;
  await fbAuth();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t:Date.now(),v:1})})});ACCT.last=d;ACCT.err=''}
 function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);localStorage.setItem(KEY,JSON.stringify(c));ACCT.last=JSON.stringify(c)}catch(e){}}
-async function acctSignup(id,pw){await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true});
+async function acctSignup(id,pw){await fbAuth();let j;
+ try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
+ catch(e){if(!/OPERATION_NOT_ALLOWED|verify/i.test(e.message)||/PASSWORD_LOGIN_DISABLED/.test(e.message))throw e;
+  /* 이메일 확인을 요구하는 설정이면: 새 계정으로 만들기 */
+  j=await authCall('signUp',{email:idMail(id),password:pw,returnSecureToken:true});if(NET.team&&NET.uid&&NET.uid!==j.localId)await teamLeave().catch(()=>{})}
  setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=id;const sv=load();
  if(sv){if(!P)P=Object.assign(NEW(),sv);try{await cloudPush(true);return'아이디를 만들었어요! 이 기기에서 하던 게임('+esc(sv.nick||'')+' Lv '+sv.lv+')을 아이디에 옮겨 저장했어요.'}catch(e){ACCT.err=acctMsg(e);return'아이디는 만들었지만 게임 저장은 아직 못 했어요. '+ACCT.err}}
  return'아이디를 만들었어요! 이제 게임을 시작하면 자동으로 저장돼요.'}
