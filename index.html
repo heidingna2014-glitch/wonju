@@ -325,7 +325,10 @@ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return
 const save=()=>{try{if(P)P.st=Date.now();localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const HN=()=>P.hero==='princess'?'공주':'왕자';
 const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15;
-const atk=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0);
+const atk0=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0);
+const strkPct=()=>Math.min(60,6*(P.streak|0));
+const atk=()=>{const a=atk0();return MI===ENDLESS?Math.round(a*(1+strkPct()/100)):a};
+function streakHit(ok){if(!P)return;if(ok){P.streak=(P.streak|0)+1;if(P.streak>=2)toast(`🔥 연속 정답 ${P.streak}! 무한의 탑에서 공격력 +${strkPct()}%`)}else{if((P.streak|0)>=2)toast(`연속 정답 ${P.streak}에서 끊겼어요. 다시 모아 봐요!`);P.streak=0}}
 const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>100+n*80+Math.floor(n/5)*150;const UPMAX=30;
 const def=()=>ARM[P.a].def+aupDef(P.aup|0);
 const need=()=>P.lv*25;
@@ -413,8 +416,9 @@ const GRAV=1900,JV=820,SPD=230;
 let toastT=0;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2400)}
 function clearKeys(){K.up=K.down=K.left=K.right=0}
-function newMon(x,y){const o=newMon0(x,y);{const tm=teamMult();if(tm.n>1){o.hp=o.max=Math.round(o.max*tm.hp);o.atk=Math.round(o.atk*tm.atk);o.exp=Math.round(o.exp*(1+.1*(tm.n-1)))}}if(Math.random()<.05&&MI!==ENDLESS+99){o.gold=true;o.hp=o.max=Math.round(o.max*.6);o.coin*=8;o.exp*=2;o.sp*=1.6}return o}
-function newMon0(x,y){const k=pick(WLIST[wOf(MI)]),b=MON[k],m=mult(MI);return{hx:x,hy:y,x,y,dir:Math.random()<.5?-1:1,k,n:b.n,sp:b.sp,hp:Math.round(b.hp*m*1.9),max:Math.round(b.hp*m*1.9),atk:Math.round(b.atk*m*1.5),exp:Math.round(b.exp*m*1.3),coin:Math.round(b.coin*m*1.2),dead:false,rt:0,hurt:0,kb:0,sq:0,dash:0,dcd:1+Math.random()*2,id:Math.random()}}
+function newMon(x,y){const o=newMon0(x,y);{const tm=teamMult();if(tm.n>1){o.hp=o.max=Math.round(o.max*tm.hp);o.atk=Math.round(o.atk*tm.atk);o.exp=Math.round(o.exp*(1+.1*(tm.n-1)))}}if(MI===ENDLESS){const h=((x/40|0)*7+floorNow*13)%5;if(h===0){const gd=floorNow%5===0;o.elite=gd?2:1;o.hp=o.max=Math.round(o.max*(gd?6:3));o.atk=Math.round(o.atk*(gd?1.6:1.4));o.exp*=gd?8:4;o.coin*=gd?6:3;o.sp*=1.15;return o}}
+ if(Math.random()<.05&&MI!==ENDLESS+99){o.gold=true;o.hp=o.max=Math.round(o.max*.6);o.coin*=8;o.exp*=2;o.sp*=1.6}return o}
+function newMon0(x,y){const k=pick(WLIST[wOf(MI)]),b=MON[k],m=mult(MI),T=MI===ENDLESS,mh=T?3.4*Math.pow(1.13,floorNow-1):m,ma=T?3.2*Math.pow(1.07,floorNow-1):m;return{hx:x,hy:y,x,y,dir:Math.random()<.5?-1:1,k,n:b.n,sp:b.sp,hp:Math.round(b.hp*mh*1.9),max:Math.round(b.hp*mh*1.9),atk:Math.round(b.atk*ma*1.5),exp:Math.round(b.exp*m*1.3),coin:Math.round(b.coin*m*1.2),dead:false,rt:0,hurt:0,kb:0,sq:0,dash:0,dcd:1+Math.random()*2,id:Math.random()}}
 function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
@@ -422,6 +426,7 @@ function enter(i,at,warp){
  mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
  const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),hp=Math.round(bd.hp*teamMult().hp*bl.hp);BO={...bd,atk:Math.round(bd.atk*bl.atk),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
+ if(i===ENDLESS){const fl=floorNow;setTimeout(()=>{if(mode==='world'&&MI===ENDLESS&&floorNow===fl)openCQ(CQS.tower)},900)}
  if(BO)setTimeout(()=>{if(BO&&!BO.sealAsk&&mode==='world'&&MI===i){BO.sealAsk=1;openCQ(CQS.seal)}},1100);
  toast(mapName(i)+(SHOPS.includes(i)?' · 상인이 있어요':'')+(BO?` · ${BO.n}이(가) 기다리고 있어요`:''));hud();save();
  if(i>=2&&i<=KING&&!P.job)setTimeout(openJob,700);
@@ -837,11 +842,13 @@ function draw(now){
  for(const m of mons)if(!m.dead){const fly=m.k==='bat'||m.k==='ghost',hop=m.k==='slime'?Math.max(0,Math.sin(now/170+m.hx))**2*-16:0,fy=fly?Math.sin(now/200+m.hx)*5-8:m.k==='slime'?hop:Math.abs(Math.sin(now/150+m.hx))*-3;
   ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(m.x,m.y+1,16+(fy/4),4.5,0,0,6.3);ctx.fill();
   const sq=(m.sq||0)+(m.k==='slime'&&hop>-2?.12:0)+(m.dash>0?-.1:0);
-  drawSpr(IMG[m.k],m.x,m.y+fy,m.gold?60:54,-m.dir,1,sq,m.hurt>0?'brightness(2.4)':m.gold?'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15)':null);
+  if(m.elite){ctx.save();ctx.globalAlpha=.35+.15*Math.sin(now/150);ctx.fillStyle=m.elite===2?'#ff2a55':'#b14bff';ctx.beginPath();ctx.ellipse(m.x,m.y-30+fy,m.elite===2?50:40,m.elite===2?54:44,0,0,6.3);ctx.fill();ctx.restore()}
+  drawSpr(IMG[m.k],m.x,m.y+fy,m.gold?60:m.elite===2?92:m.elite?72:54,-m.dir,1,sq,m.hurt>0?'brightness(2.4)':m.gold?'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15)':m.elite===2?'hue-rotate(-40deg) saturate(2.4) brightness(.85)':m.elite?'hue-rotate(230deg) saturate(1.8)':null);
+  if(m.elite){if(Math.random()<.2)parts.push({x:m.x+(Math.random()-.5)*50,y:m.y-20-Math.random()*60,vx:0,vy:-40,life:.5,col:m.elite===2?'#ff5470':'#d9a8ff',r:2.5});label(ctx,(m.elite===2?'👑 탑 수호자 ':'⚡ 정예 ')+m.n,m.x,m.y-(m.elite===2?112:94)+fy,m.elite===2?'#ff8fa3':'#e0b8ff')}
   if(m.gold){if(Math.random()<.25)parts.push({x:m.x+(Math.random()-.5)*40,y:m.y-20-Math.random()*40,vx:0,vy:-30,life:.5,col:'#fff59a',r:2.5});label(ctx,'황금 '+m.n,m.x,m.y-80+fy,'#ffde59')}
   if(m.warn>0){ctx.font='34px "Black Han Sans", Jua';ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle='#2b1d2e';ctx.strokeText('!',m.x,m.y-72);ctx.fillStyle='#ff5470';ctx.fillText('!',m.x,m.y-72)}
   if(m.dash>0){ctx.globalAlpha=.3;drawSpr(IMG[m.k],m.x-m.dir*18,m.y+fy,54,-m.dir,.3);ctx.globalAlpha=1}
-  if(m.hp<m.max)hpbar(m.x,m.y-62+fy,44,m.hp/m.max)}
+  if(m.hp<m.max||m.elite)hpbar(m.x,m.y-(m.elite===2?96:m.elite?78:62)+fy,m.elite?64:44,m.hp/m.max)}
  {const tn=performance.now();drawMates(Math.min(.05,(tn-(draw.mt||tn))/1000));draw.mt=tn}
  if(P){
   H.bob=H.gr&&(K.left||K.right)?-Math.abs(Math.sin(H.walk*14))*4:0;
@@ -875,7 +882,7 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat"><b>${esc(P.n
 <span class="stat">HP <span class="bar"><i style="width:${P.hp/maxhp()*100}%"></i></span> ${P.hp}/${maxhp()}</span>
 <span class="stat">EXP <span class="bar e"><i style="width:${P.exp/need()*100}%"></i></span> ${P.exp}/${need()}</span>
 <span class="stat">코인 <b>${P.coin}</b></span>
-<span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>
+<span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>${MI===ENDLESS||(P.streak|0)>0?`<span class="stat" style="color:#ffb347">🔥 연속 정답 <b>${P.streak|0}</b>${MI===ENDLESS?` · 탑 공격 +${strkPct()}%`:''}</span>`:''}
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
 ${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
 $('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
@@ -914,6 +921,7 @@ function answer(v){
  const ok=check(v),fb=$('#fb'),q=Q.q;
  $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
  const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
+ streakHit(ok);
  if(ok){
   P.ok++;P.exp-=need();P.lv++;P.hp=maxhp();H.toldLv=false;
   const msgs=[`정답! ${fmt(q.a)} ${q.u||''}`,`레벨 업! 이제 Lv ${P.lv}이에요. HP가 모두 회복되고 공격력이 올랐어요.`];
@@ -932,6 +940,7 @@ function answer(v){
 
 /* ---------- 이야기 속 문제 (레벨업 말고) ---------- */
 const CQS={
+tower:{title:'🔥 탑의 수수께끼 석판',get story(){return`층마다 석판 문제가 있어요. 맞히면 <b>연속 정답 🔥${(P.streak|0)+1}</b>! 연속으로 맞힐수록 <b>무한의 탑에서 공격력이 세져요</b> (한 번에 +6%, 최대 +60%). 틀리면 연속 기록이 0이 돼요. 지금 🔥${P.streak|0} · 공격력 +${strkPct()}%`},retry:false,get okMsg(){return`석판이 빛나요! 연속 정답 🔥${P.streak|0} · 탑 공격력 +${strkPct()}%`},noMsg:'연속 기록이 0이 됐어요. 다음 층에서 다시 모아 봐요!',gens:[()=>genQ()]},
 lock:{title:'🔒 원판 자물쇠 상자',story:'이 보물상자에는 <b>둥근 원판 자물쇠</b>가 달려 있어요. 원판에 맞는 숫자를 맞히면 열리고, 보통 상자보다 <b>보물이 두 배</b>예요!',retry:true,okMsg:'철컥! 자물쇠가 열렸어요. 보물이 쏟아져요!',
  gens:[
  ()=>{const d=R(2,9),p=PI();return{q:`원판 자물쇠의 지름은 ${d} cm예요. 자물쇠는 원판 둘레(원주)의 길이를 맞혀야 열려요. 원판의 둘레는 몇 cm일까요?`,pi:p,a:d*p,u:'cm',f:F.d(d+' cm'),s:`(원주) = (지름) × (원주율)\n= ${d} × ${p}\n= ${fmt(d*p)} (cm)`}},
@@ -951,7 +960,7 @@ function openCQ(o,onOk){if(mode!=='world')return;mode='quiz';clearKeys();Q={stat
  <div class="qcard" id="qc"></div>
  <div class="tools"><button id="qlater">그만두기 (Esc)</button></div>`;
  $('#battle').classList.add('on');$('#qlater').onclick=closeQuiz;renderQ(Q.q=pick(o.gens)())}
-function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';
+function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';streakHit(ok);
  $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
  const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
  if(ok){P.ok++;fb.className='fb on ok';fb.textContent=`정답! ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
@@ -1409,7 +1418,7 @@ function acctScreen(back){
   <p style="color:var(--dim);font-size:15px">여러 사람이 같이 쓰는 컴퓨터라면 다 하고 나서 꼭 로그아웃하세요.</p>`
   :`<p>아이디를 만들면 다른 컴퓨터나 휴대폰에서도 같은 캐릭터로 이어서 할 수 있어요. <b>이 기기에서 하던 게임은 새 아이디로 옮겨져요.</b></p>
   <div style="display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center"><label for="aid">아이디</label><input id="aid" maxlength="12" autocomplete="username" placeholder="영어 소문자·숫자 4~12자" autocapitalize="off" spellcheck="false">
-  <label for="apw">비밀번호</label><input id="apw" type="password" maxlength="40" autocomplete="current-password" placeholder="6글자 이상"></div>
+  <label for="apw">비밀번호</label><div style="display:flex;gap:6px;align-items:center"><input id="apw" type="password" maxlength="40" autocomplete="current-password" placeholder="6글자 이상" style="flex:1;min-width:0"><button type="button" id="aeye" aria-label="비밀번호 보기" title="비밀번호 보기" style="min-height:0;padding:6px 10px;font-size:20px">👁</button></div></div>
   <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="ain">로그인</button><button id="aup">새 아이디 만들기</button></div>
   <p style="color:var(--dim);font-size:15px">진짜 이름이나 전화번호는 아이디로 쓰지 마세요. 비밀번호를 잊어버리면 선생님께 말해 주세요.</p>`}
   <p id="amsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
@@ -1421,7 +1430,7 @@ function acctScreen(back){
   const rd=()=>{const id=$('#aid').value.trim().toLowerCase(),pw=$('#apw').value;if(!idOk(id)){$('#amsg').textContent='아이디는 영어 소문자, 숫자, _ 로 4~12글자예요.';return null}if(pw.length<6){$('#amsg').textContent='비밀번호는 6글자 이상이어야 해요.';return null}return[id,pw]};
   $('#ain').onclick=async()=>{const v=rd();if(!v)return;busy('로그인하는 중…');try{draw(await acctLogin(...v))}catch(e){draw(acctMsg(e))}};
   $('#aup').onclick=async()=>{const v=rd();if(!v)return;busy('아이디를 만드는 중…');try{draw(await acctSignup(...v))}catch(e){draw(acctMsg(e))}};
-  $('#apw').onkeydown=e=>{if(e.key==='Enter')$('#ain').click()};
+  $('#apw').onkeydown=e=>{if(e.key==='Enter')$('#ain').click()};$('#aeye').onclick=()=>{const i=$('#apw'),show=i.type==='password';i.type=show?'text':'password';$('#aeye').textContent=show?'🙈':'👁';$('#aeye').setAttribute('aria-label',show?'비밀번호 가리기':'비밀번호 보기');$('#aeye').title=$('#aeye').getAttribute('aria-label');i.focus()};
   setTimeout(()=>{const f=$('#aid');if(f)f.focus()},50)};
  draw()}
 function titleScreen(){
