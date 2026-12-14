@@ -78,10 +78,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .qt{font-size:20px;margin:0 0 4px}
 .pi{color:var(--gold);font-size:16px}
 .ans{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
-#tpbtn,#helpbtn{position:absolute;right:10px;z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #b57bff,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-#tpbtn small,#helpbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
+#bagbtn,#tpbtn,#helpbtn{position:absolute;right:10px;z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #b57bff,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#bagbtn small,#tpbtn small,#helpbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
 #tpbtn{top:38%}#helpbtn{top:calc(38% + 72px);box-shadow:0 0 0 3px #6aa8ff,0 4px 0 #0006}
-#tpbtn.on,#helpbtn.on{display:flex}
+#bagbtn.on,#tpbtn.on,#helpbtn.on{display:flex}
+#bagbtn{top:calc(38% - 72px);box-shadow:0 0 0 3px #f2c14e,0 4px 0 #0006}
 #lvnote{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:4;display:none;background:linear-gradient(#ffe066,#ffb347);color:#3a2000;font:20px "Black Han Sans",Jua,sans-serif;padding:10px 22px;border-radius:999px;box-shadow:0 0 0 4px #2b1d2e,0 0 24px #ffde59;animation:lvp 1s ease-in-out infinite}
 #lvnote b{background:#2b1d2e;color:#ffde59;border-radius:6px;padding:0 8px;font-weight:400}
 #lvnote.on{display:block}
@@ -90,7 +91,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .tut kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:8px;background:#fff;color:#2b1d2e;box-shadow:0 3px 0 #999;font:16px Jua;text-align:center;margin:0 2px}
 .tdots{display:flex;gap:6px;justify-content:center;margin-top:10px}.tdots i{width:10px;height:10px;border-radius:50%;background:#fff3}.tdots i.on{background:var(--gold)}
 @media(max-width:640px){.tut{grid-template-columns:1fr}.tut .big{font-size:56px}}
-@media (pointer:coarse){#tpbtn,#helpbtn{width:52px;height:52px;font-size:22px;top:24%;right:auto;left:8px}#helpbtn{top:calc(24% + 60px)}#lvnote{font-size:16px;top:4%}}
+@media (pointer:coarse){#bagbtn{top:14%;right:8px;width:52px;height:52px;font-size:22px}#tpbtn,#helpbtn{width:52px;height:52px;font-size:22px;top:24%;right:auto;left:8px}#helpbtn{top:calc(24% + 60px)}#lvnote{font-size:16px;top:4%}}
 #tcode{font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ans input{font:inherit;font-size:22px;width:170px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ch{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
@@ -157,11 +158,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 <body>
 <div id="wrap">
   <div id="hud"></div>
-  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="bagbtn" aria-label="가방">🎒<small>가방</small></button><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
   <div id="keys">
     <span><kbd>A</kbd> 왼쪽</span><span><kbd>D</kbd> 오른쪽</span><span><kbd>Space</kbd> 점프</span>
     <span><kbd>W</kbd> 앞으로: 포털 들어가기, 상인·문에 말 걸기, 사다리 오르기</span><span><kbd>S</kbd> 뒤로: 사다리·발판 아래로</span>
-    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span>
+    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span><span><kbd>B</kbd> 가방</span>
     <span>방향키(← ↑ → ↓)로도 움직일 수 있어요.</span><span>몬스터 머리를 밟아도 공격돼요. 경험치가 가득 차면 문제를 맞혀야 레벨업!</span>
   </div>
   <div id="pad">
@@ -325,7 +326,7 @@ const HN=()=>P.hero==='princess'?'공주':'왕자';
 const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15;
 const atk=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0);
 const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>100+n*80+Math.floor(n/5)*150;const UPMAX=30;
-const def=()=>ARM[P.a].def;
+const def=()=>ARM[P.a].def+aupDef(P.aup|0);
 const need=()=>P.lv*25;
 let floorNow=1;
 const mult=i=>i===ENDLESS?3.2+.25*floorNow:1+.15*(i-1);
@@ -449,7 +450,7 @@ function onLad(){const c=Math.floor(H.x/TS);for(let r=Math.floor((H.y-38)/TS);r<
 function wall(x,y){for(const cx of[x-13,x+13]){const c=Math.floor(cx/TS);for(let r=Math.floor((y-38)/TS);r<=Math.floor((y-1)/TS);r++)if(T(r,c)==='#')return true}return false}
 function pop(x,y,t,col,big){fxs.push({x,y,t,col,life:1.1,big:big||1})}
 function burst(x,y,col,n=10){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=80+Math.random()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-120,life:.5+Math.random()*.4,col,r:2+Math.random()*3})}}
-function hurt(d,fromX){if(H.inv>0||mode!=='world')return;d=Math.max(1,d-def());if(P.pet==='turtle')d=Math.max(1,Math.round(d*.8));P.hp-=d;H.inv=1.1;H.kb=.22;H.kbv=(H.x<fromX?-1:1)*260;H.vy=-360;H.climb=false;H.on=null;pop(H.x,H.y-70,'-'+d,'#ff6b7f',1.3);sfx('hurt');shake(8);COMBO.n=0;COMBO.t=0;H.redT=.25;burst(H.x,H.y-30,'#ff6b7f',8);hud();if(P.hp<=0){P.hp=0;die()}}
+function hurt(d,fromX){if(H.inv>0||mode!=='world')return;d=Math.max(1,d-def());if(P.pet==='turtle')d=Math.max(1,Math.round(d*(.8-.04*petLv('turtle'))));P.hp-=d;H.inv=1.1;H.kb=.22;H.kbv=(H.x<fromX?-1:1)*260;H.vy=-360;H.climb=false;H.on=null;pop(H.x,H.y-70,'-'+d,'#ff6b7f',1.3);sfx('hurt');shake(8);COMBO.n=0;COMBO.t=0;H.redT=.25;burst(H.x,H.y-30,'#ff6b7f',8);hud();if(P.hp<=0){P.hp=0;die()}}
 function die(){const lost=Math.floor(P.coin*.2);P.coin-=lost;P.hp=maxhp();
  toast(`쓰러졌다… 코인 ${lost}개를 잃고 입구에서 다시 시작해요. 레벨을 올리고 장비를 갖춰요!`);enter(MI,MI===0||MI===HEAVEN?null:'<');H.inv=2;save()}
 function gainExp(e){P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast(matchMedia('(pointer:coarse)').matches?'경험치가 가득 찼어요! 위의 노란 알림을 눌러 레벨업 시험을 보세요.':'경험치가 가득 찼어요! L 키나 노란 알림을 눌러 레벨업 시험을 보세요.')}}
@@ -634,13 +635,13 @@ function givePet(k){P.pets=P.pets||[];if(!P.pets.includes(k))P.pets.push(k);P.pe
 function randomNewPet(allowGold){const L=Object.keys(PETS).filter(k=>!hasPet(k)&&(allowGold||!PETS[k].only));return L.length?L[Math.random()*L.length|0]:null}
 function petStep(dt){if(!P||!P.pet||!PETS[P.pet])return;const k=P.pet;
  let tx=H.x-H.face*46,ty=H.y-58+Math.sin(performance.now()/260)*6;
- if(k==='cat'||k==='gold'){let best=null,bd=240;for(const c of coins)if(!c.got&&!c.fall){const d=Math.hypot(c.x-H.x,c.y-H.y);if(d<bd){bd=d;best=c}}
+ if(k==='cat'||k==='gold'){let best=null,bd=240+40*petLv(k);for(const c of coins)if(!c.got&&!c.fall){const d=Math.hypot(c.x-H.x,c.y-H.y);if(d<bd){bd=d;best=c}}
   if(best){tx=best.x;ty=best.y-10;if(Math.hypot(PET.x-best.x,PET.y-best.y)<26){best.x=H.x;best.y=H.y-24}}}
  PET.x+=(tx-PET.x)*Math.min(1,dt*(k==='cat'||k==='gold'?7:5));PET.y+=(ty-PET.y)*Math.min(1,dt*5);
  PET.cd-=dt;if((k==='bird'||k==='gold')&&PET.cd<=0){let t=null,bd=360;for(const m of mons)if(!m.dead){const d=Math.hypot(m.x-PET.x,m.y-30-PET.y);if(d<bd){bd=d;t=m}}
   let tgtB=BO&&BO.awake&&BO.hp>0&&Math.abs(BO.x-PET.x)<420;
-  if(t||tgtB){const tx2=t?t.x:BO.x,ty2=t?t.y-26:BO.y-BO.size*.5,a=Math.atan2(ty2-PET.y,tx2-PET.x);shots.push({k:k==='gold'?'pstar':'feather',x:PET.x,y:PET.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:.8,dmg:Math.max(1,Math.round(atk()*(k==='gold'?.6:.4))),r:9,hit:new Set()});PET.cd=k==='gold'?.8:1.2;tone(1400,900,.06,'triangle',.03)}}
- if(k==='jelly'){PET.hc-=dt;if(PET.hc<=0){PET.hc=5;if(P.hp<maxhp()){const h=Math.max(1,Math.round(maxhp()*.04));P.hp=Math.min(maxhp(),P.hp+h);pop(H.x,H.y-80,'+'+h+' HP','#5ad19a');burst(PET.x,PET.y,'#7cf0b8',8);hud()}}}}
+  if(t||tgtB){const tx2=t?t.x:BO.x,ty2=t?t.y-26:BO.y-BO.size*.5,a=Math.atan2(ty2-PET.y,tx2-PET.x);shots.push({k:k==='gold'?'pstar':'feather',x:PET.x,y:PET.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:.8,dmg:Math.max(1,Math.round(atk()*((k==='gold'?.6:.4)+.08*petLv(k)))),r:9,hit:new Set()});PET.cd=k==='gold'?.8:1.2;tone(1400,900,.06,'triangle',.03)}}
+ if(k==='jelly'){PET.hc-=dt;if(PET.hc<=0){PET.hc=5;if(P.hp<maxhp()){const h=Math.max(1,Math.round(maxhp()*(.04+.01*petLv('jelly'))));P.hp=Math.min(maxhp(),P.hp+h);pop(H.x,H.y-80,'+'+h+' HP','#5ad19a');burst(PET.x,PET.y,'#7cf0b8',8);hud()}}}}
 function drawPet(){if(!P||!P.pet||!PIMG[P.pet])return;const f=PET.x<H.x?1:-1;drawSpr(PIMG[P.pet],PET.x,PET.y+24,P.pet==='gold'?54:48,f,1);if(P.pet==='gold'&&Math.random()<.2)parts.push({x:PET.x+(Math.random()-.5)*30,y:PET.y,vx:0,vy:20,life:.4,col:'#fff59a',r:2})}
 function petCards(){return Object.entries(PETS).map(([k,p])=>{const own=hasPet(k),on=P.pet===k;
  return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n}${p.only?' ⭐':''}</div><div class="up">${p.d}</div>${own?(on?'<div>함께 다니는 중</div><button data-b="pu">쉬게 하기</button>':`<button class="pri" data-b="pe${k}">데리고 다니기</button>`):p.only?'<div style="color:var(--dim)">보스 룰렛에서만 나와요</div>':`<div class="p">${p.c} 코인</div><button data-b="pb${k}" ${P.coin<p.c?'disabled':''}>사기</button>`}</div>`}).join('')}
@@ -671,9 +672,10 @@ function openRoulette(title,left){left=left||1;
 
 /* 화면 버튼 · 레벨업 알림 */
 let lvAlerted=false;
-setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#helpbtn').classList.toggle('on',!!w);
+setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#bagbtn').classList.toggle('on',!!w);$('#helpbtn').classList.toggle('on',!!w);
  const can=!!(w&&P.exp>=need());$('#lvnote').classList.toggle('on',can);
  if(can&&!lvAlerted){lvAlerted=true;sfx('open');shake(4);pop(H.x,H.y-110,'레벨업 준비 완료!','#ffde59',1.6);burst(H.x,H.y-40,'#ffde59',24)}if(!can&&P&&P.exp<need())lvAlerted=false},250);
+$('#bagbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openBag()};
 $('#tpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openWarp()};
 $('#helpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openTut(0)};
 $('#lvnote').onclick=e=>{e.currentTarget.blur();if(mode==='world')openQuiz()};
@@ -686,6 +688,7 @@ function TUT(){const t=matchMedia('(pointer:coarse)').matches,k=(a,b)=>t?b:a;ret
  ['⬆','레벨업하는 법',`<p>EXP 막대가 가득 차면 화면 위에 <b>노란 알림</b>이 반짝여요.</p><p>${k('<kbd>L</kbd> 키나 ','')}알림을 누르면 <b>원주·원주율·원의 넓이 문제</b>가 나와요. 맞히면 레벨업! 레벨이 높아야 열리는 포털도 있어요.</p><p>${k('<kbd>M</kbd>','<b>노트</b> 버튼')}을 누르면 공식 노트를 볼 수 있어요.</p>`],
  ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요. <b>둥근 원판 자물쇠</b>가 달린 상자는 원 문제를 맞혀야 열리고, 보물이 두 배예요!</p><p>보스 방에 들어가면 <b>봉인 마법진</b> 문제가 나와요. 맞히면 보스 체력이 줄어요.</p>`],
  ['⏩','순간이동',`<p>${k('<kbd>T</kbd> 키나 ','')}화면의 <b>T 버튼</b>을 누르면 순간이동 창이 열려요.</p><p>마을 대장간·여관·공식 노트, 가 본 맵, 천국, 무한의 탑 층으로 바로 갈 수 있어요.</p>`],
+ ['🎒','가방',`<p>${k('<kbd>B</kbd> 키나 ','')}화면 오른쪽 위 <b>🎒 가방 버튼</b>을 누르면 내 무기·방어구·펫·장신구가 모두 보여요.</p><p>가진 장비는 <b>장착하기</b>로 바꿔 낄 수 있고, 코인으로 <b>무기·방어구 강화</b>와 <b>펫 레벨 업</b>도 할 수 있어요.</p>`],
  ['🤝','함께하기와 랭킹',`<p>첫 화면 <b>팀 함께하기</b>에서 팀 코드로 친구와 같이 놀 수 있어요. (최대 5명)</p><p>마왕을 물리치면 천국에서 <b>전국·학교·반 랭킹</b>에 내 기록이 올라가요. 진짜 이름 대신 별명을 써 주세요.</p><p>자, 이제 출발! 🗡</p>`]]}
 function openTut(i){const T=TUT();i=Math.max(0,Math.min(T.length-1,i));const [ic,h,b]=T[i];
  openMenu(`<div class="tut"><div class="big">${ic}</div><div><h2 style="margin:0 0 6px">${h} <span style="font-size:15px;color:var(--dim)">(${i+1}/${T.length})</span></h2>${b}</div></div><div class="tdots">${T.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
@@ -996,9 +999,9 @@ const TOOLS=[
 ];
 function openShop(msg,keep){
  const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
- const card=(arr,i,cur,kind)=>{const it=arr[i],own=i<=cur;const st=kind==='w'?`공격력 +${it.atk}`:`방어력 +${it.def}`;
+ const card=(arr,i,cur,kind)=>{const it=arr[i],own=owns(kind).includes(i);const st=kind==='w'?`공격력 +${it.atk}`:`방어력 +${it.def}`;
   const diff=kind==='w'?`<div class="up">지금 공격력 ${atk()} → <b>${atk()-WEAP[P.w].atk+it.atk}</b> (${it.atk-WEAP[P.w].atk>=0?'+':''}${it.atk-WEAP[P.w].atk})</div>`:`<div class="up">몬스터에게 맞을 때 피해 <b>${it.def}</b> 줄어요 (지금보다 ${it.def-ARM[P.a].def>=0?'+':''}${it.def-ARM[P.a].def})</div>`;
-  return `<div class="it ${i===cur?'own':''}">${icon(kind,i)}<div class="nm">${it.n}</div><div>${st}</div>${own?'':diff}<div class="p">${it.c} 코인</div>${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">이미 더 좋은 장비</div>':`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>사기</button>`}</div>`};
+  return `<div class="it ${i===cur?'own':''}">${icon(kind,i)}<div class="nm">${it.n}</div><div>${st}</div>${own?'':diff}<div class="p">${it.c} 코인</div>${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">가지고 있어요 · 🎒 가방에서 장착</div>':`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>사기</button>`}</div>`};
  const tool=(t,i)=>`<div class="it">${icon(t.ic||t.k)}<div class="nm">${t.n}</div><div class="up">${t.d()}</div><div style="color:var(--dim)">${t.has()}</div><div class="p">${t.c} 코인</div><button data-b="t${i}" ${P.coin<t.c||!t.ok()?'disabled':''}>${t.ok()?'사기':'더 살 수 없어요'}</button></div>`;
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
@@ -1013,17 +1016,51 @@ function openShop(msg,keep){
   if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
   if(v[0]==='p'&&v!=='p'){m=petClick(v)}
   else if(v[0]==='t'){const t=TOOLS[+v.slice(1)];if(P.coin>=t.c&&t.ok()){P.coin-=t.c;t.buy();m=`<b>${t.n}</b>을(를) 샀어요!`}}
-  else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(P.coin>=arr[i].c){P.coin-=arr[i].c;if(v[0]==='w')P.w=i;else P.a=i;m=`<b>${arr[i].n}</b> 장착!`}}
+  else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(P.coin>=arr[i].c&&!owns(v[0]).includes(i)){P.coin-=arr[i].c;owns(v[0]).push(i);if(v[0]==='w')P.w=i;else P.a=i;m=`<b>${arr[i].n}</b> 장착!`}}
   save();hud();openShop(m,true)};
 }
 function openBox(){const r=Math.random();
- if(r<.04&&P.w<WEAP.length-1){P.w++;return`${icon('w',P.w)}<div>🎉 대박! <b>${WEAP[P.w].n}</b>이(가) 나왔어요! 공격력이 ${atk()}가 됐어요.</div>`}
+ if(r<.04&&ownMax('w')<WEAP.length-1){const nw=ownMax('w')+1;owns('w').push(nw);P.w=nw;return`${icon('w',P.w)}<div>🎉 대박! <b>${WEAP[P.w].n}</b>이(가) 나왔어요! 공격력이 ${atk()}가 됐어요.</div>`}
  if(r<.14&&(P.ra|0)<5){P.ra=(P.ra|0)+1;return`${icon('ring')}<div><b>힘의 반지</b>! 공격력 +3 (지금 ${atk()})</div>`}
  if(r<.24&&(P.rh|0)<5){P.rh=(P.rh|0)+1;P.hp+=15;return`${icon('neck')}<div><b>체력의 목걸이</b>! 최대 HP +15 (지금 ${maxhp()})</div>`}
  if(r<.42){P.pot+=3;return`${icon('pot')}<div>회복 물약 <b>3개</b>! (지금 ${P.pot}개)</div>`}
  if(r<.56){const g=Math.round(need()*.5);P.exp=Math.min(need(),P.exp+g);return`${icon('scroll')}<div>경험치 <b>+${g}</b>! (${P.exp} / ${need()})</div>`}
  const c=r<.62?300:r<.75?150:r<.9?80:30;P.coin+=c;return`<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#f2c14e" stroke="#8a6a1a" stroke-width="4"/><text x="32" y="40" font-size="22" text-anchor="middle" fill="#8a6a1a">₩</text></svg><div>코인 <b>${c}개</b>${c>=150?'! 이득이에요 😆':c>=100?'!':'… 아쉬워요 😅'}</div>`}
 
+/* ---------- 🎒 가방: 내 펫·아이템 보기, 바꾸기, 강화 ---------- */
+function owns(k){const f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!Array.isArray(P[f])){P[f]=[];for(let i=0;i<=cur;i++)P[f].push(i)}if(!P[f].includes(cur))P[f].push(cur);P[f].sort((a,b)=>a-b);return P[f]}
+const ownMax=k=>Math.max(...owns(k));
+const aupDef=n=>n+Math.floor(n/5)*2;
+const petLv=k=>((P&&P.pl)||{})[k]|0;const PETMAX=5;const petCost=l=>200+l*150;
+function petEff(k,l){l=l??petLv(k);return k==='cat'?`근처 ${6+l}칸의 코인을 물어 와요.`:k==='bird'?`1.2초마다 깃털 공격 (공격력의 ${40+8*l}%)`:k==='jelly'?`5초마다 HP를 최대 HP의 ${4+l}% 채워 줘요.`:k==='turtle'?`받는 피해를 ${20+4*l}% 막아 줘요.`:k==='gold'?`코인을 물어 오고 별 공격 (공격력의 ${60+8*l}%)`:''}
+function openBag(msg,keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
+ const ow=owns('w'),oa=owns('a'),wn=P.wup|0,an=P.aup|0,pets=(P.pets||[]);
+ const wcard=i=>{const it=WEAP[i],on=P.w===i;return`<div class="it ${on?'own':''}">${icon('w',i)}<div class="nm">${it.n}</div><div>공격력 +${it.atk}</div>${on?'<div>✅ 장착 중</div>':`<div class="up">바꾸면 공격력 ${atk()} → <b>${atk()-WEAP[P.w].atk+it.atk}</b></div><button class="pri" data-g="w${i}">장착하기</button>`}</div>`};
+ const acard=i=>{const it=ARM[i],on=P.a===i;return`<div class="it ${on?'own':''}">${icon('a',i)}<div class="nm">${it.n}</div><div>방어력 +${it.def}</div>${on?'<div>✅ 장착 중</div>':`<div class="up">바꾸면 방어력 ${def()} → <b>${def()-ARM[P.a].def+it.def}</b></div><button class="pri" data-g="a${i}">장착하기</button>`}</div>`};
+ const pcard=k=>{const p=PETS[k],l=petLv(k),on=P.pet===k,c=petCost(l);return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n} <b style="color:var(--gold)">Lv ${l+1}</b></div><div class="up">${petEff(k)}</div>
+  ${on?'<div>✅ 함께 다니는 중</div><button data-g="pu">쉬게 하기</button>':`<button class="pri" data-g="pe${k}">데리고 다니기</button>`}
+  ${l>=PETMAX?'<div style="color:var(--gold)">최고 레벨!</div>':`<div class="up">Lv ${l+2}: ${petEff(k,l+1)}</div><div class="p">${c} 코인</div><button data-g="pl${k}" ${P.coin<c?'disabled':''}>펫 레벨 업</button>`}</div>`};
+ const upBox=(kind)=>{const n=kind==='w'?wn:an,c=upCost(n),nm=kind==='w'?WEAP[P.w].n:ARM[P.a].n,gain=kind==='w'?upAtk(n+1)-upAtk(n):aupDef(n+1)-aupDef(n);
+  return`<div class="it" style="grid-column:1/-1;align-items:center;text-align:center">${icon(kind,kind==='w'?Math.max(1,P.w):P.a)}<div class="nm">${kind==='w'?'⚔ 무기':'🛡 방어구'} 강화 <b style="color:${(upTier(n)||{c:'#fff'}).c}">+${n}</b></div>
+  <div class="up">${kind==='w'?`강화로 늘어난 공격력 +${upAtk(n)} (지금 공격력 ${atk()})`:`강화로 늘어난 방어력 +${aupDef(n)} (지금 방어력 ${def()})`}</div>
+  ${n>=UPMAX?'<div class="up">최고 강화! 🎉</div>':`<div class="up">+${n+1}로 강화하면 ${kind==='w'?'공격력':'방어력'} +${gain}${(n+1)%5===0?' · 5단계 보너스!':''}</div><div class="p">${c} 코인</div><button class="pri" data-g="u${kind}" ${P.coin<c?'disabled':''}>강화하기 (+${n+1})</button>`}
+  <div style="color:var(--dim);font-size:14px">${kind==='w'?'무기':'방어구'}를 바꿔 껴도 강화는 그대로 남아요. (${nm})</div></div>`};
+ const acc=[[`힘의 반지 × ${P.ra|0}`,`공격력 +${(P.ra|0)*3}`,'ring',P.ra|0],[`체력의 목걸이 × ${P.rh|0}`,`최대 HP +${(P.rh|0)*15}`,'neck',P.rh|0],['바람 신발','달리기 속도 +15%','boots',P.boots],['점프 깃털','점프 높이 +10%','feather',P.feather],[`회복 물약 × ${P.pot|0}`,'K 키로 마시면 HP 회복','pot',P.pot|0]]
+  .filter(a=>a[3]).map(a=>`<div class="it">${icon(a[2])}<div class="nm">${a[0]}</div><div class="up">${a[1]}</div></div>`).join('')||'<p style="color:var(--dim)">아직 없어요. 상점과 랜덤박스, 보스 룰렛에서 얻을 수 있어요.</p>';
+ openMenu(`<h2>🎒 내 가방</h2><p>공격력 <b>${atk()}</b> · 방어력 <b>${def()}</b> · 최대 HP <b>${maxhp()}</b> · 코인 <b style="color:var(--gold)">${P.coin}</b></p>
+ ${msg?`<div class="boxres">${msg}</div>`:''}
+ <h3>⚔ 무기 (${ow.length}개)</h3><div class="items">${ow.map(wcard).join('')}${upBox('w')}</div>
+ <h3>🛡 방어구 (${oa.length}개)</h3><div class="items">${oa.map(acard).join('')}${upBox('a')}</div>
+ <h3>🐾 펫 (${pets.length}마리)</h3><div class="items">${pets.length?pets.filter(k=>PETS[k]).map(pcard).join(''):'<p style="color:var(--dim)">아직 펫이 없어요. 상점이나 보물상자, 보스 룰렛에서 만날 수 있어요.</p>'}</div>
+ <h3>💍 장신구와 도구</h3><div class="items">${acc}</div>`);
+ $('#mclose').textContent='닫기 (Esc · B)';
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const v=b.dataset.g;let m='';
+  if(v[0]==='w'&&v!=='w'){const i=+v.slice(1);if(owns('w').includes(i)){P.w=i;m=`${icon('w',i)}<div><b>${WEAP[i].n}</b> 장착! 공격력 ${atk()}</div>`}}
+  else if(v[0]==='a'){const i=+v.slice(1);if(owns('a').includes(i)){P.a=i;m=`${icon('a',i)}<div><b>${ARM[i].n}</b> 장착! 방어력 ${def()}</div>`}}
+  else if(v==='uw'||v==='ua'){const f=v==='uw'?'wup':'aup',n=P[f]|0,c=upCost(n);if(P.coin>=c&&n<UPMAX){P.coin-=c;P[f]=n+1;sfx('open');shake(5);m=`<div>쾅! 쾅! ${v==='uw'?'무기':'방어구'} <b>+${P[f]}</b> 강화 성공! ${v==='uw'?'공격력 '+atk():'방어력 '+def()}</div>`}}
+  else if(v.startsWith('pl')){const k=v.slice(2),l=petLv(k),c=petCost(l);if(hasPet(k)&&l<PETMAX&&P.coin>=c){P.coin-=c;P.pl=P.pl||{};P.pl[k]=l+1;sfx('gold');m=`${petIco(k)}<div><b>${PETS[k].n}</b> Lv ${l+2}! ${petEff(k)}</div>`}}
+  else if(v==='pu'||v.startsWith('pe'))m=petClick(v);
+  save();hud();openBag(m,true)}}
 function upTier(n){return n>=20?{c:'#ff5470',n:'전설'}:n>=10?{c:'#ffde59',n:'황금'}:n>=5?{c:'#b57bff',n:'보라'}:n>=1?{c:'#6ac8ff',n:'파랑'}:null}
 function openForge(msg){const n=P.wup|0,c=upCost(n),nxt=upAtk(n+1)-upAtk(n),tier=upTier(n+1);
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>둥근 대장간 · 무기 강화</h2><p>"코인만 주면 네 무기를 더 세게 두드려 주지! 무기를 바꿔도 강화는 그대로야." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
@@ -1390,8 +1427,8 @@ function infoScreen(next){
 
 /* ---------- 입력 ---------- */
 const MOVE={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU','t':'KeyT','ㅅ':'KeyT','h':'KeyH','ㅗ':'KeyH',' ':'Space'};
-const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',84:'KeyT',72:'KeyH',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
+const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU','t':'KeyT','ㅅ':'KeyT','h':'KeyH','ㅗ':'KeyH','b':'KeyB','ㅠ':'KeyB',' ':'Space'};
+const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',84:'KeyT',72:'KeyH',66:'KeyB',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
 function codeOf(e){const k=(e.key||'').toLowerCase();if(KMAP[k])return KMAP[k];if(e.code&&e.code!=='Unidentified')return e.code;return KC[e.keyCode]||''}
 addEventListener('keydown',e=>{
  const c=codeOf(e);if(e.target&&e.target.tagName==='INPUT'&&mode!=='world')return;
@@ -1404,12 +1441,13 @@ addEventListener('keydown',e=>{
   else if(c==='KeyM')openNotes();
   else if(c==='KeyT')openWarp();
   else if(c==='KeyH')openTut(0);
+  else if(c==='KeyB')openBag();
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
   if(c==='Escape'&&Q.state==='ask')closeQuiz();
   else if(Q.state==='ask'&&Q.q.ch&&/^Digit[1-4]$/.test(c)){const i=+c.slice(5)-1;if(Q.q.ch[i])answer(Q.q.ch[i])}
   else if(c==='Enter'&&Q.state==='fb'&&$('#nxt')&&document.activeElement!==$('#nxt')){e.preventDefault();$('#nxt').click()}
- }else if(mode==='menu'){if(c==='Escape')closeMenu()}
+ }else if(mode==='menu'){if(c==='Escape'||(c==='KeyB'&&$('#mclose')&&/B\)/.test($('#mclose').textContent)))closeMenu()}
 });
 addEventListener('keyup',e=>{const c=codeOf(e);if(MOVE[c])K[MOVE[c]]=0;if(MOVE[e.code])K[MOVE[e.code]]=0});
 document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;
