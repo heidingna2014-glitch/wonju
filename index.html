@@ -508,12 +508,13 @@ function step(dt){
  for(const c of coins){if(!c.got&&(!c.fall||c.vy>0)&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<42){c.got=true;const v=3+(Math.random()*3|0);P.coin+=v;coinChain++;coinT=.6;sfx('coin');pop(c.x,c.y-10,'+'+v,'#ffde59');burst(c.x,c.y,'#ffde59',8);flyc.push({x:c.x-camNow(),y:c.y,t:0});hud()}}
  for(const ch of chests){ch.hurt-=dt;if(!ch.open&&H.vy>0&&Math.abs(ch.x-H.x)<26&&H.y>ch.y-46&&H.y<ch.y-30){H.vy=-480;hitChest(ch)}}
  COMBO.t-=dt;COMBO.pop=Math.max(0,COMBO.pop-dt);if(COMBO.t<=0)COMBO.n=0;
+ const TG=[{x:H.x,y:H.y,me:1}];if(NET.team)for(const o of Object.values(NET.mates))if(o.map===MI&&mateOn(o)&&o.dx!=null)TG.push({x:o.dx,y:o.dy});
  for(const m of mons){
   if(m.dead){m.rt-=dt;if(m.rt<=0&&Math.abs(H.x-m.hx)>340)Object.assign(m,newMon(m.hx,m.hy));continue}
   m.hurt-=dt;
   if(m.kb>0){m.kb-=dt;const kx=m.x+m.kbv*dt,c=Math.floor((kx+Math.sign(m.kbv)*16)/TS),r=Math.floor(m.y/TS);if(stand(r,c)&&T(r-1,c)!=='#')m.x=kx}
-  else{const near=Math.abs(H.x-m.x)<240&&Math.abs(H.y-m.y)<70,chase=H.inv<=0&&near&&!m.gold;if(chase&&Math.abs(H.x-m.x)>6)m.dir=H.x<m.x?-1:1;if(m.gold&&near)m.dir=H.x<m.x?1:-1;
-   m.sq*=Math.pow(.001,dt);m.dcd-=dt;if(m.dash>0)m.dash-=dt;else if(chase&&m.dcd<=0&&Math.abs(H.x-m.x)<200&&'wolf knight golem'.includes(m.k)){m.dash=.45;m.dcd=2.6+Math.random()*1.5;m.warn=.35}
+  else{let G=TG[0];for(const g of TG)if(Math.abs(g.x-m.x)+Math.abs(g.y-m.y)*2<Math.abs(G.x-m.x)+Math.abs(G.y-m.y)*2)G=g;const near=Math.abs(G.x-m.x)<240&&Math.abs(G.y-m.y)<70,chase=(!G.me||H.inv<=0)&&near&&!m.gold;if(chase&&Math.abs(G.x-m.x)>6)m.dir=G.x<m.x?-1:1;if(m.gold&&near)m.dir=G.x<m.x?1:-1;
+   m.sq*=Math.pow(.001,dt);m.dcd-=dt;if(m.dash>0)m.dash-=dt;else if(chase&&m.dcd<=0&&Math.abs(G.x-m.x)<200&&'wolf knight golem'.includes(m.k)){m.dash=.45;m.dcd=2.6+Math.random()*1.5;m.warn=.35}
    if(m.warn>0){m.warn-=dt;continue}
    const nx2=m.x+m.dir*m.sp*(m.dash>0?3.2:chase?1.6:m.gold&&near?2.2:1)*dt,c=Math.floor((nx2+m.dir*16)/TS),r=Math.floor(m.y/TS);
    if(!stand(r,c)||T(r-1,c)==='#'||T(r-1,c)==='^')m.dir*=-1;else m.x=nx2}
@@ -1097,7 +1098,8 @@ function mateIngest(o,v,now){if(o.map!==v.map)o.buf=[];o.buf=o.buf||[];
  // 처치 공유
  const ids=(v.kl||'').split(',').filter(Boolean);
  if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true;return}
- for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);applyMateKill(o,id)}}
+ for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);const tk=parseInt(id.split('.')[3],36);let at=isFinite(tk)?tk+(o.off||0)+MDELAY:now;at=Math.max(now,Math.min(now+MDELAY+1500,at));NET.pk.push({o,id,at})}}
+NET.pk=[];setInterval(()=>{if(!NET.pk.length)return;const now=Date.now();NET.pk=NET.pk.filter(k=>{if(k.at>now)return true;try{applyMateKill(k.o,k.id)}catch(e){}return false})},80);
 const k2=(o,id)=>o.nick+'|'+id;
 const MDELAY=3200;
 function matePos(o){const b=o.buf;if(!b||!b.length)return null;const tp=Date.now()-(o.off||0)-MDELAY;
@@ -1105,10 +1107,10 @@ function matePos(o){const b=o.buf;if(!b||!b.length)return null;const tp=Date.now
  if(tp<=b[0][0])return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
  if(b.length===1)return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
  const a=b[0],c=b[1],k=Math.min(1,(tp-a[0])/Math.max(1,c[0]-a[0]));return{x:a[1]+(c[1]-a[1])*k,y:a[2]+(c[2]-a[2])*k,f:k<.5?a[3]:c[3],mv:Math.abs(c[1]-a[1])>2}}
-function netKill(i){if(!NET.team)return;const id=`${MI}.${i}.${(Date.now()%1e7).toString(36)}`;NET.kills.push({id});while(NET.kills.length>10)NET.kills.shift();NET.lastSent=''}
+function netKill(i){if(!NET.team)return;const mx=i==='b'?0:Math.round((mons[i]||{}).x||0);const id=`${MI}.${i}.${mx}.${Date.now().toString(36)}`;NET.kills.push({id});while(NET.kills.length>10)NET.kills.shift();NET.lastSent=''}
 function applyMateKill(o,id){const [mp,i]=id.split('.');if(+mp!==MI||mode==='title')return;
  if(i==='b'){if(BO&&BO.hp>0){toast(`${o.nick}이(가) ${BO.n}을(를) 쓰러뜨렸어요! 팀 모두의 승리!`);BO.awake=true;hitBoss(BO.hp,true)}return}
- const m=mons[+i];if(!m||m.dead)return;m.dead=true;m.rt=14;const c=Math.max(1,Math.round(m.coin/2));P.coin+=c;gainExp(m.exp);
+ const m=mons[+i];if(!m||m.dead)return;const kx=+id.split('.')[2];if(kx&&Math.abs(m.x-kx)>30){burst(m.x,m.y-26,'#ffffff',8);m.x=kx}m.dead=true;m.rt=14;const c=Math.max(1,Math.round(m.coin/2));P.coin+=c;gainExp(m.exp);
  burst(m.x,m.y-26,'#9fe8ff',16);pop(m.x,m.y-80,`${o.nick}이(가) 잡았어요! EXP +${m.exp} 코인 +${c}`,'#9fe8ff',1);hud()}
 function teamMult(){const n=NET.team?Math.min(5,teamCount()):1;return{n,hp:1+.4*(n-1),atk:1+.15*(n-1)}}
 
