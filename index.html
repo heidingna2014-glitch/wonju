@@ -320,7 +320,7 @@ const KEY='wonju-save-v2',RKEY='wonju-rank-v1';
 let P=null;
 const NEW=()=>({job:'',cls:'',hero:'prince',lv:1,exp:0,hp:40,coin:0,w:0,a:0,pot:2,ok:0,ng:0,kills:0,max:0,beat:{},clear:false,ending:false,floor:0,nick:'',school:'',id:Math.random().toString(36).slice(2,10)});
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const save=()=>{try{if(P)P.st=Date.now();localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const HN=()=>P.hero==='princess'?'공주':'왕자';
 const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15;
 const atk=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0);
@@ -1313,10 +1313,71 @@ function ending(){
  $('#stn').textContent='천국 둘러보기';
  $('#story').classList.add('on');setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50);
 }
+/* ---------- 아이디 로그인: 다른 기기에서 이어하기 ---------- */
+const AKEY='wonju-acct',BKEY='wonju-save-backup';
+const ACCT={get id(){try{return localStorage.getItem(AKEY)||''}catch(e){return''}},set id(v){try{v?localStorage.setItem(AKEY,v):localStorage.removeItem(AKEY)}catch(e){}},last:'',err:'',busy:false};
+const idMail=id=>id+'@wonju-7e786.firebaseapp.com';
+const idOk=id=>/^[a-z0-9_]{4,12}$/.test(id);
+function setTok(tok,uid,exp,r){NET.tok=tok;NET.uid=uid;NET.exp=Date.now()+(+exp||3600)*1000;try{localStorage.setItem('wonju-fb-rt',r)}catch(e){}}
+async function authCall(m,body){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error){const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.code=r.status;throw e}return j}
+function acctMsg(e){const m=String(e&&e.message||'');
+ if(/EMAIL_EXISTS/.test(m))return'이미 있는 아이디예요. 다른 아이디를 써 주세요.';
+ if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))return'아이디나 비밀번호가 틀렸어요.';
+ if(/OPERATION_NOT_ALLOWED|ADMIN_ONLY|PASSWORD_LOGIN_DISABLED/.test(m))return'아직 아이디 로그인이 꺼져 있어요. 선생님께 알려 주세요.';
+ if(/WEAK_PASSWORD/.test(m))return'비밀번호는 6글자 이상이어야 해요.';
+ if(/TOO_MANY_ATTEMPTS/.test(m))return'너무 많이 시도했어요. 잠시 뒤에 다시 해 주세요.';
+ if(/USER_DISABLED/.test(m))return'이 아이디는 쓸 수 없게 되어 있어요. 선생님께 물어보세요.';
+ if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.';
+ return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
+async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);return o.d?JSON.parse(o.d):null}catch(e){if(e.code===404)return null;throw e}}
+async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d=localStorage.getItem(KEY);if(!d||(!force&&d===ACCT.last))return;
+ await fbAuth();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t:Date.now(),v:1})})});ACCT.last=d;ACCT.err=''}
+function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);localStorage.setItem(KEY,JSON.stringify(c));ACCT.last=JSON.stringify(c)}catch(e){}}
+async function acctSignup(id,pw){await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true});
+ setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=id;const sv=load();
+ if(sv){if(!P)P=Object.assign(NEW(),sv);try{await cloudPush(true);return'아이디를 만들었어요! 이 기기에서 하던 게임('+esc(sv.nick||'')+' Lv '+sv.lv+')을 아이디에 옮겨 저장했어요.'}catch(e){ACCT.err=acctMsg(e);return'아이디는 만들었지만 게임 저장은 아직 못 했어요. '+ACCT.err}}
+ return'아이디를 만들었어요! 이제 게임을 시작하면 자동으로 저장돼요.'}
+async function acctLogin(id,pw){const j=await authCall('signInWithPassword',{email:idMail(id),password:pw,returnSecureToken:true});
+ if(NET.team&&NET.uid&&NET.uid!==j.localId)await teamLeave().catch(()=>{});
+ setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=id;ACCT.last='';
+ let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return'로그인했어요. 하지만 저장된 게임을 불러오지 못했어요. '+ACCT.err}
+ if(c){useCloud(c);P=null;return`로그인했어요! ${esc(c.nick||'')} Lv ${c.lv} 게임을 불러왔어요. 이어하기를 누르세요.`}
+ const sv=load();if(sv){P=P||Object.assign(NEW(),sv);await cloudPush(true).catch(e=>ACCT.err=acctMsg(e));return'로그인했어요! 이 아이디에 저장된 게임이 없어서 이 기기의 게임을 아이디에 저장했어요.'}
+ return'로그인했어요! 새로 시작하면 이 아이디에 저장돼요.'}
+async function acctLogout(){try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
+ try{localStorage.removeItem(KEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
+async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();
+ if(c&&(!l||(c.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
+ else if(l)ACCT.last=''}catch(e){ACCT.err=acctMsg(e)}}
+setInterval(()=>{if(ACCT.id&&P)cloudPush(false).catch(e=>ACCT.err=acctMsg(e))},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ACCT.id&&P)cloudPush(false).catch(()=>{})});
+function acctScreen(back){
+ const draw=(msg='')=>{const on=!!ACCT.id;$('#trow').innerHTML=`<div style="width:100%;max-width:460px;margin:0 auto;text-align:left">
+  <h2 style="margin:0 0 6px;text-align:center">🔑 아이디 로그인</h2>
+  ${on?`<p style="text-align:center">지금 <b style="color:var(--gold);font-size:24px">${esc(ACCT.id)}</b> 아이디로 로그인되어 있어요.</p><p>게임을 하면 서버에 자동으로 저장돼요. 다른 컴퓨터나 휴대폰에서 같은 아이디로 로그인하면 이어서 할 수 있어요.</p>${ACCT.err?`<p style="color:#ff8fa3">${ACCT.err}</p>`:''}
+  <div class="row" style="justify-content:center"><button class="pri" id="asave">지금 저장하기</button><button class="red" id="aout">로그아웃</button></div>
+  <p style="color:var(--dim);font-size:15px">여러 사람이 같이 쓰는 컴퓨터라면 다 하고 나서 꼭 로그아웃하세요.</p>`
+  :`<p>아이디를 만들면 다른 컴퓨터나 휴대폰에서도 같은 캐릭터로 이어서 할 수 있어요. <b>이 기기에서 하던 게임은 새 아이디로 옮겨져요.</b></p>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center"><label for="aid">아이디</label><input id="aid" maxlength="12" autocomplete="username" placeholder="영어 소문자·숫자 4~12자" autocapitalize="off" spellcheck="false">
+  <label for="apw">비밀번호</label><input id="apw" type="password" maxlength="40" autocomplete="current-password" placeholder="6글자 이상"></div>
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="ain">로그인</button><button id="aup">새 아이디 만들기</button></div>
+  <p style="color:var(--dim);font-size:15px">진짜 이름이나 전화번호는 아이디로 쓰지 마세요. 비밀번호를 잊어버리면 선생님께 말해 주세요.</p>`}
+  <p id="amsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
+  <div class="row" style="justify-content:center"><button id="abk">돌아가기</button></div></div>`;
+  $('#abk').onclick=back;
+  const busy=t=>{$('#amsg').textContent=t;$('#trow').querySelectorAll('button,input').forEach(b=>b.disabled=true)};
+  if(on){$('#asave').onclick=async()=>{busy('저장하는 중…');try{if(!P){const sv=load();if(sv)P=Object.assign(NEW(),sv)}await cloudPush(true);draw('서버에 저장했어요!')}catch(e){ACCT.err=acctMsg(e);draw(ACCT.err)}};
+   $('#aout').onclick=async()=>{busy('로그아웃하는 중…');await acctLogout();draw('로그아웃했어요.')};return}
+  const rd=()=>{const id=$('#aid').value.trim().toLowerCase(),pw=$('#apw').value;if(!idOk(id)){$('#amsg').textContent='아이디는 영어 소문자, 숫자, _ 로 4~12글자예요.';return null}if(pw.length<6){$('#amsg').textContent='비밀번호는 6글자 이상이어야 해요.';return null}return[id,pw]};
+  $('#ain').onclick=async()=>{const v=rd();if(!v)return;busy('로그인하는 중…');try{draw(await acctLogin(...v))}catch(e){draw(acctMsg(e))}};
+  $('#aup').onclick=async()=>{const v=rd();if(!v)return;busy('아이디를 만드는 중…');try{draw(await acctSignup(...v))}catch(e){draw(acctMsg(e))}};
+  $('#apw').onkeydown=e=>{if(e.key==='Enter')$('#ain').click()};
+  setTimeout(()=>{const f=$('#aid');if(f)f.focus()},50)};
+ draw()}
 function titleScreen(){
  const sv=load();
- $('#trow').innerHTML=`<button class="pri" id="tnew">새로 시작</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button>`;
- $('#tteam').onclick=()=>teamScreen(titleScreen);
+ $('#trow').innerHTML=`<button class="pri" id="tnew">새로 시작</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
+ $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
  $('#tnew').onclick=()=>infoScreen(chooseHero);
  if(sv)$('#tcon').onclick=()=>{P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
@@ -1361,7 +1422,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-titleScreen();requestAnimationFrame(loop);
+titleScreen();requestAnimationFrame(loop);cloudSyncAtStart();
 }
 </script>
 </body>
