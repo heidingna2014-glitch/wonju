@@ -78,10 +78,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .qt{font-size:20px;margin:0 0 4px}
 .pi{color:var(--gold);font-size:16px}
 .ans{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
-#bagbtn,#tpbtn,#helpbtn{position:absolute;right:10px;z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #b57bff,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-#bagbtn small,#tpbtn small,#helpbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
+#bagbtn,#tpbtn,#helpbtn,#stbtn{position:absolute;right:10px;z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #b57bff,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#bagbtn small,#tpbtn small,#helpbtn small,#stbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
 #tpbtn{top:38%}#helpbtn{top:calc(38% + 72px);box-shadow:0 0 0 3px #6aa8ff,0 4px 0 #0006}
-#bagbtn.on,#tpbtn.on,#helpbtn.on{display:flex}
+#bagbtn.on,#tpbtn.on,#helpbtn.on,#stbtn.on{display:flex}
+#stbtn{top:calc(38% + 144px);box-shadow:0 0 0 3px #5ad19a,0 4px 0 #0006}#stbtn.cd{opacity:.55}
 #bagbtn{top:calc(38% - 72px);box-shadow:0 0 0 3px #f2c14e,0 4px 0 #0006}
 #lvnote{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:4;display:none;background:linear-gradient(#ffe066,#ffb347);color:#3a2000;font:20px "Black Han Sans",Jua,sans-serif;padding:10px 22px;border-radius:999px;box-shadow:0 0 0 4px #2b1d2e,0 0 24px #ffde59;animation:lvp 1s ease-in-out infinite}
 #lvnote b{background:#2b1d2e;color:#ffde59;border-radius:6px;padding:0 8px;font-weight:400}
@@ -91,7 +92,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 .tut kbd{display:inline-block;min-width:28px;padding:2px 8px;border-radius:8px;background:#fff;color:#2b1d2e;box-shadow:0 3px 0 #999;font:16px Jua;text-align:center;margin:0 2px}
 .tdots{display:flex;gap:6px;justify-content:center;margin-top:10px}.tdots i{width:10px;height:10px;border-radius:50%;background:#fff3}.tdots i.on{background:var(--gold)}
 @media(max-width:640px){.tut{grid-template-columns:1fr}.tut .big{font-size:56px}}
-@media (pointer:coarse){#bagbtn{top:14%;right:8px;width:52px;height:52px;font-size:22px}#tpbtn,#helpbtn{width:52px;height:52px;font-size:22px;top:24%;right:auto;left:8px}#helpbtn{top:calc(24% + 60px)}#lvnote{font-size:16px;top:4%}}
+@media (pointer:coarse){#bagbtn{top:14%;right:8px;width:52px;height:52px;font-size:22px}#tpbtn,#helpbtn{width:52px;height:52px;font-size:22px;top:24%;right:auto;left:8px}#helpbtn{top:calc(24% + 60px)}#stbtn{width:52px;height:52px;font-size:22px;top:calc(24% + 120px);right:auto;left:8px}#lvnote{font-size:16px;top:4%}}
 #tcode{font:inherit;font-size:20px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ans input{font:inherit;font-size:22px;width:170px;padding:6px 10px;border-radius:10px;border:2px solid #fff4;background:#0006;color:var(--ink)}
 .ch{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
@@ -158,11 +159,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 <body>
 <div id="wrap">
   <div id="hud"></div>
-  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="bagbtn" aria-label="가방">🎒<small>가방</small></button><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="bagbtn" aria-label="가방">🎒<small>가방</small></button><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="stbtn" aria-label="문제 풀기">📝<small id="stsm">문제 풀기</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
   <div id="keys">
     <span><kbd>A</kbd> 왼쪽</span><span><kbd>D</kbd> 오른쪽</span><span><kbd>Space</kbd> 점프</span>
     <span><kbd>W</kbd> 앞으로: 포털 들어가기, 상인·문에 말 걸기, 사다리 오르기</span><span><kbd>S</kbd> 뒤로: 사다리·발판 아래로</span>
-    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span><span><kbd>B</kbd> 가방</span>
+    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span><span><kbd>B</kbd> 가방</span><span><kbd>Q</kbd> 문제 풀고 힘 얻기</span>
     <span>방향키(← ↑ → ↓)로도 움직일 수 있어요.</span><span>몬스터 머리를 밟아도 공격돼요. 경험치가 가득 차면 문제를 맞혀야 레벨업!</span>
   </div>
   <div id="pad">
@@ -672,9 +673,10 @@ function openRoulette(title,left){left=left||1;
 
 /* 화면 버튼 · 레벨업 알림 */
 let lvAlerted=false;
-setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#bagbtn').classList.toggle('on',!!w);$('#helpbtn').classList.toggle('on',!!w);
+setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#bagbtn').classList.toggle('on',!!w);$('#stbtn').classList.toggle('on',!!w);if(w){const sl=studyLeft();$('#stbtn').classList.toggle('cd',sl>0);$('#stsm').textContent=sl>0?Math.ceil(sl/1000)+'초':'문제 풀기'}$('#helpbtn').classList.toggle('on',!!w);
  const can=!!(w&&P.exp>=need());$('#lvnote').classList.toggle('on',can);
  if(can&&!lvAlerted){lvAlerted=true;sfx('open');shake(4);pop(H.x,H.y-110,'레벨업 준비 완료!','#ffde59',1.6);burst(H.x,H.y-40,'#ffde59',24)}if(!can&&P&&P.exp<need())lvAlerted=false},250);
+$('#stbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openStudy()};
 $('#bagbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openBag()};
 $('#tpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openWarp()};
 $('#helpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openTut(0)};
@@ -688,7 +690,7 @@ function TUT(){const t=matchMedia('(pointer:coarse)').matches,k=(a,b)=>t?b:a;ret
  ['⬆','레벨업하는 법',`<p>EXP 막대가 가득 차면 화면 위에 <b>노란 알림</b>이 반짝여요.</p><p>${k('<kbd>L</kbd> 키나 ','')}알림을 누르면 <b>원주·원주율·원의 넓이 문제</b>가 나와요. 맞히면 레벨업! 레벨이 높아야 열리는 포털도 있어요.</p><p>${k('<kbd>M</kbd>','<b>노트</b> 버튼')}을 누르면 공식 노트를 볼 수 있어요.</p>`],
  ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요. <b>둥근 원판 자물쇠</b>가 달린 상자는 원 문제를 맞혀야 열리고, 보물이 두 배예요!</p><p>보스 방에 들어가면 <b>봉인 마법진</b> 문제가 나와요. 맞히면 보스 체력이 줄어요.</p>`],
  ['⏩','순간이동',`<p>${k('<kbd>T</kbd> 키나 ','')}화면의 <b>T 버튼</b>을 누르면 순간이동 창이 열려요.</p><p>마을 대장간·여관·공식 노트, 가 본 맵, 천국, 무한의 탑 층으로 바로 갈 수 있어요.</p>`],
- ['🎒','가방',`<p>${k('<kbd>B</kbd> 키나 ','')}화면 오른쪽 위 <b>🎒 가방 버튼</b>을 누르면 내 무기·방어구·펫·장신구가 모두 보여요.</p><p>가진 장비는 <b>장착하기</b>로 바꿔 낄 수 있고, 코인으로 <b>무기·방어구 강화</b>와 <b>펫 레벨 업</b>도 할 수 있어요.</p>`],
+ ['🎒','가방',`<p>${k('<kbd>B</kbd> 키나 ','')}화면 오른쪽 위 <b>🎒 가방 버튼</b>을 누르면 내 무기·방어구·펫·장신구가 모두 보여요.</p><p>${k('<kbd>Q</kbd> 키나 ','')}<b>📝 문제 풀기 버튼</b>을 누르면 원 문제를 풀고 <b>체력이나 경험치</b>를 받을 수 있어요. (1분에 한 번)</p><p>가진 장비는 <b>장착하기</b>로 바꿔 낄 수 있고, 코인으로 <b>무기·방어구 강화</b>와 <b>펫 레벨 업</b>도 할 수 있어요.</p>`],
  ['🤝','함께하기와 랭킹',`<p>첫 화면 <b>팀 함께하기</b>에서 팀 코드로 친구와 같이 놀 수 있어요. (최대 5명)</p><p>마왕을 물리치면 천국에서 <b>전국·학교·반 랭킹</b>에 내 기록이 올라가요. 진짜 이름 대신 별명을 써 주세요.</p><p>자, 이제 출발! 🗡</p>`]]}
 function openTut(i){const T=TUT();i=Math.max(0,Math.min(T.length-1,i));const [ic,h,b]=T[i];
  openMenu(`<div class="tut"><div class="big">${ic}</div><div><h2 style="margin:0 0 6px">${h} <span style="font-size:15px;color:var(--dim)">(${i+1}/${T.length})</span></h2>${b}</div></div><div class="tdots">${T.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
@@ -952,8 +954,8 @@ function openCQ(o,onOk){if(mode!=='world')return;mode='quiz';clearKeys();Q={stat
 function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';
  $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
  const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
- if(ok){P.ok++;fb.className='fb on ok';fb.textContent=`정답! ${fmt(q.a)} ${q.u||''}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
- else{P.ng++;fb.className='fb on no';fb.textContent=`아쉬워요! 정답은 ${fmt(q.a)} ${q.u||''}\n\n풀이\n${q.s}${o.noMsg?'\n\n'+o.noMsg:''}`;
+ if(ok){P.ok++;fb.className='fb on ok';fb.textContent=`정답! ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
+ else{P.ng++;fb.className='fb on no';fb.textContent=`아쉬워요! 정답은 ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n\n풀이\n${q.s}${o.noMsg?'\n\n'+o.noMsg:''}`;
   if(o.retry){b.textContent='다른 문제로 다시 도전 (Enter)';b.onclick=()=>{Q.state='ask';renderQ(Q.q=pick(o.gens)())}}else{b.textContent='계속하기 (Enter)';b.onclick=closeQuiz}}
  fb.appendChild(document.createElement('br'));fb.appendChild(b);save();hud();setTimeout(()=>b.focus(),50)}
 
@@ -1027,6 +1029,17 @@ function openBox(){const r=Math.random();
  if(r<.56){const g=Math.round(need()*.5);P.exp=Math.min(need(),P.exp+g);return`${icon('scroll')}<div>경험치 <b>+${g}</b>! (${P.exp} / ${need()})</div>`}
  const c=r<.62?300:r<.75?150:r<.9?80:30;P.coin+=c;return`<svg class="ico" viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#f2c14e" stroke="#8a6a1a" stroke-width="4"/><text x="32" y="40" font-size="22" text-anchor="middle" fill="#8a6a1a">₩</text></svg><div>코인 <b>${c}개</b>${c>=150?'! 이득이에요 😆':c>=100?'!':'… 아쉬워요 😅'}</div>`}
 
+/* ---------- 📝 문제 풀고 체력·경험치 받기 ---------- */
+const STUDY_CD=60000;const studyLeft=()=>Math.max(0,((P&&P.studyT)||0)+STUDY_CD-Date.now());
+function openStudy(){if(!P||mode!=='world')return;const l=studyLeft();
+ if(l>0){toast(`조금 쉬었다가 풀어요! ${Math.ceil(l/1000)}초 뒤에 다시 할 수 있어요.`);return}
+ const hpG=Math.max(1,Math.round(maxhp()*.5)),exG=Math.max(1,Math.round(need()*.3)),full=P.exp>=need();
+ openMenu(`<h2>📝 문제 풀고 힘 얻기</h2><p>원 문제를 맞히면 고른 상을 받아요. 한 번 받으면 <b>1분</b> 쉬었다가 다시 할 수 있어요. 틀리면 풀이를 보고 다른 문제로 다시 도전해요.</p>
+ <div class="items"><div class="it" style="text-align:center"><div style="font-size:44px">💚</div><div class="nm">체력 채우기</div><div class="up">HP +${hpG} (지금 ${P.hp} / ${maxhp()})</div><button class="pri" id="stHp" ${P.hp>=maxhp()?'disabled':''}>${P.hp>=maxhp()?'HP가 이미 가득해요':'이걸로 할래요'}</button></div>
+ <div class="it" style="text-align:center"><div style="font-size:44px">⭐</div><div class="nm">경험치 받기</div><div class="up">EXP +${exG} (지금 ${P.exp} / ${need()})</div><button class="pri" id="stEx" ${full?'disabled':''}>${full?'EXP가 가득해요 · 레벨업 시험을 봐요':'이걸로 할래요'}</button></div></div>`);
+ const go=kind=>{closeMenu();openCQ({title:kind==='hp'?'💚 체력 채우기 문제':'⭐ 경험치 받기 문제',story:`문제를 맞히면 <b>${kind==='hp'?'HP +'+hpG:'EXP +'+exG}</b>! 틀려도 괜찮아요. 풀이를 보고 다시 도전해요.`,retry:true,okMsg:kind==='hp'?`HP +${hpG}! 힘이 났어요.`:`EXP +${exG}! 레벨업에 가까워졌어요.`,gens:[genQ]},
+  ()=>{P.studyT=Date.now();if(kind==='hp'){P.hp=Math.min(maxhp(),P.hp+hpG);pop(H.x,H.y-80,'+'+hpG+' HP','#5ad19a',1.3)}else{gainExp(exG);pop(H.x,H.y-80,'EXP +'+exG,'#6aa8ff',1.3)}save();hud()})};
+ if($('#stHp'))$('#stHp').onclick=()=>go('hp');if($('#stEx'))$('#stEx').onclick=()=>go('ex')}
 /* ---------- 🎒 가방: 내 펫·아이템 보기, 바꾸기, 강화 ---------- */
 function owns(k){const f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!Array.isArray(P[f])){P[f]=[];for(let i=0;i<=cur;i++)P[f].push(i)}if(!P[f].includes(cur))P[f].push(cur);P[f].sort((a,b)=>a-b);return P[f]}
 const ownMax=k=>Math.max(...owns(k));
@@ -1427,8 +1440,8 @@ function infoScreen(next){
 
 /* ---------- 입력 ---------- */
 const MOVE={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
-const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU','t':'KeyT','ㅅ':'KeyT','h':'KeyH','ㅗ':'KeyH','b':'KeyB','ㅠ':'KeyB',' ':'Space'};
-const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',84:'KeyT',72:'KeyH',66:'KeyB',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
+const KMAP={'w':'KeyW','a':'KeyA','s':'KeyS','d':'KeyD','j':'KeyJ','k':'KeyK','l':'KeyL','m':'KeyM','ㅈ':'KeyW','ㅁ':'KeyA','ㄴ':'KeyS','ㅇ':'KeyD','ㅓ':'KeyJ','ㅏ':'KeyK','ㅣ':'KeyL','ㅡ':'KeyM','u':'KeyU','ㅕ':'KeyU','t':'KeyT','ㅅ':'KeyT','h':'KeyH','ㅗ':'KeyH','b':'KeyB','ㅠ':'KeyB','q':'KeyQ','ㅂ':'KeyQ',' ':'Space'};
+const KC={87:'KeyW',65:'KeyA',83:'KeyS',68:'KeyD',74:'KeyJ',75:'KeyK',76:'KeyL',77:'KeyM',85:'KeyU',84:'KeyT',72:'KeyH',66:'KeyB',81:'KeyQ',32:'Space',37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',27:'Escape'};
 function codeOf(e){const k=(e.key||'').toLowerCase();if(KMAP[k])return KMAP[k];if(e.code&&e.code!=='Unidentified')return e.code;return KC[e.keyCode]||''}
 addEventListener('keydown',e=>{
  const c=codeOf(e);if(e.target&&e.target.tagName==='INPUT'&&mode!=='world')return;
@@ -1442,6 +1455,7 @@ addEventListener('keydown',e=>{
   else if(c==='KeyT')openWarp();
   else if(c==='KeyH')openTut(0);
   else if(c==='KeyB')openBag();
+  else if(c==='KeyQ')openStudy();
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
   if(c==='Escape'&&Q.state==='ask')closeQuiz();
