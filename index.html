@@ -206,7 +206,8 @@ const F={
  r:v=>SV(`<circle cx="100" cy="80" r="62" ${CF}/><line x1="100" y1="80" x2="162" y2="80" class="ln"/>${DOT}${L(131,72,v)}`),
  c:v=>SV(`<circle cx="100" cy="80" r="62" ${CF}/>${DOT}${L(100,164,'원주 '+v)}`),
  semi:v=>SV(`<path d="M38 120 A62 62 0 0 1 162 120 Z" ${CF}/>${L(100,145,v)}`),
- ring:(a,b)=>SV(`<circle cx="100" cy="80" r="70" ${CF}/><circle cx="100" cy="80" r="32" class="hole"/><line x1="100" y1="80" x2="170" y2="80" class="ln"/><line x1="100" y1="80" x2="100" y2="48" class="ln"/>${L(146,74,a)}${L(124,66,b)}`),
+ ring:(a,b,k=.45)=>{const r=Math.round(70*k);return SV(`<circle cx="100" cy="80" r="70" ${CF}/><circle cx="100" cy="80" r="${r}" class="hole"/>${DOT}<line x1="100" y1="80" x2="170" y2="80" class="ln"/><line x1="100" y1="80" x2="${100-r}" y2="80" class="ln"/>${L(135+r/2,72,a)}${L(100-r/2,72,b)}`)},
+ grow:k=>SV(`<circle cx="45" cy="95" r="20" ${CF}/><line x1="45" y1="95" x2="65" y2="95" class="ln"/>${L(45,140,'반지름 □')}<circle cx="135" cy="85" r="${k===2?40:55}" ${CF}/><line x1="135" y1="85" x2="${135+(k===2?40:55)}" y2="85" class="ln"/>${L(135,k===2?150:158,'반지름 □ × '+k)}`),
  sq:v=>SV(`<rect x="30" y="10" width="140" height="140" ${CF}/><circle cx="100" cy="80" r="70" class="hole"/>${L(100,167,v)}`),
  qa:v=>SV(`<path d="M45 145 L45 30 A115 115 0 0 1 160 145 Z" ${CF}/>${L(100,164,v)}`),
  wheel:v=>SV(`<circle cx="70" cy="72" r="52" ${CF}/><line x1="18" y1="72" x2="122" y2="72" class="ln"/>${L(70,66,v)}<line x1="10" y1="126" x2="195" y2="126" stroke="#aaa" stroke-width="2"/><path d="M130 146 L185 146 M175 139 L185 146 L175 153" stroke="#fff" stroke-width="3" fill="none"/>`),
@@ -229,27 +230,27 @@ const CON=[
 const PI=()=>pick([3.14,3.14,3.1,3]);
 const PI2=()=>pick([3.14,3.1,3]);
 const G={
-cd(){const d=R(1,9),p=PI();return{q:`지름이 ${d} cm인 원의 원주는 몇 cm일까요?`,pi:p,a:d*p,u:'cm',f:F.d(d+' cm'),s:`원주 = 지름 × 원주율\n= ${d} × ${p} = ${fmt(d*p)} (cm)`}},
-cr(){const r=R(1,4),p=PI();return{q:`반지름이 ${r} cm인 원의 원주는 몇 cm일까요?`,pi:p,a:2*r*p,u:'cm',f:F.r(r+' cm'),s:`지름 = ${r} × 2 = ${2*r} (cm)\n원주 = ${2*r} × ${p} = ${fmt(2*r*p)} (cm)`}},
-ratio(){const d=R(2,9),c=d*3.14;return{q:`원주가 ${fmt(c)} cm, 지름이 ${d} cm인 원이 있어요. (원주) ÷ (지름)은 얼마일까요?`,a:3.14,u:'',f:F.d(d+' cm'),s:`${fmt(c)} ÷ ${d} = 3.14\n원의 크기와 상관없이 (원주) ÷ (지름)은 늘 같아요. 이 값이 원주율이에요.`}},
-ar(){const r=R(1,4),p=PI();return{q:`반지름이 ${r} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.r(r+' cm'),s:`원의 넓이 = 반지름 × 반지름 × 원주율\n= ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)`}},
+cd(){const d=R(1,9),p=PI();return{q:`지름이 ${d} cm인 원의 원주는 몇 cm일까요?`,pi:p,a:d*p,u:'cm',f:F.d(d+' cm'),s:`(원주) = (지름) × (원주율)\n= ${d} × ${p}\n= ${fmt(d*p)} (cm)`}},
+cr(){const r=R(1,4),p=PI();return{q:`반지름이 ${r} cm인 원의 원주는 몇 cm일까요?`,pi:p,a:2*r*p,u:'cm',f:F.r(r+' cm'),s:`(지름) = (반지름) × 2 = ${r} × 2 = ${2*r} (cm)\n(원주) = (지름) × (원주율)\n= ${2*r} × ${p}\n= ${fmt(2*r*p)} (cm)`}},
+ratio(){const d=R(2,9),c=d*3.14;return{q:`원주가 ${fmt(c)} cm, 지름이 ${d} cm인 원이 있어요. (원주) ÷ (지름)은 얼마일까요?`,a:3.14,u:'',f:F.d(d+' cm'),s:`(원주) ÷ (지름) = ${fmt(c)} ÷ ${d} = 3.14\n원의 크기와 상관없이 (원주) ÷ (지름)은 늘 같아요. 이 값을 원주율이라고 해요.`}},
+ar(){const r=R(1,4),p=PI();return{q:`반지름이 ${r} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.r(r+' cm'),s:`(원의 넓이) = (반지름) × (반지름) × (원주율)\n= ${r} × ${r} × ${p}\n= ${fmt(r*r*p)} (cm²)`}},
 concept(){const it=pick(CON);return{q:it[0],ch:shuffle(it[1].slice()),a:it[1][0],f:F.q(),s:it[2]}},
-dc(){const d=R(1,9),p=PI2(),c=d*p;return{q:`원주가 ${fmt(c)} cm인 원의 지름은 몇 cm일까요?`,pi:p,a:d,u:'cm',f:F.c(fmt(c)+' cm'),s:`지름 = 원주 ÷ 원주율\n= ${fmt(c)} ÷ ${p} = ${d} (cm)`}},
-rc(){const r=R(1,4),p=PI2(),c=2*r*p;return{q:`원주가 ${fmt(c)} cm인 원의 반지름은 몇 cm일까요?`,pi:p,a:r,u:'cm',f:F.c(fmt(c)+' cm'),s:`지름 = ${fmt(c)} ÷ ${p} = ${2*r} (cm)\n반지름 = ${2*r} ÷ 2 = ${r} (cm)`}},
-ad(){const r=R(1,4),p=PI();return{q:`지름이 ${2*r} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.d(2*r+' cm'),s:`반지름 = ${2*r} ÷ 2 = ${r} (cm)\n넓이 = ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)`}},
-wd(){const d=R(2,9),n=R(2,4),p=PI2();return{q:`지름이 ${d} cm인 동전을 ${n}바퀴 굴렸어요. 동전이 앞으로 간 거리는 몇 cm일까요?`,pi:p,a:d*p*n,u:'cm',f:F.wheel(d+' cm'),s:`한 바퀴 = 원주 = ${d} × ${p} = ${fmt(d*p)} (cm)\n${n}바퀴 = ${fmt(d*p)} × ${n} = ${fmt(d*p*n)} (cm)`}},
-wn(){const d=R(2,9),n=R(2,5),p=PI2(),Ln=d*p*n;return{q:`지름이 ${d} cm인 동전을 굴렸더니 ${fmt(Ln)} cm를 갔어요. 동전은 몇 바퀴 굴렀을까요?`,pi:p,a:n,u:'바퀴',f:F.wheel(d+' cm'),s:`한 바퀴 = ${d} × ${p} = ${fmt(d*p)} (cm)\n${fmt(Ln)} ÷ ${fmt(d*p)} = ${n} (바퀴)`}},
-sa(){const r=R(1,4),p=PI();return{q:`지름이 ${2*r} cm인 반원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p/2,u:'cm²',f:F.semi(2*r+' cm'),s:`반지름 = ${r} cm\n원 전체 = ${r} × ${r} × ${p} = ${fmt(r*r*p)}\n반원 = ${fmt(r*r*p)} ÷ 2 = ${fmt(r*r*p/2)} (cm²)`}},
-ac(){const r=R(1,4),p=PI2(),c=2*r*p;return{q:`원주가 ${fmt(c)} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.c(fmt(c)+' cm'),s:`지름 = ${fmt(c)} ÷ ${p} = ${2*r} (cm), 반지름 = ${r} (cm)\n넓이 = ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)`}},
-sp(){const d=2*R(1,4),p=PI(),arc=d*p/2;return{q:`지름이 ${d} cm인 반원의 둘레는 몇 cm일까요?`,pi:p,a:arc+d,u:'cm',f:F.semi(d+' cm'),s:`곡선 부분 = ${d} × ${p} ÷ 2 = ${fmt(arc)} (cm)\n둘레 = 곡선 + 지름 = ${fmt(arc)} + ${d} = ${fmt(arc+d)} (cm)`}},
-ring(){const a=R(2,4),b=R(1,a-1),p=PI();return{q:`큰 원(반지름 ${a} cm)에서 작은 원(반지름 ${b} cm)을 뺀 고리 모양의 넓이는 몇 cm²일까요?`,pi:p,a:(a*a-b*b)*p,u:'cm²',f:F.ring(a+' cm',b+' cm'),s:`큰 원 = ${a} × ${a} × ${p} = ${fmt(a*a*p)}\n작은 원 = ${b} × ${b} × ${p} = ${fmt(b*b*p)}\n고리 = ${fmt(a*a*p)} − ${fmt(b*b*p)} = ${fmt((a*a-b*b)*p)} (cm²)`}},
-sq(){const s=2*R(1,4),p=PI(),h=s/2,c=h*h*p;return{q:`한 변이 ${s} cm인 정사각형 안에 꼭 맞는 원을 그렸어요. 원 바깥쪽 색칠한 부분의 넓이는 몇 cm²일까요?`,pi:p,a:s*s-c,u:'cm²',f:F.sq(s+' cm'),s:`정사각형 = ${s} × ${s} = ${s*s}\n원(지름 ${s}, 반지름 ${h}) = ${h} × ${h} × ${p} = ${fmt(c)}\n색칠한 부분 = ${s*s} − ${fmt(c)} = ${fmt(s*s-c)} (cm²)`}},
-qp(){const r=R(1,4),p=PI(),arc=2*r*p/4;return{q:`반지름이 ${r} cm인 원을 똑같이 4조각으로 나눴어요. 한 조각의 둘레는 몇 cm일까요?`,pi:p,a:arc+2*r,u:'cm',f:F.qa(r+' cm'),s:`곡선 = 원주 ÷ 4 = ${2*r} × ${p} ÷ 4 = ${fmt(arc)} (cm)\n둘레 = 곡선 + 반지름 2개 = ${fmt(arc)} + ${2*r} = ${fmt(arc+2*r)} (cm)`}},
-qa(){const r=2*R(1,2),p=PI();return{q:`반지름이 ${r} cm인 원을 똑같이 4조각으로 나눴어요. 한 조각의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p/4,u:'cm²',f:F.qa(r+' cm'),s:`원 넓이 = ${r} × ${r} × ${p} = ${fmt(r*r*p)}\n한 조각 = ${fmt(r*r*p)} ÷ 4 = ${fmt(r*r*p/4)} (cm²)`}},
-ra(){const r=R(1,4),A=r*r*3.14;return{q:`넓이가 ${fmt(A)} cm²인 원의 반지름은 몇 cm일까요?`,pi:3.14,a:r,u:'cm',f:F.r('? cm'),s:`반지름 × 반지름 × 3.14 = ${fmt(A)}\n반지름 × 반지름 = ${fmt(A)} ÷ 3.14 = ${r*r}\n${r} × ${r} = ${r*r} 이므로 반지름은 ${r} cm`}},
-df(){const d=R(5,9),r=R(1,Math.floor((d-1)/2)),p=PI();return{q:`지름이 ${d} cm인 원과 반지름이 ${r} cm인 원이 있어요. 두 원의 원주의 차는 몇 cm일까요?`,pi:p,a:(d-2*r)*p,u:'cm',f:F.two(d+' cm',r+' cm'),s:`큰 원 원주 = ${d} × ${p} = ${fmt(d*p)}\n작은 원 원주 = ${2*r} × ${p} = ${fmt(2*r*p)}\n차 = ${fmt(d*p)} − ${fmt(2*r*p)} = ${fmt((d-2*r)*p)} (cm)`}},
-ka(){const k=pick([2,3]);return{q:`어떤 원의 반지름을 ${k}배로 늘리면, 원의 넓이는 처음 넓이의 몇 배가 될까요?`,a:k*k,u:'배',f:F.r('× '+k),s:`넓이 = 반지름 × 반지름 × 원주율\n반지름이 ${k}배면 넓이는 ${k} × ${k} = ${k*k}배가 돼요.`}},
-tr(){const Ln=R(5,9),d=R(2,9),p=PI();return{q:`직사각형 양쪽에 반원을 붙인 모양의 트랙이 있어요. 직선 부분 하나가 ${Ln} m, 반원의 지름이 ${d} m일 때, 트랙 한 바퀴는 몇 m일까요?`,pi:p,a:2*Ln+d*p,u:'m',f:F.track(Ln+' m',d+' m'),s:`반원 2개 = 원 1개 → 곡선 = ${d} × ${p} = ${fmt(d*p)} (m)\n직선 2개 = ${Ln} × 2 = ${2*Ln} (m)\n한 바퀴 = ${fmt(d*p)} + ${2*Ln} = ${fmt(2*Ln+d*p)} (m)`}}
+dc(){const d=R(1,9),p=PI2(),c=d*p;return{q:`원주가 ${fmt(c)} cm인 원의 지름은 몇 cm일까요?`,pi:p,a:d,u:'cm',f:F.c(fmt(c)+' cm'),s:`(원주) = (지름) × (원주율) 이므로\n(지름) = (원주) ÷ (원주율)\n= ${fmt(c)} ÷ ${p}\n= ${d} (cm)`}},
+rc(){const r=R(1,4),p=PI2(),c=2*r*p;return{q:`원주가 ${fmt(c)} cm인 원의 반지름은 몇 cm일까요?`,pi:p,a:r,u:'cm',f:F.c(fmt(c)+' cm'),s:`(지름) = (원주) ÷ (원주율) = ${fmt(c)} ÷ ${p} = ${2*r} (cm)\n(반지름) = (지름) ÷ 2 = ${2*r} ÷ 2 = ${r} (cm)`}},
+ad(){const r=R(1,4),p=PI();return{q:`지름이 ${2*r} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.d(2*r+' cm'),s:`(반지름) = (지름) ÷ 2 = ${2*r} ÷ 2 = ${r} (cm)\n(원의 넓이) = (반지름) × (반지름) × (원주율)\n= ${r} × ${r} × ${p}\n= ${fmt(r*r*p)} (cm²)`}},
+wd(){const d=R(2,9),n=R(2,4),p=PI2();return{q:`지름이 ${d} cm인 굴렁쇠를 ${n}바퀴 굴렸어요. 굴렁쇠가 앞으로 간 거리는 몇 cm일까요?`,pi:p,a:d*p*n,u:'cm',f:F.wheel(d+' cm'),s:`한 바퀴 굴러간 거리 = (원주)\n(원주) = (지름) × (원주율) = ${d} × ${p} = ${fmt(d*p)} (cm)\n${n}바퀴 = ${fmt(d*p)} × ${n} = ${fmt(d*p*n)} (cm)`}},
+wn(){const d=R(2,9),n=R(2,5),p=PI2(),Ln=d*p*n;return{q:`지름이 ${d} cm인 굴렁쇠를 굴렸더니 ${fmt(Ln)} cm를 갔어요. 굴렁쇠는 몇 바퀴 굴렀을까요?`,pi:p,a:n,u:'바퀴',f:F.wheel(d+' cm'),s:`한 바퀴 굴러간 거리 = (원주)\n(원주) = (지름) × (원주율) = ${d} × ${p} = ${fmt(d*p)} (cm)\n(바퀴 수) = ${fmt(Ln)} ÷ ${fmt(d*p)} = ${n} (바퀴)`}},
+sa(){const r=R(1,4),p=PI();return{q:`지름이 ${2*r} cm인 반원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p/2,u:'cm²',f:F.semi(2*r+' cm'),s:`(반지름) = ${2*r} ÷ 2 = ${r} (cm)\n(원의 넓이) = ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)\n(반원의 넓이) = ${fmt(r*r*p)} ÷ 2 = ${fmt(r*r*p/2)} (cm²)`}},
+ac(){const r=R(1,4),p=PI2(),c=2*r*p;return{q:`원주가 ${fmt(c)} cm인 원의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p,u:'cm²',f:F.c(fmt(c)+' cm'),s:`(지름) = (원주) ÷ (원주율) = ${fmt(c)} ÷ ${p} = ${2*r} (cm)\n(반지름) = ${2*r} ÷ 2 = ${r} (cm)\n(원의 넓이) = ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)`}},
+sp(){const d=2*R(1,4),p=PI(),arc=d*p/2;return{q:`지름이 ${d} cm인 반원의 둘레는 몇 cm일까요?`,pi:p,a:arc+d,u:'cm',f:F.semi(d+' cm'),s:`(곡선 부분) = (원주) ÷ 2 = ${d} × ${p} ÷ 2 = ${fmt(arc)} (cm)\n(반원의 둘레) = (곡선 부분) + (지름)\n= ${fmt(arc)} + ${d} = ${fmt(arc+d)} (cm)`}},
+ring(){const a=R(2,4),b=R(1,a-1),p=PI();return{q:`큰 원(반지름 ${a} cm)에서 작은 원(반지름 ${b} cm)을 뺀 고리 모양의 넓이는 몇 cm²일까요?`,pi:p,a:(a*a-b*b)*p,u:'cm²',f:F.ring(a+' cm',b+' cm',b/a),s:`(큰 원의 넓이) = ${a} × ${a} × ${p} = ${fmt(a*a*p)} (cm²)\n(작은 원의 넓이) = ${b} × ${b} × ${p} = ${fmt(b*b*p)} (cm²)\n(고리의 넓이) = ${fmt(a*a*p)} − ${fmt(b*b*p)} = ${fmt((a*a-b*b)*p)} (cm²)`}},
+sq(){const s=2*R(1,4),p=PI(),h=s/2,c=h*h*p;return{q:`한 변이 ${s} cm인 정사각형 안에 꼭 맞는 원을 그렸어요. 원 바깥쪽 색칠한 부분의 넓이는 몇 cm²일까요?`,pi:p,a:s*s-c,u:'cm²',f:F.sq(s+' cm'),s:`(정사각형의 넓이) = ${s} × ${s} = ${s*s} (cm²)\n원의 지름 = 정사각형의 한 변 = ${s} cm, 반지름 = ${h} cm\n(원의 넓이) = ${h} × ${h} × ${p} = ${fmt(c)} (cm²)\n(색칠한 부분) = ${s*s} − ${fmt(c)} = ${fmt(s*s-c)} (cm²)`}},
+qp(){const r=R(1,4),p=PI(),arc=2*r*p/4;return{q:`반지름이 ${r} cm인 원을 똑같이 4조각으로 나눴어요. 한 조각의 둘레는 몇 cm일까요?`,pi:p,a:arc+2*r,u:'cm',f:F.qa(r+' cm'),s:`(곡선 부분) = (원주) ÷ 4 = ${2*r} × ${p} ÷ 4 = ${fmt(arc)} (cm)\n(한 조각의 둘레) = (곡선 부분) + (반지름) × 2\n= ${fmt(arc)} + ${r} × 2 = ${fmt(arc+2*r)} (cm)`}},
+qa(){const r=2*R(1,2),p=PI();return{q:`반지름이 ${r} cm인 원을 똑같이 4조각으로 나눴어요. 한 조각의 넓이는 몇 cm²일까요?`,pi:p,a:r*r*p/4,u:'cm²',f:F.qa(r+' cm'),s:`(원의 넓이) = ${r} × ${r} × ${p} = ${fmt(r*r*p)} (cm²)\n(한 조각의 넓이) = ${fmt(r*r*p)} ÷ 4 = ${fmt(r*r*p/4)} (cm²)`}},
+ra(){const r=R(1,4),A=r*r*3.14;return{q:`넓이가 ${fmt(A)} cm²인 원의 반지름은 몇 cm일까요?`,pi:3.14,a:r,u:'cm',f:F.r('? cm'),s:`(반지름) × (반지름) × 3.14 = ${fmt(A)}\n(반지름) × (반지름) = ${fmt(A)} ÷ 3.14 = ${r*r}\n${r} × ${r} = ${r*r} 이므로 반지름은 ${r} cm예요.`}},
+df(){const d=R(5,9),r=R(1,Math.floor((d-1)/2)),p=PI();return{q:`지름이 ${d} cm인 원과 반지름이 ${r} cm인 원이 있어요. 두 원의 원주의 차는 몇 cm일까요?`,pi:p,a:(d-2*r)*p,u:'cm',f:F.two(d+' cm',r+' cm'),s:`(큰 원의 원주) = ${d} × ${p} = ${fmt(d*p)} (cm)\n(작은 원의 지름) = ${r} × 2 = ${2*r} (cm)\n(작은 원의 원주) = ${2*r} × ${p} = ${fmt(2*r*p)} (cm)\n(차) = ${fmt(d*p)} − ${fmt(2*r*p)} = ${fmt((d-2*r)*p)} (cm)`}},
+ka(){const k=pick([2,3]);return{q:`어떤 원의 반지름을 ${k}배로 늘리면, 원의 넓이는 처음 넓이의 몇 배가 될까요?`,a:k*k,u:'배',f:F.grow(k),s:`(원의 넓이) = (반지름) × (반지름) × (원주율)\n반지름이 ${k}배가 되면 반지름을 두 번 곱하니까\n넓이는 ${k} × ${k} = ${k*k}배가 돼요.\n예) 반지름 1 cm → 1 × 1 × 3 = 3, 반지름 ${k} cm → ${k} × ${k} × 3 = ${k*k*3} (${k*k}배)`}},
+tr(){const Ln=R(5,9),d=R(2,9),p=PI();return{q:`직사각형 양쪽에 반원을 붙인 모양의 트랙이 있어요. 직선 부분 하나가 ${Ln} m, 반원의 지름이 ${d} m일 때, 트랙 한 바퀴는 몇 m일까요?`,pi:p,a:2*Ln+d*p,u:'m',f:F.track(Ln+' m',d+' m'),s:`양쪽 반원 2개를 합치면 원 1개예요.\n(곡선 부분) = (지름) × (원주율) = ${d} × ${p} = ${fmt(d*p)} (m)\n(직선 부분) = ${Ln} × 2 = ${2*Ln} (m)\n(한 바퀴) = ${fmt(d*p)} + ${2*Ln} = ${fmt(2*Ln+d*p)} (m)`}}
 };
 const TIERS={1:['cd','cr','ratio','ar','concept','cd','dc','ar'],2:['dc','rc','ad','wd','wn','sa','cr','concept'],3:['sp','ring','sq','qp','qa','ra','df','ka','tr','ac']};
 
@@ -416,9 +417,10 @@ function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
- mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc}));orbs=[];fxs=[];parts=[];BO=null;
+ mons=M.mons.map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
  const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),hp=Math.round(bd.hp*teamMult().hp*bl.hp);BO={...bd,atk:Math.round(bd.atk*bl.atk),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
+ if(BO)setTimeout(()=>{if(BO&&!BO.sealAsk&&mode==='world'&&MI===i){BO.sealAsk=1;openCQ(CQS.seal)}},1100);
  toast(mapName(i)+(SHOPS.includes(i)?' · 상인이 있어요':'')+(BO?` · ${BO.n}이(가) 기다리고 있어요`:''));hud();save();
  if(i>=2&&i<=KING&&!P.job)setTimeout(openJob,700);
  if(i===HEAVEN)saveRank();
@@ -604,13 +606,14 @@ function comboHit(x,y){COMBO.n++;COMBO.t=2.2;COMBO.pop=.25;if(COMBO.n>=3)sfx('co
 function drawCombo(){if(COMBO.n<2||COMBO.t<=0)return;const s=1+COMBO.pop*2,x=VW-110,y=110;ctx.save();ctx.translate(x,y);ctx.rotate(-.08);ctx.scale(s,s);ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.font='44px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=8;ctx.strokeStyle='#2b1d2e';ctx.strokeText(COMBO.n+'',0,0);const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff59a');g.addColorStop(1,'#ff9f1a');ctx.fillStyle=g;ctx.fillText(COMBO.n+'',0,0);
  ctx.font='20px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=5;ctx.strokeText('콤보!',0,32);ctx.fillStyle='#fff';ctx.fillText('콤보!',0,32);ctx.fillStyle='#0006';ctx.fillRect(-40,48,80,6);ctx.fillStyle='#ffde59';ctx.fillRect(-40,48,80*Math.min(1,COMBO.t/2.2),6);ctx.restore()}
-function hitChest(ch){if(ch.open)return;ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
- if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=6+Math.floor(Math.random()*6);
+function hitChest(ch){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
+ if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
   for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,vx:(Math.random()-.5)*360,vy:-380-Math.random()*300,got:false,fall:true,t:0});
-  if(Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=randomNewPet(false);if(pk){givePet(pk);toast(`보물상자에서 ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
+  if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=randomNewPet(false);if(pk){givePet(pk);toast(`보물상자에서 ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
 function drawChest(ch,now){const x=ch.x,y=ch.y,j=ch.hurt>0?Math.sin(now/20)*3:0;ctx.save();ctx.translate(x+j,y);
  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,2,24,6,0,0,6.3);ctx.fill();ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;
  ctx.fillStyle='#a0612a';ctx.fillRect(-20,-26,40,26);ctx.strokeRect(-20,-26,40,26);ctx.fillStyle='#f2c14e';ctx.fillRect(-20,-16,40,5);ctx.fillRect(-4,-26,8,26);
+ if(ch.lock&&!ch.open){ctx.fillStyle='#dfe6ee';ctx.beginPath();ctx.arc(0,-16,9,0,6.3);ctx.fill();ctx.stroke();ctx.fillStyle='#2b1d2e';ctx.font='12px "Black Han Sans", Jua';ctx.textAlign='center';ctx.fillText('π',0,-12)}
  if(!ch.open&&Math.abs(ch.x-H.x)<260){ctx.font='18px "Black Han Sans", Jua';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#2b1d2e';const by=-60+Math.sin(now/250)*4;ctx.strokeText('?',0,by);ctx.fillStyle='#ffde59';ctx.fillText('?',0,by)}
  if(ch.open){ctx.fillStyle='#7a4a1e';ctx.beginPath();ctx.moveTo(-20,-26);ctx.lineTo(-24,-44);ctx.lineTo(16,-50);ctx.lineTo(20,-26);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff59a55';ctx.beginPath();ctx.moveTo(-16,-26);ctx.lineTo(-30,-80);ctx.lineTo(30,-80);ctx.lineTo(16,-26);ctx.fill()}
  else{ctx.fillStyle='#b8733a';ctx.beginPath();ctx.roundRect(-22,-40,44,16,[10,10,2,2]);ctx.fill();ctx.stroke();ctx.fillStyle='#f2c14e';ctx.fillRect(-4,-40,8,16);ctx.strokeRect(-4,-40,8,16);
@@ -681,7 +684,7 @@ function TUT(){const t=matchMedia('(pointer:coarse)').matches,k=(a,b)=>t?b:a;ret
  ['⚔','싸우기',`<p>${k('<kbd>J</kbd>','<b>공격</b> 버튼')}으로 무기를 휘둘러요. 몬스터 머리를 밟아도 공격돼요.</p><p>두 번째 포털에서 <b>직업</b>(마법사·검사·닌자)을 고르면 ${k('<kbd>U</kbd>','<b>필살</b> 버튼')}으로 필살기를 쓸 수 있어요.</p><p>연속으로 때리면 <b>콤보</b>! 5콤보마다 보너스 코인이 나와요.</p>`],
  ['❤','위쪽 정보 줄 보는 법',`<p><b>HP</b>(초록 막대)가 0이 되면 쓰러져요. ${k('<kbd>K</kbd>','<b>물약</b> 버튼')}으로 물약을 마셔 회복해요.</p><p><b>EXP</b>(파란 막대)는 경험치, <b>코인</b>은 상점에서 쓰는 돈이에요. 공격·방어, 장비, 펫도 여기에 보여요.</p>`],
  ['⬆','레벨업하는 법',`<p>EXP 막대가 가득 차면 화면 위에 <b>노란 알림</b>이 반짝여요.</p><p>${k('<kbd>L</kbd> 키나 ','')}알림을 누르면 <b>원주·원주율·원의 넓이 문제</b>가 나와요. 맞히면 레벨업! 레벨이 높아야 열리는 포털도 있어요.</p><p>${k('<kbd>M</kbd>','<b>노트</b> 버튼')}을 누르면 공식 노트를 볼 수 있어요.</p>`],
- ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요.</p>`],
+ ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요. <b>둥근 원판 자물쇠</b>가 달린 상자는 원 문제를 맞혀야 열리고, 보물이 두 배예요!</p><p>보스 방에 들어가면 <b>봉인 마법진</b> 문제가 나와요. 맞히면 보스 체력이 줄어요.</p>`],
  ['⏩','순간이동',`<p>${k('<kbd>T</kbd> 키나 ','')}화면의 <b>T 버튼</b>을 누르면 순간이동 창이 열려요.</p><p>마을 대장간·여관·공식 노트, 가 본 맵, 천국, 무한의 탑 층으로 바로 갈 수 있어요.</p>`],
  ['🤝','함께하기와 랭킹',`<p>첫 화면 <b>팀 함께하기</b>에서 팀 코드로 친구와 같이 놀 수 있어요. (최대 5명)</p><p>마왕을 물리치면 천국에서 <b>전국·학교·반 랭킹</b>에 내 기록이 올라가요. 진짜 이름 대신 별명을 써 주세요.</p><p>자, 이제 출발! 🗡</p>`]]}
 function openTut(i){const T=TUT();i=Math.max(0,Math.min(T.length-1,i));const [ic,h,b]=T[i];
@@ -890,7 +893,8 @@ function genQ(){
  return G[g]();
 }
 function nextQ(){
- Q.state='ask';const q=Q.q=genQ();
+ Q.state='ask';renderQ(Q.q=genQ())}
+function renderQ(q){
  $('#qc').innerHTML=`<div>${q.f}</div><div>
   <p class="qt">${q.q}</p>${q.pi?`<div class="pi">원주율: ${q.pi}</div>`:''}
   ${q.ch?`<div class="ch">${q.ch.map((c,i)=>`<button data-i="${i}">${i+1}. ${c}</button>`).join('')}</div>`
@@ -901,7 +905,7 @@ function nextQ(){
 }
 function check(v){const q=Q.q;if(q.ch)return v===q.a;const n=parseFloat(String(v).replace(/,/g,'').replace(/[^0-9.\-]/g,''));return !isNaN(n)&&Math.abs(n-q.a)<0.01}
 function answer(v){
- if(!Q||Q.state!=='ask')return;Q.state='fb';
+ if(!Q||Q.state!=='ask')return;if(Q.ctx)return answerCQ(v);Q.state='fb';
  const ok=check(v),fb=$('#fb'),q=Q.q;
  $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
  const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
@@ -920,6 +924,35 @@ function answer(v){
  }
  fb.appendChild(document.createElement('br'));fb.appendChild(b);save();saveRank();hud();setTimeout(()=>b.focus(),50);
 }
+
+/* ---------- 이야기 속 문제 (레벨업 말고) ---------- */
+const CQS={
+lock:{title:'🔒 원판 자물쇠 상자',story:'이 보물상자에는 <b>둥근 원판 자물쇠</b>가 달려 있어요. 원판에 맞는 숫자를 맞히면 열리고, 보통 상자보다 <b>보물이 두 배</b>예요!',retry:true,okMsg:'철컥! 자물쇠가 열렸어요. 보물이 쏟아져요!',
+ gens:[
+ ()=>{const d=R(2,9),p=PI();return{q:`원판 자물쇠의 지름은 ${d} cm예요. 자물쇠는 원판 둘레(원주)의 길이를 맞혀야 열려요. 원판의 둘레는 몇 cm일까요?`,pi:p,a:d*p,u:'cm',f:F.d(d+' cm'),s:`(원주) = (지름) × (원주율)\n= ${d} × ${p}\n= ${fmt(d*p)} (cm)`}},
+ ()=>{const r=R(1,4),p=PI();return{q:`원판 자물쇠의 반지름은 ${r} cm예요. 원판 둘레(원주)의 길이를 맞혀야 열려요. 원판의 둘레는 몇 cm일까요?`,pi:p,a:2*r*p,u:'cm',f:F.r(r+' cm'),s:`(지름) = (반지름) × 2 = ${r} × 2 = ${2*r} (cm)\n(원주) = (지름) × (원주율)\n= ${2*r} × ${p}\n= ${fmt(2*r*p)} (cm)`}},
+ ()=>{const d=R(2,9),p=PI2(),c=d*p;return{q:`원판 자물쇠 둘레에 "${fmt(c)} cm"라고 새겨져 있어요. 열쇠는 원판의 지름과 길이가 같아야 해요. 열쇠는 몇 cm로 만들어야 할까요?`,pi:p,a:d,u:'cm',f:F.c(fmt(c)+' cm'),s:`(원주) = (지름) × (원주율) 이므로\n(지름) = (원주) ÷ (원주율)\n= ${fmt(c)} ÷ ${p}\n= ${d} (cm)`}},
+ ()=>{const r=R(1,4),p=PI();return{q:`원판 자물쇠(반지름 ${r} cm)의 앞면을 금박으로 모두 덮어야 열려요. 금박은 몇 cm² 필요할까요?`,pi:p,a:r*r*p,u:'cm²',f:F.r(r+' cm'),s:`(원의 넓이) = (반지름) × (반지름) × (원주율)\n= ${r} × ${r} × ${p}\n= ${fmt(r*r*p)} (cm²)`}}]},
+seal:{title:'✨ 보스 방 봉인 마법진',story:'보스 방 바닥에 <b>둥근 봉인 마법진</b>이 빛나고 있어요. 문제를 맞히면 마법진이 깨지면서 <b>보스 체력이 20% 줄어요</b>. 기회는 한 번!',retry:false,okMsg:'번쩍! 봉인 마법진이 깨졌어요. 보스 체력이 20% 줄었어요!',noMsg:'마법진이 그대로예요. 보스는 원래 힘으로 싸워요. 풀이를 보고 다음에 꼭 맞혀요!',
+ onOk:()=>{if(BO){BO.max=Math.round(BO.max*.8);BO.hp=Math.min(BO.hp,BO.max);burst(BO.x,BO.y-70,'#b5f5ff',40)}},
+ gens:[
+ ()=>{const d=R(2,9),p=PI();return{q:`마법진의 지름은 ${d} m예요. 마법진 둘레를 따라 빛줄기를 한 바퀴 그려야 봉인이 깨져요. 빛줄기는 몇 m 필요할까요?`,pi:p,a:d*p,u:'m',f:F.d(d+' m'),s:`(원주) = (지름) × (원주율)\n= ${d} × ${p}\n= ${fmt(d*p)} (m)`}},
+ ()=>{const r=R(1,4),p=PI();return{q:`마법진의 반지름은 ${r} m예요. 마법진 안을 성수로 가득 채워야 봉인이 깨져요. 마법진의 넓이는 몇 m²일까요?`,pi:p,a:r*r*p,u:'m²',f:F.r(r+' m'),s:`(원의 넓이) = (반지름) × (반지름) × (원주율)\n= ${r} × ${r} × ${p}\n= ${fmt(r*r*p)} (m²)`}},
+ ()=>{const d=R(2,9),n=R(2,4),p=PI2();return{q:`봉인을 깨려면 지름 ${d} m인 둥근 돌을 마법진 위에서 ${n}바퀴 굴려야 해요. 돌은 몇 m를 굴러갈까요?`,pi:p,a:d*p*n,u:'m',f:F.wheel(d+' m'),s:`한 바퀴 굴러간 거리 = (원주)\n(원주) = ${d} × ${p} = ${fmt(d*p)} (m)\n${n}바퀴 = ${fmt(d*p)} × ${n} = ${fmt(d*p*n)} (m)`}},
+ ()=>{const d=2*R(1,4),p=PI(),arc=d*p/2;return{q:`마법진의 절반이 깨져 반원만 남았어요. 반원의 지름은 ${d} m예요. 반원의 둘레(곡선 + 지름)를 따라 빛을 그리려면 몇 m 필요할까요?`,pi:p,a:arc+d,u:'m',f:F.semi(d+' m'),s:`(곡선 부분) = (원주) ÷ 2 = ${d} × ${p} ÷ 2 = ${fmt(arc)} (m)\n(반원의 둘레) = ${fmt(arc)} + ${d} = ${fmt(arc+d)} (m)`}}]}
+};
+function openCQ(o,onOk){if(mode!=='world')return;mode='quiz';clearKeys();Q={state:'ask',ctx:o,ok:onOk||o.onOk,q:null};
+ $('#bbox').innerHTML=`<div class="qhead">${meHTML('hsp')}<div><h2>${o.title}</h2><p id="qmsg">${o.story}</p></div></div>
+ <div class="qcard" id="qc"></div>
+ <div class="tools"><button id="qlater">그만두기 (Esc)</button></div>`;
+ $('#battle').classList.add('on');$('#qlater').onclick=closeQuiz;renderQ(Q.q=pick(o.gens)())}
+function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';
+ $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
+ const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
+ if(ok){P.ok++;fb.className='fb on ok';fb.textContent=`정답! ${fmt(q.a)} ${q.u||''}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
+ else{P.ng++;fb.className='fb on no';fb.textContent=`아쉬워요! 정답은 ${fmt(q.a)} ${q.u||''}\n\n풀이\n${q.s}${o.noMsg?'\n\n'+o.noMsg:''}`;
+  if(o.retry){b.textContent='다른 문제로 다시 도전 (Enter)';b.onclick=()=>{Q.state='ask';renderQ(Q.q=pick(o.gens)())}}else{b.textContent='계속하기 (Enter)';b.onclick=closeQuiz}}
+ fb.appendChild(document.createElement('br'));fb.appendChild(b);save();hud();setTimeout(()=>b.focus(),50)}
 
 /* ---------- 메뉴 ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
