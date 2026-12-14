@@ -1055,7 +1055,7 @@ async function fbAuth(){
  return keep(r.idToken,r.localId,r.expiresIn,r.refreshToken);
 }
 async function fs(path,opt={}){const tok=await fbAuth();const r=await fetch(FSB+path,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok}});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error&&j.error.status||('HTTP '+r.status));e.code=r.status;throw e}return j}
-const netMsg=e=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e.message)?'온라인 로그인이 아직 꺼져 있어요. 선생님께 알려 주세요.':e.code===403||/PERMISSION/.test(e.message)?'온라인 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.':'인터넷에 연결할 수 없어요.'+(location.hostname.endsWith('github.io')?'':' 팀과 전국 랭킹은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 돼요.');
+const netMsg=(e,w)=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e.message)?'온라인 로그인이 아직 꺼져 있어요. 선생님께 알려 주세요.':e.code===403||/PERMISSION/.test(e.message)?`온라인 저장이 거절됐어요${w?' ('+w+')':''}. 화면을 새로고침(F5)한 뒤 다시 해 보세요. 그래도 안 되면 팀을 새로 만들어 주세요.`:'인터넷에 연결할 수 없어요.'+(location.hostname.endsWith('github.io')?'':' 팀과 전국 랭킹은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 돼요.');
 /* 명예의 전당 */
 const cut=(s,n)=>String(s||'').trim().slice(0,n);
 async function pushRank(){if(!P||!P.nick||!P.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
@@ -1138,9 +1138,9 @@ function teamScreen(back){
   <p id="tmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p>
   <div class="row" style="justify-content:center">${NET.team?'<button class="red" id="tlv">팀 나가기</button>':''}<button id="tbk">돌아가기</button></div></div>`;
   const busy=t=>{$('#tmsg').textContent=t;$('#trow').querySelectorAll('button').forEach(b=>b.disabled=true)};
-  $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요. 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르면 팀 대기실로 가요.`)}catch(e){draw(netMsg(e))}};
+  $('#tmk').onclick=async()=>{busy('팀을 만드는 중…');try{if(NET.team)await teamLeave();const c=await teamCreate();setTeam(c);draw(`팀을 만들었어요! 친구에게 코드 ${c}를 알려 주세요. 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르면 팀 대기실로 가요.`)}catch(e){draw(netMsg(e,'팀 만들기'))}};
   $('#tjn').onclick=async()=>{const c=$('#tcode').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){$('#tmsg').textContent='팀 코드 다섯 글자를 넣어 주세요.';return}busy('참가하는 중…');
-   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요! 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르고 캐릭터를 준비하면 팀 대기실로 가요.`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 5명)':netMsg(e))}};
+   try{if(NET.team&&NET.team!==c)await teamLeave();await teamJoin(c);setTeam(c);draw(`팀 ${c}에 들어왔어요! 이제 돌아가기 → 새로 시작(또는 이어하기)을 누르고 캐릭터를 준비하면 팀 대기실로 가요.`)}catch(e){draw(e.code===404||/NOT_FOUND/.test(e.message)?'그런 팀 코드가 없어요. 다시 확인해 주세요.':e.message==='full'?'그 팀은 꽉 찼어요. (최대 5명)':netMsg(e,'팀 참가'))}};
   $('#tcode').onkeydown=e=>{if(e.key==='Enter')$('#tjn').click()};
   if($('#tlv'))$('#tlv').onclick=async()=>{busy('나가는 중…');await teamLeave();draw('팀에서 나왔어요.')};
   $('#tbk').onclick=back;
@@ -1164,9 +1164,9 @@ async function lobbyTick(){if(!LB||LB.busy)return;LB.busy=true;const L=LB;
    <table class="rk"><thead><tr><th>이름</th><th>레벨</th><th>상태</th></tr></thead><tbody>${rows}</tbody></table>
    <div class="row" style="justify-content:center;margin-top:14px">${boss?`<button class="pri" id="lgo" style="font-size:22px;padding:10px 28px">시작하기 (${ids.length}명)</button>`:`<p style="color:var(--gold);font-size:20px;margin:6px 0">👑 방장이 시작하기를 누르기를 기다리는 중…</p>`}</div>
    <div class="row" style="justify-content:center"><button id="lsolo">팀 나가고 혼자 하기</button></div>`;
-  if($('#lgo'))$('#lgo').onclick=async()=>{$('#lgo').disabled=true;$('#lgo').textContent='출발하는 중…';try{await fs(`/teams/${NET.team}?updateMask.fieldPaths=started`,{method:'PATCH',body:JSON.stringify({fields:{started:enc(true)}})});LB&&(LB.lastW=Date.now());lobbyTick()}catch(e){toast(netMsg(e));$('#lgo').disabled=false}};
+  if($('#lgo'))$('#lgo').onclick=async()=>{$('#lgo').disabled=true;$('#lgo').textContent='출발하는 중…';try{await fs(`/teams/${NET.team}?updateMask.fieldPaths=started`,{method:'PATCH',body:JSON.stringify({fields:{started:enc(true)}})});LB&&(LB.lastW=Date.now());lobbyTick()}catch(e){toast(e.code===403?'방장만 시작할 수 있어요. 방장이 바뀌었다면 팀을 새로 만들어 주세요.':netMsg(e,'시작하기'));$('#lgo').disabled=false;$('#lgo').textContent='시작하기'}};
   $('#lsolo').onclick=()=>{const go=L.go;closeLobby();teamLeave();go()};
- }catch(e){if(LB===L){if(e.code===404){const go=L.go;closeLobby();setTeam(null);toast('팀이 사라졌어요. 혼자 시작해요.');go()}else $('#lbox').innerHTML=`<h2>팀 대기실</h2><p>${esc(netMsg(e))}</p><div class="row"><button id="lsolo">혼자 하기</button></div>`,$('#lsolo').onclick=()=>{const go=L.go;closeLobby();go()}}}
+ }catch(e){if(LB===L){if(e.code===404){const go=L.go;closeLobby();setTeam(null);toast('팀이 사라졌어요. 혼자 시작해요.');go()}else $('#lbox').innerHTML=`<h2>팀 대기실</h2><p>${esc(netMsg(e,'대기실'))}</p><div class="row"><button id="lsolo">혼자 하기</button></div>`,$('#lsolo').onclick=()=>{const go=L.go;closeLobby();go()}}}
  finally{L.busy=false}}
 /* ---------- 랭킹 (이 기기에 저장) ---------- */
 const loadRanks=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}};
@@ -1176,7 +1176,7 @@ let RANKC=null;
 function openRank(scope,by,fresh){
  if(!P.nick){openRegister();return}
  if(!RANKC||fresh){openMenu('<h2>천국의 랭킹</h2><p>전국 기록을 불러오는 중…</p>');
-  pullRanks().then(L=>{RANKC={on:true,L,t:Date.now()};if(mode==='menu')showRank(scope,by)}).catch(e=>{RANKC={on:false,L:loadRanks(),msg:netMsg(e)};if(mode==='menu')showRank(scope,by)});return}
+  pullRanks().then(L=>{RANKC={on:true,L,t:Date.now()};if(mode==='menu')showRank(scope,by)}).catch(e=>{RANKC={on:false,L:loadRanks(),msg:netMsg(e,'랭킹')};if(mode==='menu')showRank(scope,by)});return}
  showRank(scope,by)}
 function showRank(scope,by){
  const myId=NET.uid?NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24):P.id;
