@@ -1381,7 +1381,8 @@ const idMail=id=>id+'@wonju-7e786.firebaseapp.com';
 const idOk=id=>/^[a-z0-9_]{4,12}$/.test(id);
 function setTok(tok,uid,exp,r){NET.tok=tok;NET.uid=uid;NET.exp=Date.now()+(+exp||3600)*1000;try{localStorage.setItem('wonju-fb-rt',r)}catch(e){}}
 async function authCall(m,body){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error){const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.code=r.status;throw e}return j}
-function acctMsg(e){const m=String(e&&e.message||'');
+function acctMsg(e){const t=acctMsg0(e),c=String(e&&e.message||'').split(/[ :]/)[0].replace(/[^A-Za-z0-9_]/g,'').slice(0,40);return c?t+` <span style="font-size:12px;opacity:.7">(오류 코드: ${c})</span>`:t}
+function acctMsg0(e){const m=String(e&&e.message||'');
  if(/EMAIL_EXISTS/.test(m))return'이미 있는 아이디예요. 다른 아이디를 써 주세요.';
  if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))return'아이디나 비밀번호가 틀렸어요.';
  if(/OPERATION_NOT_ALLOWED|ADMIN_ONLY|PASSWORD_LOGIN_DISABLED/.test(m))return'아직 아이디 로그인이 꺼져 있어요. 선생님께 알려 주세요.';
