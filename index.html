@@ -626,7 +626,7 @@ function drawCombo(){if(COMBO.n<2||COMBO.t<=0)return;const s=1+COMBO.pop*2,x=VW-
 function hitChest(ch){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
  if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
   for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,vx:(Math.random()-.5)*360,vy:-380-Math.random()*300,got:false,fall:true,t:0});
-  if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=randomNewPet(false);if(pk){givePet(pk);toast(`보물상자에서 ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
+  if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=rollPet();if(!hasPet(pk)){givePet(pk);toast(`보물상자에서 [${PETS[pk].g}] ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
 function drawChest(ch,now){const x=ch.x,y=ch.y,j=ch.hurt>0?Math.sin(now/20)*3:0;ctx.save();ctx.translate(x+j,y);
  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,2,24,6,0,0,6.3);ctx.fill();ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;
  ctx.fillStyle='#a0612a';ctx.fillRect(-20,-26,40,26);ctx.strokeRect(-20,-26,40,26);ctx.fillStyle='#f2c14e';ctx.fillRect(-20,-16,40,5);ctx.fillRect(-4,-26,8,26);
@@ -638,15 +638,20 @@ function drawChest(ch,now){const x=ch.x,y=ch.y,j=ch.hurt>0?Math.sin(now/20)*3:0;
  ctx.restore()}
 /* ---------- 펫 ---------- */
 const PETS={
- cat:{n:'동글냥',c:250,d:'근처(6칸)의 코인을 물어 와요.',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><circle cx="60" cy="74" r="34" fill="#ffb86b" ${OL}/><path d="M32 52 L30 22 L52 42Z M88 52 L90 22 L68 42Z" fill="#ffb86b" ${OL}/><path d="M36 44 L34 30 L46 40Z M84 44 L86 30 L74 40Z" fill="#ff8fa0"/><circle cx="48" cy="70" r="6" fill="#2b1d2e"/><circle cx="72" cy="70" r="6" fill="#2b1d2e"/><circle cx="50" cy="68" r="2" fill="#fff"/><circle cx="74" cy="68" r="2" fill="#fff"/><path d="M56 82 Q60 86 64 82" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><path d="M40 84 h-14 M40 88 h-12 M80 84 h14 M80 88 h12" stroke="#2b1d2e" stroke-width="2"/><circle cx="60" cy="98" r="7" fill="#f2c14e" ${OL}/>`},
- bird:{n:'파이새',c:350,d:'1.2초마다 깃털을 쏴서 몬스터를 공격해요. (공격력의 40%)',svg:`<ellipse cx="60" cy="112" rx="24" ry="5" fill="#0002"/><path d="M30 70 Q14 50 26 40 Q40 52 44 64Z" fill="#4fa3ff" ${OL}/><circle cx="62" cy="72" r="30" fill="#6ac8ff" ${OL}/><path d="M86 70 L106 76 L86 82Z" fill="#f2c14e" ${OL}/><circle cx="72" cy="64" r="7" fill="#fff" ${OL}/><circle cx="74" cy="64" r="3.5" fill="#2b1d2e"/><text x="56" y="92" font-size="22" font-weight="bold" fill="#fff" stroke="#2b1d2e" stroke-width="1">π</text><path d="M54 42 Q60 28 68 42" fill="#ff5470" ${OL}/>`},
- jelly:{n:'방울 젤리',c:350,d:'5초마다 HP를 최대 HP의 4%만큼 채워 줘요.',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><path d="M28 104 Q24 48 60 40 Q96 48 92 104 Q84 96 76 104 Q68 96 60 104 Q52 96 44 104 Q36 96 28 104Z" fill="#7cf0b8cc" ${OL}/><circle cx="48" cy="70" r="5" fill="#2b1d2e"/><circle cx="72" cy="70" r="5" fill="#2b1d2e"/><path d="M54 80 Q60 86 66 80" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><ellipse cx="44" cy="56" rx="7" ry="10" fill="#fff8"/><path d="M60 22 c-6 0 -10 6 -6 10 l6 6 l6 -6 c4 -4 0 -10 -6 -10z" fill="#ff5470" ${OL}/>`},
- turtle:{n:'반지름 거북',c:450,d:'몬스터에게 받는 피해를 20% 막아 줘요.',svg:`<ellipse cx="60" cy="112" rx="36" ry="6" fill="#0002"/><circle cx="96" cy="84" r="12" fill="#9be07a" ${OL}/><circle cx="99" cy="81" r="3" fill="#2b1d2e"/><rect x="34" y="94" width="12" height="14" rx="4" fill="#9be07a" ${OL}/><rect x="72" y="94" width="12" height="14" rx="4" fill="#9be07a" ${OL}/><path d="M22 98 Q24 52 60 50 Q96 52 96 98Z" fill="#3e9a5a" ${OL}/><circle cx="59" cy="76" r="14" fill="none" stroke="#f2c14e" stroke-width="4"/><line x1="59" y1="76" x2="73" y2="76" stroke="#f2c14e" stroke-width="4"/><circle cx="59" cy="76" r="3" fill="#f2c14e"/>`},
- gold:{n:'황금 돌돌이',c:0,only:true,d:'전설의 펫! 코인을 물어 오고, 0.8초마다 별을 쏘아 공격해요. (공격력의 60%)',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><circle cx="60" cy="70" r="36" fill="#ffd23f" ${OL}/><circle cx="60" cy="70" r="24" fill="none" stroke="#fff6c8" stroke-width="4" stroke-dasharray="8 6"/><circle cx="48" cy="66" r="6" fill="#2b1d2e"/><circle cx="72" cy="66" r="6" fill="#2b1d2e"/><circle cx="50" cy="64" r="2" fill="#fff"/><circle cx="74" cy="64" r="2" fill="#fff"/><path d="M52 80 Q60 88 68 80" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><path d="M60 14 L66 28 L80 28 L69 37 L73 51 L60 43 L47 51 L51 37 L40 28 L54 28Z" fill="#fff59a" ${OL}/>`}};
+ cat:{g:'일반',pr:45,n:'동글냥',c:250,d:'근처(6칸)의 코인을 물어 와요.',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><circle cx="60" cy="74" r="34" fill="#ffb86b" ${OL}/><path d="M32 52 L30 22 L52 42Z M88 52 L90 22 L68 42Z" fill="#ffb86b" ${OL}/><path d="M36 44 L34 30 L46 40Z M84 44 L86 30 L74 40Z" fill="#ff8fa0"/><circle cx="48" cy="70" r="6" fill="#2b1d2e"/><circle cx="72" cy="70" r="6" fill="#2b1d2e"/><circle cx="50" cy="68" r="2" fill="#fff"/><circle cx="74" cy="68" r="2" fill="#fff"/><path d="M56 82 Q60 86 64 82" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><path d="M40 84 h-14 M40 88 h-12 M80 84 h14 M80 88 h12" stroke="#2b1d2e" stroke-width="2"/><circle cx="60" cy="98" r="7" fill="#f2c14e" ${OL}/>`},
+ bird:{g:'희귀',pr:20,n:'파이새',c:350,d:'1.2초마다 깃털을 쏴서 몬스터를 공격해요. (공격력의 40%)',svg:`<ellipse cx="60" cy="112" rx="24" ry="5" fill="#0002"/><path d="M30 70 Q14 50 26 40 Q40 52 44 64Z" fill="#4fa3ff" ${OL}/><circle cx="62" cy="72" r="30" fill="#6ac8ff" ${OL}/><path d="M86 70 L106 76 L86 82Z" fill="#f2c14e" ${OL}/><circle cx="72" cy="64" r="7" fill="#fff" ${OL}/><circle cx="74" cy="64" r="3.5" fill="#2b1d2e"/><text x="56" y="92" font-size="22" font-weight="bold" fill="#fff" stroke="#2b1d2e" stroke-width="1">π</text><path d="M54 42 Q60 28 68 42" fill="#ff5470" ${OL}/>`},
+ jelly:{g:'희귀',pr:25,n:'방울 젤리',c:350,d:'5초마다 HP를 최대 HP의 4%만큼 채워 줘요.',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><path d="M28 104 Q24 48 60 40 Q96 48 92 104 Q84 96 76 104 Q68 96 60 104 Q52 96 44 104 Q36 96 28 104Z" fill="#7cf0b8cc" ${OL}/><circle cx="48" cy="70" r="5" fill="#2b1d2e"/><circle cx="72" cy="70" r="5" fill="#2b1d2e"/><path d="M54 80 Q60 86 66 80" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><ellipse cx="44" cy="56" rx="7" ry="10" fill="#fff8"/><path d="M60 22 c-6 0 -10 6 -6 10 l6 6 l6 -6 c4 -4 0 -10 -6 -10z" fill="#ff5470" ${OL}/>`},
+ turtle:{g:'영웅',pr:9,n:'반지름 거북',c:450,d:'몬스터에게 받는 피해를 20% 막아 줘요.',svg:`<ellipse cx="60" cy="112" rx="36" ry="6" fill="#0002"/><circle cx="96" cy="84" r="12" fill="#9be07a" ${OL}/><circle cx="99" cy="81" r="3" fill="#2b1d2e"/><rect x="34" y="94" width="12" height="14" rx="4" fill="#9be07a" ${OL}/><rect x="72" y="94" width="12" height="14" rx="4" fill="#9be07a" ${OL}/><path d="M22 98 Q24 52 60 50 Q96 52 96 98Z" fill="#3e9a5a" ${OL}/><circle cx="59" cy="76" r="14" fill="none" stroke="#f2c14e" stroke-width="4"/><line x1="59" y1="76" x2="73" y2="76" stroke="#f2c14e" stroke-width="4"/><circle cx="59" cy="76" r="3" fill="#f2c14e"/>`},
+ gold:{g:'전설',pr:1,n:'황금 돌돌이',c:0,only:true,d:'전설의 펫! 코인을 물어 오고, 1.1초마다 별을 쏘아 공격해요. (공격력의 45%)',svg:`<ellipse cx="60" cy="112" rx="30" ry="6" fill="#0002"/><circle cx="60" cy="70" r="36" fill="#ffd23f" ${OL}/><circle cx="60" cy="70" r="24" fill="none" stroke="#fff6c8" stroke-width="4" stroke-dasharray="8 6"/><circle cx="48" cy="66" r="6" fill="#2b1d2e"/><circle cx="72" cy="66" r="6" fill="#2b1d2e"/><circle cx="50" cy="64" r="2" fill="#fff"/><circle cx="74" cy="64" r="2" fill="#fff"/><path d="M52 80 Q60 88 68 80" fill="none" stroke="#2b1d2e" stroke-width="3" stroke-linecap="round"/><path d="M60 14 L66 28 L80 28 L69 37 L73 51 L60 43 L47 51 L51 37 L40 28 L54 28Z" fill="#fff59a" ${OL}/>`}};
 const PIMG={};for(const k in PETS)PIMG[k]=svgImg(PETS[k].svg);
 const petIco=k=>`<img class="ico" src="${PIMG[k].src}" alt="">`;
 const PET={x:0,y:0,cd:0,hc:5,tgt:null};
-const PORD=()=>Object.keys(PETS).sort((a,b)=>(PETS[a].only?1e9:PETS[a].c)-(PETS[b].only?1e9:PETS[b].c));
+const PORD=()=>Object.keys(PETS).sort((a,b)=>PETS[b].pr-PETS[a].pr);
+const GCOL={'일반':'#cfd6e6','희귀':'#6ac8ff','영웅':'#b57bff','전설':'#ffde59'};
+const gTag=k=>`<span style="color:${GCOL[PETS[k].g]};font-size:13px">[${PETS[k].g} ${PETS[k].pr}%]</span>`;
+function rollPet(){let r=Math.random()*100;for(const k of PORD()){r-=PETS[k].pr;if(r<0)return k}return'cat'}
+function gainPet(k){if(!hasPet(k)){givePet(k);return{k,nw:true}}const l=petLv(k);if(l<PETMAX){P.pl=P.pl||{};P.pl[k]=l+1;return{k,lv:l+2}}P.coin+=100;return{k,coin:100}}
+function petMsg(r){const p=PETS[r.k];return`${petIco(r.k)}<div>${gTag(r.k)} <b>${p.n}</b>${r.nw?'이(가) 친구가 됐어요! '+petEff(r.k):r.lv?' 또 나왔어요! 펫 레벨 업 → Lv '+r.lv:' 또 나왔어요! 이미 최고 레벨이라 코인 100개로 바꿔 줬어요.'}</div>`}
 const hasPet=k=>(P.pets||[]).includes(k);
 function givePet(k){P.pets=P.pets||[];if(!P.pets.includes(k))P.pets.push(k);P.pet=k;PET.x=H.x;PET.y=H.y-60;save();hud()}
 function randomNewPet(allowGold){const L=Object.keys(PETS).filter(k=>!hasPet(k)&&(allowGold||!PETS[k].only));return L.length?L[Math.random()*L.length|0]:null}
@@ -657,13 +662,26 @@ function petStep(dt){if(!P||!P.pet||!PETS[P.pet])return;const k=P.pet;
  PET.x+=(tx-PET.x)*Math.min(1,dt*(k==='cat'||k==='gold'?7:5));PET.y+=(ty-PET.y)*Math.min(1,dt*5);
  PET.cd-=dt;if((k==='bird'||k==='gold')&&PET.cd<=0){let t=null,bd=360;for(const m of mons)if(!m.dead){const d=Math.hypot(m.x-PET.x,m.y-30-PET.y);if(d<bd){bd=d;t=m}}
   let tgtB=BO&&BO.awake&&BO.hp>0&&Math.abs(BO.x-PET.x)<420;
-  if(t||tgtB){const tx2=t?t.x:BO.x,ty2=t?t.y-26:BO.y-BO.size*.5,a=Math.atan2(ty2-PET.y,tx2-PET.x);shots.push({k:k==='gold'?'pstar':'feather',x:PET.x,y:PET.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:.8,dmg:Math.max(1,Math.round(atk()*((k==='gold'?.6:.4)+.08*petLv(k)))),r:9,hit:new Set()});PET.cd=k==='gold'?.8:1.2;tone(1400,900,.06,'triangle',.03)}}
+  if(t||tgtB){const tx2=t?t.x:BO.x,ty2=t?t.y-26:BO.y-BO.size*.5,a=Math.atan2(ty2-PET.y,tx2-PET.x);shots.push({k:k==='gold'?'pstar':'feather',x:PET.x,y:PET.y,vx:Math.cos(a)*560,vy:Math.sin(a)*560,life:.8,dmg:Math.max(1,Math.round(atk()*((k==='gold'?.45:.4)+(k==='gold'?.06:.08)*petLv(k)))),r:9,hit:new Set()});PET.cd=k==='gold'?1.1:1.2;tone(1400,900,.06,'triangle',.03)}}
  if(k==='jelly'){PET.hc-=dt;if(PET.hc<=0){PET.hc=5;if(P.hp<maxhp()){const h=Math.max(1,Math.round(maxhp()*(.04+.01*petLv('jelly'))));P.hp=Math.min(maxhp(),P.hp+h);pop(H.x,H.y-80,'+'+h+' HP','#5ad19a');burst(PET.x,PET.y,'#7cf0b8',8);hud()}}}}
 function drawPet(){if(!P||!P.pet||!PIMG[P.pet])return;const f=PET.x<H.x?1:-1;drawSpr(PIMG[P.pet],PET.x,PET.y+24,P.pet==='gold'?54:48,f,1);if(P.pet==='gold'&&Math.random()<.2)parts.push({x:PET.x+(Math.random()-.5)*30,y:PET.y,vx:0,vy:20,life:.4,col:'#fff59a',r:2})}
 function petCards(){return PORD().map(k=>[k,PETS[k]]).map(([k,p])=>{const own=hasPet(k),on=P.pet===k;
- return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n}${p.only?' ⭐':''}</div><div class="up">${p.d}</div>${own?(on?'<div>함께 다니는 중</div><button data-b="pu">쉬게 하기</button>':`<button class="pri" data-b="pe${k}">데리고 다니기</button>`):p.only?'<div style="color:var(--dim)">보스 룰렛에서만 나와요</div>':`<div class="p">${p.c} 코인</div><button data-b="pb${k}" ${P.coin<p.c?'disabled':''}>사기</button>`}</div>`}).join('')}
+ return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n}${p.only?' ⭐':''}</div><div>${gTag(k)}</div><div class="up">${p.d}</div>${own?(on?'<div>함께 다니는 중</div><button data-b="pu">쉬게 하기</button>':`<button class="pri" data-b="pe${k}">데리고 다니기</button>`):'<div style="color:var(--dim)">🎰 펫 룰렛에서 나와요</div>'}</div>`}).join('')}
 function petClick(v){if(v==='pu'){P.pet='';return'펫이 쉬러 갔어요.'}if(v.startsWith('pe')){P.pet=v.slice(2);PET.x=H.x;PET.y=H.y-60;return`<b>${PETS[P.pet].n}</b>와(과) 함께 다녀요!`}
  if(v.startsWith('pb')){const k=v.slice(2),p=PETS[k];if(P.coin>=p.c&&!hasPet(k)){P.coin-=p.c;givePet(k);return`${petIco(k)}<div><b>${p.n}</b>을(를) 데려왔어요! ${p.d}</div>`}}return''}
+/* ---------- 🎰 펫 룰렛 (게임 코인 전용) ---------- */
+const PROLL=150;
+function openPetRoll(){const L=PORD(),res=rollPet(),R=gainPet(res);save();hud();
+ openMenu(`<h2 style="text-align:center">🎰 펫 룰렛</h2><p style="text-align:center;color:var(--dim)">게임 코인 ${PROLL}개로 한 번 돌려요. 이미 있는 펫이 나오면 그 펫이 레벨 업 해요.</p>
+ <div id="prbox" style="display:flex;justify-content:center;align-items:center;height:150px"><div id="prslot" style="width:130px;height:130px;border-radius:24px;background:#262b55;box-shadow:0 0 0 4px #f2c14e;display:flex;align-items:center;justify-content:center"></div></div>
+ <p id="prres" style="text-align:center;min-height:2.4em"></p>
+ <table class="rk" style="margin:6px auto;max-width:420px"><thead><tr><th>펫</th><th>등급</th><th>나올 확률</th></tr></thead><tbody>${L.map(k=>`<tr><td>${PETS[k].n}</td><td style="color:${GCOL[PETS[k].g]}">${PETS[k].g}</td><td>${PETS[k].pr}%</td></tr>`).join('')}</tbody></table>
+ <div class="row" style="justify-content:center"><button id="prshop">🛒 상점으로</button><button class="pri" id="pragain" ${P.coin<PROLL?'disabled':''}>한 번 더 (${PROLL} 코인)</button></div>`);
+ const slot=$('#prslot'),btns=[$('#prshop'),$('#pragain'),$('#mclose')];btns.forEach(b=>b.disabled=true);let i=0,t=0,d=40;
+ const tick=()=>{if(!slot.isConnected)return;const k=t<24?L[i++%L.length]:res;slot.innerHTML=`<img src="${PIMG[k].src}" style="width:110px;height:110px">`;slot.style.boxShadow=`0 0 0 4px ${GCOL[PETS[k].g]}`;tone(700+((i*90)%500),600,.03,'square',.02);
+  if(t++<24){d*=1.08;setTimeout(tick,d)}else{const r=R;sfx(PETS[res].g==='전설'||PETS[res].g==='영웅'?'gold':'open');if(PETS[res].g==='전설')shake(10);$('#prres').innerHTML=`<div class="boxres" style="justify-content:center">${petMsg(r)}</div>`;
+   $('#prshop').disabled=false;$('#mclose').disabled=false;$('#pragain').disabled=P.coin<PROLL}};
+ tick();$('#prshop').onclick=()=>openShop();$('#pragain').onclick=()=>{if(P.coin<PROLL)return;P.coin-=PROLL;save();hud();openPetRoll()}}
 /* ---------- 보스 룰렛 ---------- */
 const WHEEL=[{t:'코인 200',col:'#f2c14e'},{t:'물약 5개',col:'#ff6b7f'},{t:'펫!',col:'#b57bff'},{t:'코인 500',col:'#ffb347'},{t:'힘의 반지',col:'#e05263'},{t:'경험치 가득',col:'#6aa8ff'},{t:'체력 목걸이',col:'#5ad19a'},{t:'펫!',col:'#8e44ad'}];
 function wheelPrize(i){const t=WHEEL[i].t;
@@ -672,7 +690,7 @@ function wheelPrize(i){const t=WHEEL[i].t;
  if(t==='힘의 반지'){if((P.ra|0)<5){P.ra=(P.ra|0)+1;return`힘의 반지! 공격력 +3 (지금 ${atk()})`}P.coin+=300;return'반지는 이미 가득해서 코인 300개로 바꿔 줬어요!'}
  if(t==='체력 목걸이'){if((P.rh|0)<5){P.rh=(P.rh|0)+1;P.hp+=15;return`체력의 목걸이! 최대 HP +15 (지금 ${maxhp()})`}P.coin+=300;return'목걸이는 이미 가득해서 코인 300개로 바꿔 줬어요!'}
  if(t==='경험치 가득'){P.exp=need();return'경험치가 가득 찼어요! L 키로 레벨업 시험을 보세요.'}
- const k=Math.random()<.3&&!hasPet('gold')?'gold':randomNewPet(true);if(k){givePet(k);return`${petIco(k)}<div><b>${PETS[k].n}</b>이(가) 친구가 됐어요! ${PETS[k].d}</div>`}P.coin+=400;return'펫을 모두 모아서 코인 400개로 바꿔 줬어요!'}
+ return petMsg(gainPet(rollPet()))}
 function openRoulette(title,left){left=left||1;
  openMenu(`<h2 style="text-align:center">${title||'보스를 물리친 상! 룰렛을 돌려요'}</h2><div style="display:flex;justify-content:center"><canvas id="whl" width="360" height="380" style="width:min(320px,70vw);height:auto"></canvas></div><p id="wres" style="text-align:center;min-height:2em;font-size:20px"></p><div class="row" style="justify-content:center"><button class="pri" id="wgo" style="font-size:22px;padding:10px 30px">돌리기!</button></div>`);
  const c=$('#whl'),g=c.getContext('2d'),N=WHEEL.length,R=160,cx=180,cy=200;let ang=0,spinning=false,done=false;
@@ -1060,13 +1078,14 @@ function openShop(msg,keep){
  <p class="strong-note" style="font-size:13px;color:var(--dim);margin:2px 0 8px">※ 모든 아이템은 약한 것부터 강한 것 순서로 놓여 있어요. (오른쪽으로 갈수록 강해요)</p>
  ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기 강화하기 (지금 +${P.wup|0})</button></div>`:''}
  <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
- <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="items">${petCards()}</div>
+ <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="row"><button class="pri" data-b="pr" style="font-size:19px" ${P.coin<PROLL?'disabled':''}>🎰 펫 룰렛 돌리기 (${PROLL} 코인)</button></div><div class="items">${petCards()}</div>
  <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>방어구</h3><div class="items">${ARM.map((_,i)=>i?card(ARM,i,P.a,'a'):'').join('')}</div>
  <h3>도구와 장신구</h3><div class="items">${TOOLS.map((t,i)=>[t,i]).sort((a,b)=>a[0].c-b[0].c).map(([t,i])=>tool(t,i)).join('')}</div>`);
  if($('#gofg'))$('#gofg').onclick=()=>openForge();
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const v=b.dataset.b;let m='';
   if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
+  if(v==='pr'){if(P.coin<PROLL)return;P.coin-=PROLL;save();hud();openPetRoll();return}
   if(v[0]==='p'&&v!=='p'){m=petClick(v)}
   else if(v[0]==='t'){const t=TOOLS[+v.slice(1)];if(P.coin>=t.c&&t.ok()){P.coin-=t.c;t.buy();m=`<b>${t.n}</b>을(를) 샀어요!`}}
   else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(P.coin>=arr[i].c&&!owns(v[0]).includes(i)){P.coin-=arr[i].c;owns(v[0]).push(i);if(v[0]==='w')P.w=i;else P.a=i;m=`<b>${arr[i].n}</b> 장착!`}}
@@ -1096,12 +1115,12 @@ function owns(k){const f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!Array.isArray
 const ownMax=k=>Math.max(...owns(k));
 const aupDef=n=>n+Math.floor(n/5)*2;
 const petLv=k=>((P&&P.pl)||{})[k]|0;const PETMAX=5;const petCost=l=>200+l*150;
-function petEff(k,l){l=l??petLv(k);return k==='cat'?`근처 ${6+l}칸의 코인을 물어 와요.`:k==='bird'?`1.2초마다 깃털 공격 (공격력의 ${40+8*l}%)`:k==='jelly'?`5초마다 HP를 최대 HP의 ${4+l}% 채워 줘요.`:k==='turtle'?`받는 피해를 ${20+4*l}% 막아 줘요.`:k==='gold'?`코인을 물어 오고 별 공격 (공격력의 ${60+8*l}%)`:''}
+function petEff(k,l){l=l??petLv(k);return k==='cat'?`근처 ${6+l}칸의 코인을 물어 와요.`:k==='bird'?`1.2초마다 깃털 공격 (공격력의 ${40+8*l}%)`:k==='jelly'?`5초마다 HP를 최대 HP의 ${4+l}% 채워 줘요.`:k==='turtle'?`받는 피해를 ${20+4*l}% 막아 줘요.`:k==='gold'?`코인을 물어 오고 1.1초마다 별 공격 (공격력의 ${45+6*l}%)`:''}
 function openBag(msg,keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
  const ow=owns('w'),oa=owns('a'),wn=P.wup|0,an=P.aup|0,pets=(P.pets||[]);
  const wcard=i=>{const it=WEAP[i],on=P.w===i;return`<div class="it ${on?'own':''}">${icon('w',i)}<div class="nm">${it.n}</div><div>공격력 +${it.atk}</div>${on?'<div>✅ 장착 중</div>':`<div class="up">바꾸면 공격력 ${atk()} → <b>${atk()-WEAP[P.w].atk+it.atk}</b></div><button class="pri" data-g="w${i}">장착하기</button>`}</div>`};
  const acard=i=>{const it=ARM[i],on=P.a===i;return`<div class="it ${on?'own':''}">${icon('a',i)}<div class="nm">${it.n}</div><div>방어력 +${it.def}</div>${on?'<div>✅ 장착 중</div>':`<div class="up">바꾸면 방어력 ${def()} → <b>${def()-ARM[P.a].def+it.def}</b></div><button class="pri" data-g="a${i}">장착하기</button>`}</div>`};
- const pcard=k=>{const p=PETS[k],l=petLv(k),on=P.pet===k,c=petCost(l);return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n} <b style="color:var(--gold)">Lv ${l+1}</b></div><div class="up">${petEff(k)}</div>
+ const pcard=k=>{const p=PETS[k],l=petLv(k),on=P.pet===k,c=petCost(l);return`<div class="it ${on?'own':''}">${petIco(k)}<div class="nm">${p.n} <b style="color:var(--gold)">Lv ${l+1}</b></div><div>${gTag(k)}</div><div class="up">${petEff(k)}</div>
   ${on?'<div>✅ 함께 다니는 중</div><button data-g="pu">쉬게 하기</button>':`<button class="pri" data-g="pe${k}">데리고 다니기</button>`}
   ${l>=PETMAX?'<div style="color:var(--gold)">최고 레벨!</div>':`<div class="up">Lv ${l+2}: ${petEff(k,l+1)}</div><div class="p">${c} 코인</div><button data-g="pl${k}" ${P.coin<c?'disabled':''}>펫 레벨 업</button>`}</div>`};
  const upBox=(kind)=>{const n=kind==='w'?wn:an,c=upCost(n),nm=kind==='w'?WEAP[P.w].n:ARM[P.a].n,gain=kind==='w'?upAtk(n+1)-upAtk(n):aupDef(n+1)-aupDef(n);
