@@ -1695,12 +1695,21 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215102137';
+const BUILD='b1215111203';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
  d.onclick=async()=>{try{save();if(ACCT.id&&P)await cloudPush(true)}catch(e){}location.reload()};document.body.appendChild(d)}).catch(()=>{})}
 setInterval(verCheck,60000);setTimeout(verCheck,5000);
+function nbkMax(){try{if(location.hash!=='#x-ba82d219af')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 최강 만들기 전');const NM='나벌키';
+ const fix=c=>{Object.assign(c,{lv:1000,exp:0,ok:Math.max(c.ok|0,1),ng:0,floor:Math.max(c.floor|0,50),clear:true,ending:true,max:KING,tut:true,w:WEAP.length-1,a:ARM.length-1,wup:UPMAX,aup:UPMAX,ra:5,rh:5,boots:1,feather:1,mag:1,pet:'gold'});
+  c.ow=WEAP.map((_,i)=>i);c.oa=ARM.map((_,i)=>i);c.pets=Object.keys(PETS);c.pl=Object.assign({},c.pl||{});for(const k of c.pets)c.pl[k]=PETMAX;c.twr=TWR.map(t=>t.f).filter(f=>f<=50);c.st=Date.now();return c};
+ let n=0;const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
+ const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
+ if(!n){if(cur){L.unshift(cur);saveChars(L)}localStorage.setItem(KEY,JSON.stringify(fix(Object.assign(NEW(),{id:'w15s80t2',nick:NM,school:'묘곡초',cls:'6학년 1반',job:'mage',ok:67}))));n=1}
+ const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last=''}
+ setTimeout(()=>{titleScreen();alert("'나벌키'를 레벨 1000, 정답률 100%, 무한의 탑 50층으로 바꾸고, 가장 좋은 무기·방어구(+30 강화)·장신구와 황금 돌돌이(최고 레벨)를 장착했어요.")},300)}catch(e){}}
+nbkMax();
 function nbkRestore(){try{if(location.hash!=='#r-0ff4f8708d')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 되살리기 전');
  const cur=load();if(cur&&cur.nick!=='나벌키'){const L=loadChars();L.unshift(cur);saveChars(L)}
  const c=Object.assign(NEW(),cur&&cur.nick==='나벌키'?cur:{},{id:'w15s80t2',nick:'나벌키',school:'묘곡초',cls:'6학년 1반',job:'mage',lv:10000,exp:0,ok:67,ng:0,floor:47,clear:true,ending:true,max:KING,tut:true});
