@@ -425,7 +425,7 @@ function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
- mons=(i===ENDLESS?M.mons.flatMap(q=>[q,q]):M.mons).map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));mshots=[];twReset(i);coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
+ mons=(i===ENDLESS?((floorNow-1)%4===2?M.mons:M.mons.flatMap(q=>[q,q])):M.mons).map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));mshots=[];twReset(i);coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
  const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),hp=Math.round(bd.hp*teamMult().hp*bl.hp);BO={...bd,atk:Math.round(bd.atk*bl.atk),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  if(i===ENDLESS){const fl=floorNow;TW.relic=null;{const t=TWR.find(t=>t.f===fl);if(t&&!twrHas(t))TW.relic={t,x:H.x+260,y:H.y-50,got:false};}setTimeout(()=>{if(mode==='world'&&MI===ENDLESS&&floorNow===fl)openCQ(CQS.tower)},900)}
