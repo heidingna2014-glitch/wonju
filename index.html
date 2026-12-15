@@ -1076,7 +1076,7 @@ function openShop(msg,keep){
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
  <p class="strong-note" style="font-size:13px;color:var(--dim);margin:2px 0 8px">※ 모든 아이템은 약한 것부터 강한 것 순서로 놓여 있어요. (오른쪽으로 갈수록 강해요)</p>
- ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기 강화하기 (지금 +${P.wup|0})</button></div>`:''}
+ ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기·방어구·펫 강화하기</button></div>`:''}
  <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
  <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="row"><button class="pri" data-b="pr" style="font-size:19px" ${P.coin<PROLL?'disabled':''}>🎰 펫 룰렛 돌리기 (${PROLL} 코인)</button></div><div class="items">${petCards()}</div>
  <h3>무기</h3><div class="items">${WEAP.map((_,i)=>i?card(WEAP,i,P.w,'w'):'').join('')}</div>
@@ -1145,19 +1145,34 @@ function openBag(msg,keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;se
   else if(v==='pu'||v.startsWith('pe'))m=petClick(v);
   save();hud();openBag(m,true)}}
 function upTier(n){return n>=20?{c:'#ff5470',n:'전설'}:n>=10?{c:'#ffde59',n:'황금'}:n>=5?{c:'#b57bff',n:'보라'}:n>=1?{c:'#6ac8ff',n:'파랑'}:null}
-function openForge(msg){const n=P.wup|0,c=upCost(n),nxt=upAtk(n+1)-upAtk(n),tier=upTier(n+1);
- openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>둥근 대장간 · 무기 강화</h2><p>"코인만 주면 네 무기를 더 세게 두드려 주지! 무기를 바꿔도 강화는 그대로야." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
+function openForge(msg){const n=P.wup|0,c=upCost(n),nxt=upAtk(n+1)-upAtk(n),tier=upTier(n+1),an=P.aup|0,ac=upCost(an),anx=aupDef(an+1)-aupDef(an);
+ openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>둥근 대장간 · 무기·방어구·펫 강화</h2><p>"코인만 주면 네 무기와 갑옷을 더 튼튼하게, 펫은 더 똑똑하게 만들어 주지! 바꿔 입어도 강화는 그대로야." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
- <div class="items"><div class="it" style="grid-column:1/-1;align-items:center;text-align:center">${icon('w',Math.max(1,P.w))}
-  <div class="nm">${WEAP[P.w].n} <b style="color:${(upTier(n)||{c:'#fff'}).c}">+${n}</b></div>
+ <div class="items"><div class="it" style="align-items:center;text-align:center">${icon('w',Math.max(1,P.w))}
+  <div class="nm">⚔ ${WEAP[P.w].n} <b style="color:${(upTier(n)||{c:'#fff'}).c}">+${n}</b></div>
   <div>강화로 늘어난 공격력: <b style="color:var(--hp)">+${upAtk(n)}</b> · 지금 공격력 <b>${atk()}</b></div>
   ${n>=UPMAX?'<div class="up">최고 강화에 도달했어요! 🎉</div>':`<div class="up">+${n+1}로 강화하면 공격력 ${atk()} → <b>${atk()+nxt}</b> (+${nxt})${(n+1)%5===0?' · 5단계 보너스!':''}</div>
   <div class="up">${tier?`무기가 <b style="color:${tier.c}">${tier.n}빛</b>으로 빛나요`:''}</div>
-  <div class="p">${c} 코인</div><button class="pri" id="fup" style="font-size:20px;padding:8px 26px" ${P.coin<c?'disabled':''}>강화하기 (+${n+1})</button>`}
- </div></div>
+  <div class="p">${c} 코인</div><button class="pri" id="fup" style="font-size:18px;padding:8px 20px" ${P.coin<c?'disabled':''}>무기 강화 (+${n+1})</button>`}
+ </div>
+ <div class="it" style="align-items:center;text-align:center">${icon('a',Math.max(1,P.a))}
+  <div class="nm">🛡 ${ARM[P.a].n} <b style="color:${(upTier(an)||{c:'#fff'}).c}">+${an}</b></div>
+  <div>강화로 늘어난 방어력: <b style="color:var(--hp)">+${aupDef(an)}</b> · 지금 방어력 <b>${def()}</b></div>
+  ${an>=UPMAX?'<div class="up">최고 강화에 도달했어요! 🎉</div>':`<div class="up">+${an+1}로 강화하면 방어력 ${def()} → <b>${def()+anx}</b> (+${anx})${(an+1)%5===0?' · 5단계 보너스!':''}</div>
+  <div class="up">방어력이 높을수록 몬스터에게 덜 아프게 맞아요</div>
+  <div class="p">${ac} 코인</div><button class="pri" id="faup" style="font-size:18px;padding:8px 20px" ${P.coin<ac?'disabled':''}>방어구 강화 (+${an+1})</button>`}
+ </div>
+ ${(()=>{const k=P.pet&&PETS[P.pet]?P.pet:'';if(!k)return`<div class="it" style="align-items:center;text-align:center"><div style="font-size:40px">🐾</div><div class="nm">펫 강화</div><div class="up">함께 다니는 펫이 없어요. 상점의 🎰 펫 룰렛에서 펫을 만나 보세요!</div></div>`;const l=petLv(k),pc=petCost(l);return`<div class="it" style="align-items:center;text-align:center">${petIco(k)}
+  <div class="nm">🐾 ${PETS[k].n} <b style="color:var(--gold)">Lv ${l+1}</b></div><div>${gTag(k)}</div>
+  <div class="up">지금: ${petEff(k)}</div>
+  ${l>=PETMAX?'<div class="up">최고 레벨에 도달했어요! 🎉</div>':`<div class="up">Lv ${l+2}로 강화하면: <b>${petEff(k,l+1)}</b></div>
+  <div class="p">${pc} 코인</div><button class="pri" id="fpet" style="font-size:18px;padding:8px 20px" ${P.coin<pc?'disabled':''}>펫 강화 (Lv ${l+2})</button>`}
+ </div>`})()}</div>
  <div class="row"><button id="fshop">🛒 물건 사러 가기</button></div>
- <p style="color:var(--dim);font-size:14px">5단계마다 보너스 공격력이 더 붙고, 무기 빛 색깔이 바뀌어요: 파랑(+1) → 보라(+5) → 황금(+10) → 전설(+20). 최대 +${UPMAX}.</p>`);
+ <p style="color:var(--dim);font-size:14px">5단계마다 보너스가 더 붙어요. 무기 빛 색깔: 파랑(+1) → 보라(+5) → 황금(+10) → 전설(+20). 최대 +${UPMAX}.</p>`);
  $('#fshop').onclick=()=>openShop();
+ if($('#fpet'))$('#fpet').onclick=()=>{const k=P.pet,l=petLv(k),c2=petCost(l);if(!k||P.coin<c2||l>=PETMAX)return;P.coin-=c2;P.pl=P.pl||{};P.pl[k]=l+1;sfx('gold');shake(4);save();hud();openForge(`${petIco(k)}<div><b>${PETS[k].n}</b> Lv ${l+2} 강화 성공! ${petEff(k)}</div>`)};
+ if($('#faup'))$('#faup').onclick=()=>{const n2=P.aup|0,c2=upCost(n2);if(P.coin<c2||n2>=UPMAX)return;P.coin-=c2;P.aup=n2+1;sfx('open');shake(5);save();hud();openForge(`${icon('a',Math.max(1,P.a))}<div>쾅! 쾅! <b>${ARM[P.a].n} +${P.aup}</b> 강화 성공! 방어력 ${def()}</div>`)};
  if($('#fup'))$('#fup').onclick=()=>{const n2=P.wup|0,c2=upCost(n2);if(P.coin<c2||n2>=UPMAX)return;P.coin-=c2;P.wup=n2+1;sfx('open');shake(5);save();hud();openForge(`${icon('w',Math.max(1,P.w))}<div>쾅! 쾅! <b>${WEAP[P.w].n} +${P.wup}</b> 강화 성공! 공격력 ${atk()}</div>`)}}
 function openInn(){
  openMenu(`<h2>동그라미 여관</h2><p>"푹 쉬면 HP가 모두 돌아온단다. 하룻밤에 5코인이야. 돈이 없으면 그냥 재워줄게."</p><p>지금 HP ${P.hp} / ${maxhp()}</p><div class="row"><button id="rest">쉬기 (${P.coin>=5?'5코인':'무료'})</button></div>`);
