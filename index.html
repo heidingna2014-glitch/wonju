@@ -1480,7 +1480,8 @@ function pixelEditor(){
 function showStory(){si=0;$('#title').classList.remove('on');$('#story').classList.add('on');mode='story';pageStory()}
 function pageStory(){const S=STORY();$('#sth').textContent=S[si][0];$('#stx').textContent=S[si][1];$('#stn').textContent=si<S.length-1?'다음 ▶':'모험 시작!';setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50)}
 $('#stn').onclick=()=>{if(mode==='ending'){$('#story').classList.remove('on');mode='world';hud();if(!P.nick)openRegister();else openRank('all','acc');return}si++;if(si<STORY().length)pageStory();else{$('#story').classList.remove('on');startWorld()}};
-function startWorld(){twFix();if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';if(P&&!P.tut)setTimeout(()=>{if(mode==='world')openTut(0)},700);enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
+setInterval(()=>{if(P&&mode==='world')backupLocal('게임 중 자동 백업')},300000);
+function startWorld(){twFix();backupLocal('게임 시작');if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';if(P&&!P.tut)setTimeout(()=>{if(mode==='world')openTut(0)},700);enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
 
 function ending(){
  mode='ending';clearKeys();
@@ -1490,7 +1491,11 @@ function ending(){
  $('#story').classList.add('on');setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50);
 }
 /* ---------- 아이디 로그인: 다른 기기에서 이어하기 ---------- */
-const AKEY='wonju-acct',BKEY='wonju-save-backup';
+const AKEY='wonju-acct',BKEY='wonju-save-backup',BAKS='wonju-backups-v1';
+function backupLocal(why){try{const sv=localStorage.getItem(KEY),ch=localStorage.getItem(CKEY);if(!sv&&!ch)return;const L=JSON.parse(localStorage.getItem(BAKS)||'[]');
+ if(L.length&&L[0].sv===sv&&L[0].ch===ch)return;L.unshift({t:Date.now(),why,sv,ch});while(L.length>10)L.pop();
+ try{localStorage.setItem(BAKS,JSON.stringify(L))}catch(e){L.splice(4);localStorage.setItem(BAKS,JSON.stringify(L))}}catch(e){}}
+function backupList(){let L=[];try{L=JSON.parse(localStorage.getItem(BAKS)||'[]')}catch(e){}try{const b=localStorage.getItem(BKEY);if(b&&!L.some(x=>x.sv===b))L.push({t:0,why:'예전 자동 백업',sv:b,ch:null})}catch(e){}return L}
 const ACCT={get id(){try{return localStorage.getItem(AKEY)||''}catch(e){return''}},set id(v){try{v?localStorage.setItem(AKEY,v):localStorage.removeItem(AKEY)}catch(e){}},last:'',err:'',busy:false};
 const idMail=id=>id+'@wonju-7e786.firebaseapp.com';
 const idOk=id=>/^[a-z0-9_]{4,12}$/.test(id);const TEACHER='tch_rpvl5l';
@@ -1511,12 +1516,12 @@ async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=local
  await fbAuth();const t=Date.now();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})});ACCT.last=d;ACCT.ct=t;ACCT.err=''}
 const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
 /* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
-function cloudWiped(){try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}P=null;ACCT.last='';$('#menu').classList.remove('on');$('#battle').classList.remove('on');mode='title';$('#title').classList.add('on');titleScreen();setTimeout(()=>alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.'),200)}
+function cloudWiped(){backupLocal('선생님 지우기 전');try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}P=null;ACCT.last='';$('#menu').classList.remove('on');$('#battle').classList.remove('on');mode='title';$('#title').classList.add('on');titleScreen();setTimeout(()=>alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.'),200)}
 async function cloudTick(){if(!ACCT.id||!P||ACCT.busy||!['world','title','menu'].includes(mode))return;let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
  if(c&&c.del&&c.t>(ACCT.ct||0)){ACCT.ct=c.t;cloudWiped();return}
- if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
+ if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(c.cur.st||0)>=(P.st||0))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
  await cloudPush(false)}
-function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
+function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
 async function acctSignup(id,pw){await fbAuth();let j;
  try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
  catch(e){if(!/OPERATION_NOT_ALLOWED|verify/i.test(e.message)||/PASSWORD_LOGIN_DISABLED/.test(e.message))throw e;
@@ -1533,10 +1538,10 @@ async function acctLogin(id,pw){const j=await authCall('signInWithPassword',{ema
  if(c){useCloud(c);P=null;const n=(c.others||[]).length+(c.cur?1:0);return`로그인했어요! ${c.cur?esc(c.cur.nick||'')+' Lv '+c.cur.lv:''} 게임을 불러왔어요${n>1?` (캐릭터 ${n}개)`:''}. 이어하기를 누르세요.`}
  const sv=load();if(sv){P=P||Object.assign(NEW(),sv);await cloudPush(true).catch(e=>ACCT.err=acctMsg(e));return'로그인했어요! 이 아이디에 저장된 게임이 없어서 이 기기의 게임을 아이디에 저장했어요.'}
  return'로그인했어요! 새로 시작하면 이 아이디에 저장돼요.'}
-async function acctLogout(){try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
+async function acctLogout(){backupLocal('로그아웃 전');try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
  try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
 async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();if(c)ACCT.ct=Math.max(ACCT.ct||0,c.t);
- if(c&&c.del&&l&&c.t>(l.st||0)){try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}if($('#title').classList.contains('on')&&$('#tnew'))titleScreen();return}
+ if(c&&c.del&&l&&c.t>(l.st||0)){backupLocal('선생님 지우기 전');try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}if($('#title').classList.contains('on')&&$('#tnew'))titleScreen();return}
  if(c&&c.cur&&(!l||(c.cur.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
  else if(l)ACCT.last=''}catch(e){ACCT.err=acctMsg(e)}}
 setInterval(()=>{if(ACCT.id&&P)cloudTick().catch(e=>ACCT.err=acctMsg(e))},20000);
@@ -1562,7 +1567,7 @@ let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){
  $('#tvq').onkeydown=e=>{if(e.key==='Enter')teacherView(back,sortBy,$('#tvq').value,false)};
  const again=(fresh)=>teacherView(back,sortBy,$('#tvq')?$('#tvq').value:q,fresh);
  T0.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>teacherEdit(L[+b.dataset.ed],()=>again(false),()=>again(true)));
- T0.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.dl];if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='정말 지울까요? 한 번 더';return}
+ T0.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.dl];if(r.uid===NET.uid){b.textContent='선생님 자신의 기록은 지울 수 없어요';return}if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`'${r.nick}' 정말 지울까요? 한 번 더`;return}
   b.disabled=true;b.textContent='지우는 중…';try{await teacherDelete(r.uid);again(true)}catch(e){b.textContent='실패: '+(e.code===403?'규칙 확인':netMsg(e,'지우기'))}})}
 async function teacherWrite(uid,a){const t=Date.now();a.dev='teacher';a.tt=t;const d=JSON.stringify(a);if(d.length>200000)throw new Error('too big');await fs(`/saves/${uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})})}
 async function teacherDelete(uid){await teacherWrite(uid,{del:1,cur:null,others:[]});
@@ -1619,7 +1624,7 @@ function acctScreen(back){
  draw()}
 function titleScreen(){
  const sv=load();
- const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}${nch?`<button id="tchar">👥 캐릭터 바꾸기 (${nch+(sv?1:0)}명)</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
+ const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}${nch||backupList().length?`<button id="tchar">👥 캐릭터 바꾸기 · 예전 기록 (${nch+(sv?1:0)}명)</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
  $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
  $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
  if(sv)$('#tcon').onclick=async()=>{if(ACCT.id){const b=$('#tcon');b.disabled=true;b.textContent='아이디에서 최신 게임을 확인하는 중…';try{const c=await cloudGet();if(c){ACCT.ct=Math.max(ACCT.ct||0,c.t);if(c.del&&c.t>((load()||{}).st||0)){useCloud(c);titleScreen();alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.');return}if(c.cur&&(c.cur.st||0)>((load()||{}).st||0))useCloud(c)}}catch(e){}const s2=load();if(s2)Object.assign(sv,s2)}P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
@@ -1627,10 +1632,18 @@ function titleScreen(){
 }
 function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
  $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}</p>
- <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbk">돌아가기</button></div></div>`;
- $('#cbk').onclick=titleScreen;
+ <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbak">🕘 예전 기록 되살리기</button><button id="cbk">돌아가기</button></div></div>`;
+ $('#cbk').onclick=titleScreen;$('#cbak').onclick=()=>backupScreen();
  $('#trow').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{charSwap(+b.dataset.sw);if(ACCT.id){P=Object.assign(NEW(),load());cloudPush(true).catch(()=>{});P=null}titleScreen()});
  $('#trow').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}const A=loadChars();A.splice(+b.dataset.del,1);saveChars(A);ACCT.last='';charScreen('캐릭터를 지웠어요.')})}
+function backupScreen(msg=''){const L=backupList(),when=t=>{if(!t)return'날짜 모름';const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+ const desc=b=>{const out=[];try{const c=b.sv&&JSON.parse(b.sv);if(c)out.push(`${esc(c.nick||'이름 없음')} Lv ${c.lv|0}${c.floor?' · 탑 '+c.floor+'층':''}`)}catch(e){}try{for(const c of JSON.parse(b.ch||'[]'))out.push(`${esc(c.nick||'')} Lv ${c.lv|0}`)}catch(e){}return out.join(', ')||'(빈 기록)'};
+ $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">🕘 예전 기록 되살리기</h2><p style="text-align:center">이 기기에 자동으로 남겨 둔 기록이에요. 되살리면 지금 기록도 따로 백업해 둬요.</p>
+ <div class="items">${L.map((b,i)=>`<div class="it" style="text-align:center"><div class="nm">${when(b.t)}</div><div class="up">${esc(b.why||'')}</div><div>${desc(b)}</div><button class="pri" data-rb="${i}">이 기록으로 되살리기</button></div>`).join('')||'<p style="color:var(--dim)">이 기기에 남은 예전 기록이 없어요.</p>'}</div>
+ <p id="bmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="bbk">돌아가기</button></div></div>`;
+ $('#bbk').onclick=()=>charScreen();
+ $('#trow').querySelectorAll('[data-rb]').forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.rb];backupLocal('되살리기 전');try{if(x.sv)localStorage.setItem(KEY,x.sv);if(x.ch)localStorage.setItem(CKEY,x.ch)}catch(e){}
+  if(ACCT.id){const sv=load();if(sv){P=Object.assign(NEW(),sv);P.st=Date.now();save();try{await cloudPush(true)}catch(e){}P=null}}titleScreen();setTimeout(()=>alert('기록을 되살렸어요! 이어하기를 눌러 확인해 보세요.'),200)})}
 function infoScreen(next){
  $('#trow').innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 6px">내 정보</h2>${regForm(P||prof())}</div>`;bindForm();
  $('#rf').onsubmit=e=>{e.preventDefault();if(readForm())next()};
@@ -1673,7 +1686,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215065342';
+const BUILD='b1215101636';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){try{save()}catch(e){}location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
