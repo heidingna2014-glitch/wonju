@@ -323,6 +323,10 @@ let P=null;
 const NEW=()=>({job:'',cls:'',hero:'prince',lv:1,exp:0,hp:40,coin:0,w:0,a:0,pot:2,ok:0,ng:0,kills:0,max:0,beat:{},clear:false,ending:false,floor:0,nick:'',school:'',id:Math.random().toString(36).slice(2,10)});
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
 const save=()=>{try{if(P)P.st=Date.now();localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const CKEY='wonju-chars-v1',CMAX=5;const loadChars=()=>{try{const a=JSON.parse(localStorage.getItem(CKEY));return Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[]}catch(e){return[]}};
+const saveChars=a=>{try{a&&a.length?localStorage.setItem(CKEY,JSON.stringify(a)):localStorage.removeItem(CKEY)}catch(e){}};
+function charSwap(i){const L=loadChars(),cur=load(),pick0=L[i];if(!pick0)return;L.splice(i,1);if(cur)L.unshift(cur);saveChars(L);try{localStorage.setItem(KEY,JSON.stringify(pick0))}catch(e){}P=null;if(typeof ACCT!=='undefined')ACCT.last=''}
+function charArchive(){const cur=load();if(!cur)return true;const L=loadChars();if(L.length+1>=CMAX)return false;L.unshift(cur);saveChars(L);try{localStorage.removeItem(KEY)}catch(e){}P=null;return true}
 const HN=()=>P.hero==='princess'?'공주':'왕자';
 const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15+twrSum('hp');
 const atk0=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk');
@@ -1495,10 +1499,10 @@ function acctMsg0(e){const m=String(e&&e.message||'');
  if(/USER_DISABLED/.test(m))return'이 아이디는 쓸 수 없게 되어 있어요. 선생님께 물어보세요.';
  if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.';
  return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
-async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);return o.d?JSON.parse(o.d):null}catch(e){if(e.code===404)return null;throw e}}
-async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d=localStorage.getItem(KEY);if(!d||(!force&&d===ACCT.last))return;
+async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);return j&&j.cur!==undefined?j:{cur:j,others:[]}}catch(e){if(e.code===404)return null;throw e}}
+async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0)return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars()});if(!force&&d===ACCT.last)return;
  await fbAuth();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t:Date.now(),v:1})})});ACCT.last=d;ACCT.err=''}
-function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);localStorage.setItem(KEY,JSON.stringify(c));ACCT.last=JSON.stringify(c)}catch(e){}}
+function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
 async function acctSignup(id,pw){await fbAuth();let j;
  try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
  catch(e){if(!/OPERATION_NOT_ALLOWED|verify/i.test(e.message)||/PASSWORD_LOGIN_DISABLED/.test(e.message))throw e;
@@ -1511,13 +1515,13 @@ async function acctLogin(id,pw){const j=await authCall('signInWithPassword',{ema
  if(NET.team&&NET.uid&&NET.uid!==j.localId)await teamLeave().catch(()=>{});
  setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=id;ACCT.last='';
  let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return'로그인했어요. 하지만 저장된 게임을 불러오지 못했어요. '+ACCT.err}
- if(c){useCloud(c);P=null;return`로그인했어요! ${esc(c.nick||'')} Lv ${c.lv} 게임을 불러왔어요. 이어하기를 누르세요.`}
+ if(c){useCloud(c);P=null;const n=(c.others||[]).length+(c.cur?1:0);return`로그인했어요! ${c.cur?esc(c.cur.nick||'')+' Lv '+c.cur.lv:''} 게임을 불러왔어요${n>1?` (캐릭터 ${n}개)`:''}. 이어하기를 누르세요.`}
  const sv=load();if(sv){P=P||Object.assign(NEW(),sv);await cloudPush(true).catch(e=>ACCT.err=acctMsg(e));return'로그인했어요! 이 아이디에 저장된 게임이 없어서 이 기기의 게임을 아이디에 저장했어요.'}
  return'로그인했어요! 새로 시작하면 이 아이디에 저장돼요.'}
 async function acctLogout(){try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
- try{localStorage.removeItem(KEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
+ try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
 async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();
- if(c&&(!l||(c.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
+ if(c&&c.cur&&(!l||(c.cur.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
  else if(l)ACCT.last=''}catch(e){ACCT.err=acctMsg(e)}}
 setInterval(()=>{if(ACCT.id&&P)cloudPush(false).catch(e=>ACCT.err=acctMsg(e))},20000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ACCT.id&&P)cloudPush(false).catch(()=>{})});
@@ -1546,12 +1550,18 @@ function acctScreen(back){
  draw()}
 function titleScreen(){
  const sv=load();
- $('#trow').innerHTML=`<button class="pri" id="tnew">새로 시작</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
+ const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}${nch?`<button id="tchar">👥 캐릭터 바꾸기 (${nch+(sv?1:0)}명)</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
  $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
- $('#tnew').onclick=()=>infoScreen(chooseHero);
+ $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
  if(sv)$('#tcon').onclick=()=>{P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
 }
+function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
+ $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}</p>
+ <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbk">돌아가기</button></div></div>`;
+ $('#cbk').onclick=titleScreen;
+ $('#trow').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{charSwap(+b.dataset.sw);if(ACCT.id){P=Object.assign(NEW(),load());cloudPush(true).catch(()=>{});P=null}titleScreen()});
+ $('#trow').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}const A=loadChars();A.splice(+b.dataset.del,1);saveChars(A);ACCT.last='';charScreen('캐릭터를 지웠어요.')})}
 function infoScreen(next){
  $('#trow').innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 6px">내 정보</h2>${regForm(P||prof())}</div>`;bindForm();
  $('#rf').onsubmit=e=>{e.preventDefault();if(readForm())next()};
