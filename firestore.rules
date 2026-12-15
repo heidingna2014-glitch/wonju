@@ -4,6 +4,12 @@ service cloud.firestore {
 
     function isStr(v, mx) { return v is string && v.size() >= 1 && v.size() <= mx; }
     function isInt(v, mn, mx) { return v is int && v >= mn && v <= mx; }
+    // 선생님 아이디로 로그인했는지
+    function isTeacher() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email == 'tch_rpvl5l@wonju-7e786.firebaseapp.com';
+    }
 
     // 명예의 전당: 누구나 보기, 자기 기록만 쓰기 (문서 이름 = 내 로그인 번호_저장 번호)
     // 나중에 항목이 늘어나도 규칙을 다시 붙여 넣지 않아도 되게, 항목은 16개까지 허용해요.
@@ -19,7 +25,8 @@ service cloud.firestore {
         && isInt(request.resource.data.ok, 0, 100000)
         && isInt(request.resource.data.ng, 0, 100000)
         && request.resource.data.t == request.time;
-      allow delete: if false;
+      // 선생님만 랭킹 기록을 지울 수 있어요
+      allow delete: if isTeacher();
     }
 
     // 팀: 로그인한 사람만, 자기 칸만 고치기, 최대 6명, 시작은 방장만
@@ -52,14 +59,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 내 게임 저장: 아이디로 로그인한 사람만, 자기 것만 읽고 쓰기
-    // 선생님 아이디(tch_rpvl5l)는 모든 학생의 저장을 읽기만 할 수 있어요 (고치기는 못 해요)
+    // 내 게임 저장: 아이디로 로그인한 사람만 자기 것을 읽고 쓰기
+    // 선생님 아이디(tch_rpvl5l)는 모든 학생의 저장을 보고, 고치고, 지울(빈 기록으로 바꿀) 수 있어요
     match /saves/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid
-        || (request.auth.token.firebase.sign_in_provider == 'password'
-            && request.auth.token.email == 'tch_rpvl5l@wonju-7e786.firebaseapp.com'));
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.auth.token.firebase.sign_in_provider == 'password'
+      allow read: if request.auth != null && (request.auth.uid == uid || isTeacher());
+      allow create, update: if request.auth != null
+        && ((request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'password') || isTeacher())
         && request.resource.data.keys().hasOnly(['d', 't', 'v'])
         && request.resource.data.d is string
         && request.resource.data.d.size() <= 200000;
