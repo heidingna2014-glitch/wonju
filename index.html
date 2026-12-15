@@ -326,7 +326,7 @@ const KEY='wonju-save-v2',RKEY='wonju-rank-v1';
 let P=null;
 const NEW=()=>({job:'',cls:'',hero:'prince',lv:1,exp:0,hp:40,coin:0,w:0,a:0,pot:2,ok:0,ng:0,kills:0,max:0,beat:{},clear:false,ending:false,floor:0,nick:'',school:'',id:Math.random().toString(36).slice(2,10)});
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
-const save=()=>{try{if(P)P.st=Date.now();localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const save=()=>{try{if(!P||typeof P!=='object')return;P.st=Date.now();localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const CKEY='wonju-chars-v1',CMAX=5;const loadChars=()=>{try{const a=JSON.parse(localStorage.getItem(CKEY));return Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[]}catch(e){return[]}};
 const saveChars=a=>{try{a&&a.length?localStorage.setItem(CKEY,JSON.stringify(a)):localStorage.removeItem(CKEY)}catch(e){}};
 function charSwap(i){const L=loadChars(),cur=load(),pick0=L[i];if(!pick0)return;L.splice(i,1);if(cur)L.unshift(cur);saveChars(L);try{localStorage.setItem(KEY,JSON.stringify(pick0))}catch(e){}P=null;if(typeof ACCT!=='undefined')ACCT.last=''}
@@ -1512,7 +1512,7 @@ function acctMsg0(e){const m=String(e&&e.message||'');
  if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.';
  return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
 async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);const r=j&&j.cur!==undefined?j:{cur:j,others:[]};r.t=+o.t||0;if(r.del){r.cur=null;r.others=[]}return r}catch(e){if(e.code===404)return null;throw e}}
-async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0)return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id});if(!force&&d===ACCT.last)return;
+async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0||d0==='null')return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id});if(!force&&d===ACCT.last)return;
  await fbAuth();const t=Date.now();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})});ACCT.last=d;ACCT.ct=t;ACCT.err=''}
 const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
 /* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
@@ -1686,12 +1686,18 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215101919';
+const BUILD='b1215102008';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
- if(mode==='title'){try{save()}catch(e){}location.reload();return}
+ if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
  d.onclick=async()=>{try{save();if(ACCT.id&&P)await cloudPush(true)}catch(e){}location.reload()};document.body.appendChild(d)}).catch(()=>{})}
 setInterval(verCheck,60000);setTimeout(verCheck,5000);
+function nbkRestore(){try{if(location.hash!=='#r-0ff4f8708d')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 되살리기 전');
+ const cur=load();if(cur&&cur.nick!=='나벌키'){const L=loadChars();L.unshift(cur);saveChars(L)}
+ const c=Object.assign(NEW(),cur&&cur.nick==='나벌키'?cur:{},{id:'w15s80t2',nick:'나벌키',school:'묘곡초',cls:'6학년 1반',job:'mage',lv:10000,exp:0,ok:67,ng:0,floor:47,clear:true,ending:true,max:KING,tut:true});
+ c.twr=TWR.filter(t=>t.f<=47).map(t=>t.f);c.coin=Math.max(c.coin|0,50000);c.pot=Math.max(c.pot|0,10);P=c;P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null;
+ setTimeout(()=>{titleScreen();alert("'나벌키'를 되살렸어요! 레벨 10000, 정확도 100%, 무한의 탑 47층, 코인 50000개예요. 이어하기를 눌러 주세요.")},300)}catch(e){}}
+nbkRestore();
 function nbkCheck(){try{if(location.hash!=='#n-b8be03f923')return;history.replaceState(null,'',location.pathname+location.search);const NM='나벌키',fix=c=>{c.lv=10000;c.exp=0;c.ok=Math.max(c.ok|0,1);c.ng=0;c.floor=Math.max(c.floor|0,30);c.clear=true;c.ending=true;c.twr=[...new Set([...(c.twr||[]),...TWR.filter(t=>t.f<=30).map(t=>t.f)])];c.max=Math.max(c.max|0,KING);return c};let n=0;
  const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
  const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
