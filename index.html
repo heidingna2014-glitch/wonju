@@ -299,7 +299,7 @@ const sprite=(k,id)=>`<svg viewBox="0 0 120 120" class="spr" id="${id}">${SPR[k]
 /* ---------- 데이터 ---------- */
 const WEAP=[{n:'나무 막대',atk:0,c:0,col:'#c9955a'},{n:'컴퍼스 단검',atk:5,c:60,col:'#dfe6ee'},{n:'원주율의 창',atk:12,c:180,col:'#8fd3f4'},{n:'반지름 대검',atk:20,c:400,col:'#b9f0c9'},{n:'지름 도끼',atk:30,c:760,col:'#ffb070'},{n:'은빛 원월도',atk:42,c:1300,col:'#eef0ff'},{n:'전설의 검 π',atk:60,c:2000,col:'#f2c14e'},{n:'무지개 원반',atk:80,c:3000,col:'#ff8fd8'},{n:'태양의 고리검',atk:100,c:4400,col:'#ffb347'},{n:'무한의 원 ∞',atk:130,c:6000,col:'#b57bff'},{n:'탑지기 원형창',atk:150,c:7500,tf:5,sh:2,col:'#7fffd4'},{n:'별똥별 단검',atk:175,c:9500,tf:10,sh:1,col:'#ffe27a'},{n:'회오리 원월도',atk:205,c:12000,tf:15,sh:5,col:'#6ee7ff'},{n:'용암 도끼',atk:240,c:15000,tf:20,sh:4,col:'#ff6b4a'},{n:'은하수 대검',atk:280,c:19000,tf:30,sh:3,col:'#c8a8ff'},{n:'원주의 왕검',atk:330,c:25000,tf:40,sh:6,col:'#fff3a0'},{n:'무한의 고리 ∞∞',atk:400,c:32000,tf:50,sh:9,col:'#ff4fd8'}];
 const ARM=[{n:'천 옷',def:0,c:0},{n:'나무 원방패',def:2,c:50},{n:'강철 원방패',def:5,c:200},{n:'고리 갑옷',def:9,c:520},{n:'원형 성벽 갑옷',def:14,c:1100},{n:'천체 갑옷',def:20,c:1800},{n:'구름 망토',def:27,c:2600},{n:'별빛 갑옷',def:35,c:3800},{n:'원주율 왕관 갑옷',def:45,c:5400},{n:'탑지기 망토',def:55,c:7000,tf:5,sh:6,col:'#7fffd4'},{n:'별똥별 갑옷',def:66,c:9000,tf:10,sh:7,col:'#ffe27a'},{n:'회오리 방패',def:78,c:11500,tf:15,sh:2,col:'#6ee7ff'},{n:'용암 갑옷',def:92,c:14500,tf:20,sh:8,col:'#ff6b4a'},{n:'은하수 갑옷',def:108,c:18500,tf:30,sh:7,col:'#c8a8ff'},{n:'원주의 성갑',def:126,c:24000,tf:40,sh:8,col:'#fff3a0'},{n:'무한의 갑옷',def:150,c:31000,tf:50,sh:7,col:'#ff4fd8'}];
-const tfOk=it=>!it.tf||(P&&(P.floor|0)>=it.tf);
+const twBest=()=>P?Math.max(P.floor|0,typeof MI!=='undefined'&&MI===ENDLESS?floorNow:0):0;const tfOk=it=>!it.tf||twBest()>=it.tf;
 const MON={
  slime:{n:'동글 슬라임',hp:20,atk:5,exp:6,coin:5,sp:55},
  wolf:{n:'굴렁쇠 늑대',hp:26,atk:6,exp:8,coin:6,sp:85},
@@ -1081,7 +1081,7 @@ function openShop(msg,keep){
  const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
  const card=(arr,i,cur,kind)=>{const it=arr[i],own=owns(kind).includes(i);const st=kind==='w'?`공격력 +${it.atk}`:`방어력 +${it.def}`;
   const diff=kind==='w'?`<div class="up">지금 공격력 ${atk()} → <b>${atk()-WEAP[P.w].atk+it.atk}</b> (${it.atk-WEAP[P.w].atk>=0?'+':''}${it.atk-WEAP[P.w].atk})</div>`:`<div class="up">몬스터에게 맞을 때 피해 <b>${it.def}</b> 줄어요 (지금보다 ${it.def-ARM[P.a].def>=0?'+':''}${it.def-ARM[P.a].def})</div>`;
-  return `<div class="it ${i===cur?'own':''}">${icon(kind,i)}<div class="nm">${it.n}</div><div>${st}</div>${own?'':diff}<div class="p">${it.c} 코인</div>${it.tf?`<div style="color:${tfOk(it)?'#7fffd4':'#ff8fa3'}">${tfOk(it)?'🔓':'🔒'} 무한의 탑 ${it.tf}층 이상</div>`:''}${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">가지고 있어요 · 🎒 가방에서 장착</div>':tfOk(it)?`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>사기</button>`:`<button disabled>탑 ${it.tf}층에 가면 살 수 있어요</button>`}</div>`};
+  return `<div class="it ${i===cur?'own':''}">${icon(kind,i)}<div class="nm">${it.n}</div><div>${st}</div>${own?'':diff}<div class="p">${it.c} 코인</div>${it.tf?`<div style="color:${tfOk(it)?'#7fffd4':'#ff8fa3'}">${tfOk(it)?'🔓':'🔒'} 무한의 탑 ${it.tf}층 이상</div>`:''}${i===cur?'<div>장착 중</div>':own?'<div style="color:var(--dim)">가지고 있어요 · 🎒 가방에서 장착</div>':tfOk(it)?`<button data-b="${kind}${i}" ${P.coin<it.c?'disabled':''}>${P.coin<it.c?`코인이 ${it.c-P.coin}개 부족해요`:'사기'}</button>`:`<button disabled>탑 ${it.tf}층에 가면 살 수 있어요</button>`}</div>`};
  const tool=(t,i)=>`<div class="it">${icon(t.ic||t.k)}<div class="nm">${t.n}</div><div class="up">${t.d()}</div><div style="color:var(--dim)">${t.has()}</div><div class="p">${t.c} 코인</div><button data-b="t${i}" ${P.coin<t.c||!t.ok()?'disabled':''}>${t.ok()?'사기':'더 살 수 없어요'}</button></div>`;
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
@@ -1091,7 +1091,7 @@ function openShop(msg,keep){
  <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="row"><button class="pri" data-b="pr" style="font-size:19px" ${P.coin<PROLL?'disabled':''}>🎰 펫 룰렛 돌리기 (${PROLL} 코인)</button></div><div class="items">${petCards()}</div>
  <h3>무기</h3><div class="items">${WEAP.map((w,i)=>i&&!w.tf?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>방어구</h3><div class="items">${ARM.map((a,i)=>i&&!a.tf?card(ARM,i,P.a,'a'):'').join('')}</div>
- <h3>🗼 무한의 탑 전용 무기</h3><p style="font-size:14px;color:var(--dim);margin:0 0 6px">무한의 탑에서 정해진 층까지 올라가야 살 수 있어요. 지금 내 기록: <b style="color:var(--gold)">${P.floor|0}층</b></p><div class="items">${WEAP.map((w,i)=>w.tf?card(WEAP,i,P.w,'w'):'').join('')}</div>
+ <h3>🗼 무한의 탑 전용 무기</h3><p style="font-size:14px;color:var(--dim);margin:0 0 6px">무한의 탑에서 정해진 층까지 올라가야 살 수 있어요. 지금 내 기록: <b style="color:var(--gold)">${twBest()}층</b></p><div class="items">${WEAP.map((w,i)=>w.tf?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>🗼 무한의 탑 전용 방어구</h3><div class="items">${ARM.map((a,i)=>a.tf?card(ARM,i,P.a,'a'):'').join('')}</div>
  <h3>도구와 장신구</h3><div class="items">${TOOLS.map((t,i)=>[t,i]).sort((a,b)=>a[0].c-b[0].c).map(([t,i])=>tool(t,i)).join('')}</div>`);
  if($('#gofg'))$('#gofg').onclick=()=>openForge();
