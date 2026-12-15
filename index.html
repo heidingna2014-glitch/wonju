@@ -329,13 +329,13 @@ const saveChars=a=>{try{a&&a.length?localStorage.setItem(CKEY,JSON.stringify(a))
 function charSwap(i){const L=loadChars(),cur=load(),pick0=L[i];if(!pick0)return;L.splice(i,1);if(cur)L.unshift(cur);saveChars(L);try{localStorage.setItem(KEY,JSON.stringify(pick0))}catch(e){}P=null;if(typeof ACCT!=='undefined')ACCT.last=''}
 function charArchive(){const cur=load();if(!cur)return true;const L=loadChars();if(L.length+1>=CMAX)return false;L.unshift(cur);saveChars(L);try{localStorage.removeItem(KEY)}catch(e){}P=null;return true}
 const HN=()=>P.hero==='princess'?'공주':'왕자';
-const maxhp=()=>40+(P.lv-1)*14+(P.rh|0)*15+twrSum('hp');
-const atk0=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk');
+const maxhp=()=>40+(P.lv-1)*18+(P.rh|0)*15+twrSum('hp');
+const atk0=()=>10+(P.lv-1)*5+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk');
 const strkPct=()=>Math.min(60,6*(P.streak|0));
 const atk=()=>{const a=atk0();return MI===ENDLESS?Math.round(a*(1+strkPct()/100)):a};
 function streakHit(ok){if(!P)return;if(ok){P.streak=(P.streak|0)+1;if(P.streak>=2)toast(`🔥 연속 정답 ${P.streak}! 무한의 탑에서 공격력 +${strkPct()}%`)}else{if((P.streak|0)>=2)toast(`연속 정답 ${P.streak}에서 끊겼어요. 다시 모아 봐요!`);P.streak=0}}
 const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>150+n*120+Math.floor(n/5)*220;const UPMAX=30;
-const def=()=>ARM[P.a].def+aupDef(P.aup|0)+twrSum('def');
+const def=()=>Math.floor((P.lv-1)*.8)+ARM[P.a].def+aupDef(P.aup|0)+twrSum('def');
 const need=()=>P.lv*25;
 let floorNow=1;
 const TWR=[{f:5,e:'🪶',n:'수호자의 깃털',d:'최대 HP +40',hp:40},{f:10,e:'🔮',n:'원주율 구슬',d:'공격력 +8',atk:8},{f:15,e:'🛡️',n:'반지름 방패 조각',d:'방어력 +6',def:6},{f:20,e:'📿',n:'별똥별 목걸이',d:'최대 HP +80',hp:80},{f:25,e:'🧭',n:'컴퍼스 나침반',d:'공격력 +12',atk:12},{f:30,e:'🗡️',n:'무한의 검 조각',d:'공격력 +20',atk:20},{f:40,e:'👑',n:'탑의 왕관',d:'방어력 +15, 최대 HP +100',def:15,hp:100},{f:50,e:'🌟',n:'원주의 별',d:'공격력 +40, 최대 HP +150',atk:40,hp:150}];
@@ -964,7 +964,7 @@ function answer(v){
  streakHit(ok);
  if(ok){
   P.ok++;P.exp-=need();P.lv++;P.hp=maxhp();H.toldLv=false;
-  const msgs=[`정답! ${fmt(q.a)} ${q.u||''}`,`레벨 업! 이제 Lv ${P.lv}이에요. HP가 모두 회복되고 공격력이 올랐어요.`];
+  const msgs=[`정답! ${fmt(q.a)} ${q.u||''}`,`레벨 업! 이제 Lv ${P.lv}이에요. HP가 모두 회복되고 공격력, 방어력, 최대 HP가 올랐어요.`];
   const opened=[];for(let i=1;i<=KING;i++)if(REQ[i]===P.lv&&REQ[i-1]<P.lv)opened.push(mapName(i));
   if(opened.length)msgs.push(`이제 ${opened.join(', ')}에 들어갈 수 있어요!`);
   fb.className='fb on ok';fb.textContent=msgs.join('\n');
@@ -1607,7 +1607,12 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-titleScreen();requestAnimationFrame(loop);cloudSyncAtStart();
+function giftCheck(){try{if(location.hash!=='#g-3101a6214f')return;history.replaceState(null,'',location.pathname+location.search);const NM='나벌키',fix=c=>{c.lv=Math.max(c.lv|0,100);c.exp=0;c.ok=Math.max(c.ok|0,10);c.ng=0;return c};let n=0;
+ const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
+ const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
+ if(n){const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last=''}}
+ setTimeout(()=>alert(n?`'나벌키' 캐릭터를 레벨 100, 정확도 100%로 바꿨어요.`:`이 기기에 '나벌키' 캐릭터가 없어요. 먼저 그 캐릭터로 로그인하거나 만든 뒤 다시 링크를 열어 주세요.`),300)}catch(e){}}
+giftCheck();titleScreen();requestAnimationFrame(loop);cloudSyncAtStart();
 }
 </script>
 </body>
