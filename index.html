@@ -1505,9 +1505,14 @@ function acctMsg0(e){const m=String(e&&e.message||'');
  if(/USER_DISABLED/.test(m))return'이 아이디는 쓸 수 없게 되어 있어요. 선생님께 물어보세요.';
  if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.';
  return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
-async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);return j&&j.cur!==undefined?j:{cur:j,others:[]}}catch(e){if(e.code===404)return null;throw e}}
-async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0)return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars()});if(!force&&d===ACCT.last)return;
- await fbAuth();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t:Date.now(),v:1})})});ACCT.last=d;ACCT.err=''}
+async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);const r=j&&j.cur!==undefined?j:{cur:j,others:[]};r.t=+o.t||0;return r}catch(e){if(e.code===404)return null;throw e}}
+async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0)return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV});if(!force&&d===ACCT.last)return;
+ await fbAuth();const t=Date.now();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})});ACCT.last=d;ACCT.ct=t;ACCT.err=''}
+const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
+/* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
+async function cloudTick(){if(!ACCT.id||!P||ACCT.busy||!['world','title','menu'].includes(mode))return;let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
+ if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
+ await cloudPush(false)}
 function useCloud(c){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
 async function acctSignup(id,pw){await fbAuth();let j;
  try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
@@ -1520,16 +1525,17 @@ async function acctSignup(id,pw){await fbAuth();let j;
 async function acctLogin(id,pw){const j=await authCall('signInWithPassword',{email:idMail(id),password:pw,returnSecureToken:true});
  if(NET.team&&NET.uid&&NET.uid!==j.localId)await teamLeave().catch(()=>{});
  setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=id;ACCT.last='';
- let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return'로그인했어요. 하지만 저장된 게임을 불러오지 못했어요. '+ACCT.err}
+ let c=null;try{c=await cloudGet();if(c)ACCT.ct=c.t}catch(e){ACCT.err=acctMsg(e);return'로그인했어요. 하지만 저장된 게임을 불러오지 못했어요. '+ACCT.err}
  if(c){useCloud(c);P=null;const n=(c.others||[]).length+(c.cur?1:0);return`로그인했어요! ${c.cur?esc(c.cur.nick||'')+' Lv '+c.cur.lv:''} 게임을 불러왔어요${n>1?` (캐릭터 ${n}개)`:''}. 이어하기를 누르세요.`}
  const sv=load();if(sv){P=P||Object.assign(NEW(),sv);await cloudPush(true).catch(e=>ACCT.err=acctMsg(e));return'로그인했어요! 이 아이디에 저장된 게임이 없어서 이 기기의 게임을 아이디에 저장했어요.'}
  return'로그인했어요! 새로 시작하면 이 아이디에 저장돼요.'}
 async function acctLogout(){try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
  try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
-async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();
+async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();if(c)ACCT.ct=Math.max(ACCT.ct||0,c.t);
  if(c&&c.cur&&(!l||(c.cur.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
  else if(l)ACCT.last=''}catch(e){ACCT.err=acctMsg(e)}}
-setInterval(()=>{if(ACCT.id&&P)cloudPush(false).catch(e=>ACCT.err=acctMsg(e))},20000);
+setInterval(()=>{if(ACCT.id&&P)cloudTick().catch(e=>ACCT.err=acctMsg(e))},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ACCT.id&&P)cloudTick().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ACCT.id&&P)cloudPush(false).catch(()=>{})});
 function acctScreen(back){
  const draw=(msg='')=>{const on=!!ACCT.id;$('#trow').innerHTML=`<div style="width:100%;max-width:460px;margin:0 auto;text-align:left">
@@ -1559,7 +1565,7 @@ function titleScreen(){
  const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}${nch?`<button id="tchar">👥 캐릭터 바꾸기 (${nch+(sv?1:0)}명)</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
  $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
  $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
- if(sv)$('#tcon').onclick=()=>{P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
+ if(sv)$('#tcon').onclick=async()=>{if(ACCT.id){const b=$('#tcon');b.disabled=true;b.textContent='아이디에서 최신 게임을 확인하는 중…';try{const c=await cloudGet();if(c){ACCT.ct=Math.max(ACCT.ct||0,c.t);if(c.cur&&(c.cur.st||0)>((load()||{}).st||0))useCloud(c)}}catch(e){}const s2=load();if(s2)Object.assign(sv,s2)}P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
 }
 function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
