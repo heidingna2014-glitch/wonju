@@ -53,8 +53,11 @@ service cloud.firestore {
     }
 
     // 내 게임 저장: 아이디로 로그인한 사람만, 자기 것만 읽고 쓰기
+    // 선생님 아이디(tch_rpvl5l)는 모든 학생의 저장을 읽기만 할 수 있어요 (고치기는 못 해요)
     match /saves/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || (request.auth.token.firebase.sign_in_provider == 'password'
+            && request.auth.token.email == 'tch_rpvl5l@wonju-7e786.firebaseapp.com'));
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider == 'password'
         && request.resource.data.keys().hasOnly(['d', 't', 'v'])
