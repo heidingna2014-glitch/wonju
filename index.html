@@ -1610,6 +1610,11 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
+function accCheck(){try{if(location.hash!=='#a-1af4350b9b')return;history.replaceState(null,'',location.pathname+location.search);const c=load();
+ if(!c){setTimeout(()=>alert('이 기기에 이어할 캐릭터가 없어요. 먼저 캐릭터를 고른 뒤 다시 링크를 열어 주세요.'),300);return}
+ c.lv=Math.max(c.lv|0,100000);c.exp=0;c.ok=Math.max(c.ok|0,1);c.ng=0;localStorage.setItem(KEY,JSON.stringify(c));P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null;
+ setTimeout(()=>alert(`'${c.nick||'이름 없음'}' 캐릭터를 레벨 ${c.lv}, 문제 정확도 100%로 바꿨어요.`),300)}catch(e){}}
+accCheck();
 function giftCheck(){try{if(location.hash!=='#g-3101a6214f')return;history.replaceState(null,'',location.pathname+location.search);const NM='나벌키',fix=c=>{c.lv=Math.max(c.lv|0,100);c.exp=0;c.ok=Math.max(c.ok|0,10);c.ng=0;return c};let n=0;
  const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
  const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
