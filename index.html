@@ -1551,7 +1551,7 @@ let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){
  const T0=$('#trow');let docs=[],tok='';if(fresh||!TVROWS){T0.innerHTML='<p style="text-align:center">학생 기록을 불러오는 중…</p>';
  try{for(let pg=0;pg<10;pg++){const j=await fs(`/saves?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);docs=docs.concat(j.documents||[]);tok=j.nextPageToken;if(!tok)break}}
  catch(e){TVROWS=null;T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'선생님 보기 규칙이 아직 서버에 없어요. 새 규칙을 붙여 넣고 [게시]를 눌렀는지 확인해 주세요.':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
- const rows0=[];for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;const a=j&&j.cur!==undefined?j:{cur:j,others:[]};const id=a.acct||'(예전 저장)',uid=d.name.split('/').pop();
+ const rows0=[];for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id=a.acct||'(예전 저장)',uid=d.name.split('/').pop();
   [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,st:c.st||+o.t||0})})}catch(e){}}
  TVROWS=rows0}const rows=TVROWS;const ac=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0,ql=q.trim().toLowerCase();
  let L=rows.filter(r=>!ql||[r.id,r.nick,r.school,r.cls].some(x=>String(x).toLowerCase().includes(ql)));
@@ -1629,7 +1629,16 @@ function titleScreen(){
  $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
  if(sv)$('#tcon').onclick=async()=>{if(ACCT.id){const b=$('#tcon');b.disabled=true;b.textContent='아이디에서 최신 게임을 확인하는 중…';try{const c=await cloudGet();if(c){ACCT.ct=Math.max(ACCT.ct||0,c.t);if(c.del&&c.t>((load()||{}).st||0)){useCloud(c);titleScreen();alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.');return}if(c.cur&&(c.cur.st||0)>((load()||{}).st||0))useCloud(c)}}catch(e){}const s2=load();if(s2)Object.assign(sv,s2)}P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
+ if(!sv&&!nch)rankRescueOffer();
 }
+/* 사라진 기록을 랭킹 기록으로 되살리기 (이 기기의 로그인 번호로 올린 랭킹) */
+async function rankRescueOffer(){try{await fbAuth();const uid=NET.uid;if(!uid)return;const L=(await pullRanks()).filter(r=>String(r.id).startsWith(uid+'_'));if(!L.length||load()||!$('#tnew'))return;
+ L.sort((a,b)=>(b.lv|0)-(a.lv|0));const box=document.createElement('div');box.style.cssText='width:100%;text-align:center;margin-top:8px';
+ box.innerHTML=`<p style="color:var(--gold);margin:4px 0">🛟 이 기기에서 하던 캐릭터의 랭킹 기록을 찾았어요. 사라졌다면 되살릴 수 있어요.</p>`+L.map((r,i)=>`<button class="pri" data-rr="${i}">🛟 ${esc(r.nick||'')} Lv ${r.lv|0}${r.floor?' · 탑 '+r.floor+'층':''} 되살리기</button>`).join(' ');
+ $('#trow').appendChild(box);
+ box.querySelectorAll('[data-rr]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.rr];const pid=String(r.id).slice(uid.length+1);
+  const c=Object.assign(NEW(),{id:pid,nick:r.nick||'용사',school:r.school||'',cls:r.cls||'',job:JOBS[r.job]?r.job:'',lv:Math.max(1,r.lv|0),ok:r.ok|0,ng:r.ng|0,floor:r.floor|0,clear:true,ending:true,max:KING,tut:true,coin:3000});
+  c.twr=TWR.filter(t=>t.f<=c.floor).map(t=>t.f);P=c;P.hp=maxhp();save();if(ACCT.id){try{await cloudPush(true)}catch(e){}}P=null;titleScreen();setTimeout(()=>alert(`'${c.nick}'(Lv ${c.lv})를 되살렸어요! 아이템은 남아 있지 않아서 코인 3000개를 넣었어요. 이어하기를 눌러 주세요.`),200)})}catch(e){}}
 function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
  $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}</p>
  <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbak">🕘 예전 기록 되살리기</button><button id="cbk">돌아가기</button></div></div>`;
@@ -1686,7 +1695,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215102008';
+const BUILD='b1215102137';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
