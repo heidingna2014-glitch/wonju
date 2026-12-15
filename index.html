@@ -1405,7 +1405,8 @@ const knownSchools=()=>{const S=new Set();for(const r of loadRanks())if(r.school
 const regForm=(o=P||prof())=>{const sc=knownSchools(),gm=(o.cls||'').match(/(\d+)학년 (\d+)반/)||[0,6,1];
  return `<form id="rf" class="regf"><label>이름(별명) <input id="rn" maxlength="10" required value="${esc(o.nick||'')}" placeholder="예: 둥근별"></label>
  <label>학교 <select id="rs">${sc.map(x=>`<option ${x===o.school?'selected':''}>${esc(x)}</option>`).join('')}<option value="__new" ${sc.length?'':'selected'}>+ 새 학교 추가하기</option></select></label>
- <input id="rs2" maxlength="20" placeholder="새 학교 이름 (예: 둥근초등학교)" style="${sc.length?'display:none':''}">
+ <input id="rs2" maxlength="20" placeholder="학교 이름 (예: 둥근초)" style="${sc.length?'display:none':''}">
+ <p style="margin:2px 0 6px;font-size:15px;color:var(--gold)">📢 학교 이름은 <b>00초</b>라고 쓰세요~~ (예: 둥근초등학교 → <b>둥근초</b>)</p>
  <div style="display:flex;gap:10px"><label style="flex:1">학년 <select id="rg">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g==gm[1]?'selected':''}>${g}학년</option>`).join('')}</select></label>
  <label style="flex:1">반 <select id="rc">${Array.from({length:15},(_,k)=>k+1).map(c=>`<option value="${c}" ${c==gm[2]?'selected':''}>${c}반</option>`).join('')}</select></label></div>
  <p style="margin:0;font-size:14px;color:var(--dim)">마왕을 물리치면 랭킹에 이 정보가 나와요. <b style="color:var(--red)">진짜 이름 대신 별명을 쓰는 걸 추천해요.</b></p><button class="pri">확인</button></form>`};
@@ -1616,7 +1617,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215063721';
+const BUILD='b1215063850';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){try{save()}catch(e){}location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
