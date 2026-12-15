@@ -297,8 +297,8 @@ const meHTML=(id,job)=>{if(P&&P.pix)return`<img src="${P.pix}" class="spr pixel"
 const sprite=(k,id)=>`<svg viewBox="0 0 120 120" class="spr" id="${id}">${SPR[k]}</svg>`;
 
 /* ---------- 데이터 ---------- */
-const WEAP=[{n:'나무 막대',atk:0,c:0,col:'#c9955a'},{n:'컴퍼스 단검',atk:5,c:30,col:'#dfe6ee'},{n:'원주율의 창',atk:12,c:90,col:'#8fd3f4'},{n:'반지름 대검',atk:20,c:200,col:'#b9f0c9'},{n:'지름 도끼',atk:30,c:380,col:'#ffb070'},{n:'은빛 원월도',atk:42,c:650,col:'#eef0ff'},{n:'전설의 검 π',atk:60,c:1000,col:'#f2c14e'},{n:'무지개 원반',atk:80,c:1500,col:'#ff8fd8'},{n:'태양의 고리검',atk:100,c:2200,col:'#ffb347'},{n:'무한의 원 ∞',atk:130,c:3000,col:'#b57bff'}];
-const ARM=[{n:'천 옷',def:0,c:0},{n:'나무 원방패',def:2,c:25},{n:'강철 원방패',def:5,c:100},{n:'고리 갑옷',def:9,c:260},{n:'원형 성벽 갑옷',def:14,c:550},{n:'천체 갑옷',def:20,c:900},{n:'구름 망토',def:27,c:1300},{n:'별빛 갑옷',def:35,c:1900},{n:'원주율 왕관 갑옷',def:45,c:2700}];
+const WEAP=[{n:'나무 막대',atk:0,c:0,col:'#c9955a'},{n:'컴퍼스 단검',atk:5,c:60,col:'#dfe6ee'},{n:'원주율의 창',atk:12,c:180,col:'#8fd3f4'},{n:'반지름 대검',atk:20,c:400,col:'#b9f0c9'},{n:'지름 도끼',atk:30,c:760,col:'#ffb070'},{n:'은빛 원월도',atk:42,c:1300,col:'#eef0ff'},{n:'전설의 검 π',atk:60,c:2000,col:'#f2c14e'},{n:'무지개 원반',atk:80,c:3000,col:'#ff8fd8'},{n:'태양의 고리검',atk:100,c:4400,col:'#ffb347'},{n:'무한의 원 ∞',atk:130,c:6000,col:'#b57bff'}];
+const ARM=[{n:'천 옷',def:0,c:0},{n:'나무 원방패',def:2,c:50},{n:'강철 원방패',def:5,c:200},{n:'고리 갑옷',def:9,c:520},{n:'원형 성벽 갑옷',def:14,c:1100},{n:'천체 갑옷',def:20,c:1800},{n:'구름 망토',def:27,c:2600},{n:'별빛 갑옷',def:35,c:3800},{n:'원주율 왕관 갑옷',def:45,c:5400}];
 const MON={
  slime:{n:'동글 슬라임',hp:20,atk:5,exp:6,coin:5,sp:55},
  wolf:{n:'굴렁쇠 늑대',hp:26,atk:6,exp:8,coin:6,sp:85},
@@ -329,7 +329,7 @@ const atk0=()=>10+(P.lv-1)*4+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk
 const strkPct=()=>Math.min(60,6*(P.streak|0));
 const atk=()=>{const a=atk0();return MI===ENDLESS?Math.round(a*(1+strkPct()/100)):a};
 function streakHit(ok){if(!P)return;if(ok){P.streak=(P.streak|0)+1;if(P.streak>=2)toast(`🔥 연속 정답 ${P.streak}! 무한의 탑에서 공격력 +${strkPct()}%`)}else{if((P.streak|0)>=2)toast(`연속 정답 ${P.streak}에서 끊겼어요. 다시 모아 봐요!`);P.streak=0}}
-const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>100+n*80+Math.floor(n/5)*150;const UPMAX=30;
+const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>150+n*120+Math.floor(n/5)*220;const UPMAX=30;
 const def=()=>ARM[P.a].def+aupDef(P.aup|0)+twrSum('def');
 const need=()=>P.lv*25;
 let floorNow=1;
@@ -1065,11 +1065,11 @@ const POT=15,BOX=100;
 const TOOLS=[
  {k:'pot',n:'회복 물약',c:POT,d:()=>`K 키로 마시면 HP ${Math.round(maxhp()*.5)} 회복 (최대 HP의 절반)`,has:()=>`가진 개수 ${P.pot}개`,ok:()=>true,buy:()=>{P.pot++}},
  {k:'pot3',ic:'pot',n:'물약 5개 묶음',c:65,d:()=>'회복 물약 5개 (1개 13코인꼴, 10코인 아껴요)',has:()=>`가진 개수 ${P.pot}개`,ok:()=>true,buy:()=>{P.pot+=5}},
- {k:'ring',n:'힘의 반지',c:80,d:()=>`공격력 +3 (지금 ${atk()} → ${atk()+3}), 최대 5번`,has:()=>`${P.ra|0} / 5`,ok:()=>(P.ra|0)<5,buy:()=>{P.ra=(P.ra|0)+1}},
- {k:'neck',n:'체력의 목걸이',c:80,d:()=>`최대 HP +15 (지금 ${maxhp()} → ${maxhp()+15}), 최대 5번`,has:()=>`${P.rh|0} / 5`,ok:()=>(P.rh|0)<5,buy:()=>{P.rh=(P.rh|0)+1;P.hp+=15}},
- {k:'boots',n:'바람 신발',c:150,d:()=>'달리기 속도 +15%',has:()=>P.boots?'가지고 있어요':'',ok:()=>!P.boots,buy:()=>{P.boots=1}},
- {k:'feather',n:'점프 깃털',c:150,d:()=>'점프 높이 +10%',has:()=>P.feather?'가지고 있어요':'',ok:()=>!P.feather,buy:()=>{P.feather=1}},
- {k:'mag',n:'코인 자석',c:120,d:()=>'가까이(4칸 안) 있는 코인이 저절로 날아와요',has:()=>P.mag?'가지고 있어요':'',ok:()=>!P.mag,buy:()=>{P.mag=1}},
+ {k:'ring',n:'힘의 반지',c:160,d:()=>`공격력 +3 (지금 ${atk()} → ${atk()+3}), 최대 5번`,has:()=>`${P.ra|0} / 5`,ok:()=>(P.ra|0)<5,buy:()=>{P.ra=(P.ra|0)+1}},
+ {k:'neck',n:'체력의 목걸이',c:160,d:()=>`최대 HP +15 (지금 ${maxhp()} → ${maxhp()+15}), 최대 5번`,has:()=>`${P.rh|0} / 5`,ok:()=>(P.rh|0)<5,buy:()=>{P.rh=(P.rh|0)+1;P.hp+=15}},
+ {k:'boots',n:'바람 신발',c:300,d:()=>'달리기 속도 +15%',has:()=>P.boots?'가지고 있어요':'',ok:()=>!P.boots,buy:()=>{P.boots=1}},
+ {k:'feather',n:'점프 깃털',c:300,d:()=>'점프 높이 +10%',has:()=>P.feather?'가지고 있어요':'',ok:()=>!P.feather,buy:()=>{P.feather=1}},
+ {k:'mag',n:'코인 자석',c:240,d:()=>'가까이(4칸 안) 있는 코인이 저절로 날아와요',has:()=>P.mag?'가지고 있어요':'',ok:()=>!P.mag,buy:()=>{P.mag=1}},
  {k:'scroll',n:'경험치 두루마리',c:60,d:()=>`경험치 +${Math.round(need()*.4)} (레벨업에 필요한 양의 40%)`,has:()=>`지금 ${P.exp} / ${need()}`,ok:()=>P.exp<need(),buy:()=>{P.exp=Math.min(need(),P.exp+Math.round(need()*.4))}},
 ];
 function openShop(msg,keep){
@@ -1119,7 +1119,7 @@ function openStudy(){if(!P||mode!=='world')return;const l=studyLeft();
 function owns(k){const f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!Array.isArray(P[f])){P[f]=[];for(let i=0;i<=cur;i++)P[f].push(i)}if(!P[f].includes(cur))P[f].push(cur);P[f].sort((a,b)=>a-b);return P[f]}
 const ownMax=k=>Math.max(...owns(k));
 const aupDef=n=>n+Math.floor(n/5)*2;
-const petLv=k=>((P&&P.pl)||{})[k]|0;const PETMAX=5;const petCost=l=>200+l*150;
+const petLv=k=>((P&&P.pl)||{})[k]|0;const PETMAX=5;const petCost=l=>300+l*220;
 function petEff(k,l){l=l??petLv(k);return k==='cat'?`근처 ${6+l}칸의 코인을 물어 와요.`:k==='bird'?`1.2초마다 깃털 공격 (공격력의 ${40+8*l}%)`:k==='jelly'?`5초마다 HP를 최대 HP의 ${4+l}% 채워 줘요.`:k==='turtle'?`받는 피해를 ${20+4*l}% 막아 줘요.`:k==='gold'?`코인을 물어 오고 1.1초마다 별 공격 (공격력의 ${45+6*l}%)`:''}
 function openBag(msg,keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},90);
  const ow=owns('w'),oa=owns('a'),wn=P.wup|0,an=P.aup|0,pets=(P.pets||[]);
