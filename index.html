@@ -528,7 +528,7 @@ function step(dt){
  if(H.y>ROWS*TS+120){if(MI===ENDLESS){H.x=H.sx;H.y=H.sy;H.vy=0;H.inv=1.2;H.safe={x:H.sx,y:H.sy};toast(`앗, 떨어졌다! 무한의 탑 ${floorNow}층 처음으로 돌아왔어요.`)}else{H.x=H.safe.x;H.y=H.safe.y;H.vy=0;H.inv=1.2;toast('앗, 떨어졌다! 조금 전 자리로 돌아왔어요.')}}
  if(tileAt(H.x-10,H.y-4)==='^'||tileAt(H.x+10,H.y-4)==='^'){if(H.inv<=0){hurt(Math.round(6*mult(MI)),H.x+H.face*10);H.vy=-520}}
  if(P&&P.mag)for(const c of coins)if(!c.got){const dx=H.x-c.x,dy=H.y-24-c.y,d=Math.hypot(dx,dy);if(d<170&&d>1){c.x+=dx/d*420*dt;c.y+=dy/d*420*dt}}
- for(const c of coins)if(c.fall&&!c.got){c.vy+=1500*dt;c.x+=c.vx*dt;const ny=c.y+c.vy*dt,r=Math.floor((ny+11)/TS),col=Math.floor(c.x/TS);if(c.vy>0&&stand(r,col)&&c.y+11<=r*TS+2){c.y=r*TS-11;c.vy=-c.vy*.35;c.vx*=.6;if(Math.abs(c.vy)<60){c.fall=false}}else c.y=ny;if(T(Math.floor(c.y/TS),Math.floor((c.x+Math.sign(c.vx)*10)/TS))==='#')c.vx=-c.vx*.5}
+ for(const c of coins)if(c.fall&&!c.got){if(c.oy!=null&&c.y>c.oy+TS*2.6){c.x=c.ox+(Math.random()-.5)*16;c.y=c.oy;c.vx=0;c.vy=-160}c.vy+=1500*dt;c.x+=c.vx*dt;const ny=c.y+c.vy*dt,r=Math.floor((ny+11)/TS),col=Math.floor(c.x/TS);if(c.vy>0&&stand(r,col)&&c.y+11<=r*TS+2){c.y=r*TS-11;c.vy=-c.vy*.35;c.vx*=.6;if(Math.abs(c.vy)<60){c.fall=false}}else c.y=ny;if(T(Math.floor(c.y/TS),Math.floor((c.x+Math.sign(c.vx)*10)/TS))==='#')c.vx=-c.vx*.5}
  coinT-=dt;if(coinT<=0)coinChain=0;
  for(const c of coins){if(!c.got&&(!c.fall||c.vy>0)&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<42){c.got=true;const v=3+(Math.random()*3|0);P.coin+=v;coinChain++;coinT=.6;sfx('coin');pop(c.x,c.y-10,'+'+v,'#ffde59');burst(c.x,c.y,'#ffde59',8);flyc.push({x:c.x-camNow(),y:c.y-CAMY,t:0});hud()}}
  for(const ch of chests){ch.hurt-=dt;if(!ch.open&&H.vy>0&&Math.abs(ch.x-H.x)<26&&H.y>ch.y-46&&H.y<ch.y-30){H.vy=-480;hitChest(ch)}}
@@ -635,7 +635,7 @@ function drawCombo(){if(COMBO.n<2||COMBO.t<=0)return;const s=1+COMBO.pop*2,x=VW-
  ctx.font='20px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=5;ctx.strokeText('콤보!',0,32);ctx.fillStyle='#fff';ctx.fillText('콤보!',0,32);ctx.fillStyle='#0006';ctx.fillRect(-40,48,80,6);ctx.fillStyle='#ffde59';ctx.fillRect(-40,48,80*Math.min(1,COMBO.t/2.2),6);ctx.restore()}
 function hitChest(ch){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
  if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
-  for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,vx:(Math.random()-.5)*360,vy:-380-Math.random()*300,got:false,fall:true,t:0});
+  for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,ox:ch.x,oy:ch.y-30,vx:(Math.random()-.5)*220,vy:-380-Math.random()*300,got:false,fall:true,t:0});
   if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=rollPet();if(!hasPet(pk)){givePet(pk);toast(`보물상자에서 [${PETS[pk].g}] ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
 function drawChest(ch,now){const x=ch.x,y=ch.y,j=ch.hurt>0?Math.sin(now/20)*3:0;ctx.save();ctx.translate(x+j,y);
  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(0,2,24,6,0,0,6.3);ctx.fill();ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;
