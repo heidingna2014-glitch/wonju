@@ -1616,6 +1616,12 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
+const BUILD='b1215063721';
+function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
+ if(mode==='title'){try{save()}catch(e){}location.reload();return}
+ const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
+ d.onclick=async()=>{try{save();if(ACCT.id&&P)await cloudPush(true)}catch(e){}location.reload()};document.body.appendChild(d)}).catch(()=>{})}
+setInterval(verCheck,60000);setTimeout(verCheck,5000);
 function acc2Check(){try{if(location.hash!=='#p-4507a57955')return;history.replaceState(null,'',location.pathname+location.search);const c=load();
  if(!c){setTimeout(()=>alert('이 기기에 이어할 캐릭터가 없어요. 먼저 캐릭터를 고른 뒤 다시 링크를 열어 주세요.'),300);return}
  c.ok=Math.max(c.ok|0,1);c.ng=0;localStorage.setItem(KEY,JSON.stringify(c));P=Object.assign(NEW(),c);save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null;
