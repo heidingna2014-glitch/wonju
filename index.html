@@ -1624,7 +1624,7 @@ function acctScreen(back){
  draw()}
 function titleScreen(){
  const sv=load();
- const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}${nch||backupList().length?`<button id="tchar">👥 캐릭터 바꾸기 · 예전 기록 (${nch+(sv?1:0)}명)</button>`:''}<button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
+ const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tchar">👥 캐릭터 바꾸기 · 🕘 예전 기록${nch?` (${nch+(sv?1:0)}명)`:''}</button><button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인'}</button>`;
  $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
  $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
  if(sv)$('#tcon').onclick=async()=>{if(ACCT.id){const b=$('#tcon');b.disabled=true;b.textContent='아이디에서 최신 게임을 확인하는 중…';try{const c=await cloudGet();if(c){ACCT.ct=Math.max(ACCT.ct||0,c.t);if(c.del&&c.t>((load()||{}).st||0)){useCloud(c);titleScreen();alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.');return}if(c.cur&&(c.cur.st||0)>((load()||{}).st||0))useCloud(c)}}catch(e){}const s2=load();if(s2)Object.assign(sv,s2)}P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
@@ -1686,7 +1686,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215101636';
+const BUILD='b1215101919';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){try{save()}catch(e){}location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
