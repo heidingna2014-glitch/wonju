@@ -371,7 +371,7 @@ function genStage(i,seed){
  if(hard>=3)pool.push('spike','mover','zigzag','ladder','spikeplat','stones');
  if(hard>=4)pool.push('mover','spike','plats');
  let lastT='';
- while(c<W-12){
+ while(c<W-(i===ENDLESS?22:12)){
   let t=pool[Math.floor(rnd()*pool.length)];if(t===lastT&&t!=='flat')t='flat';lastT=t;
   if(t==='flat'||t==='coins'){const len=ri(5,8);for(let k=0;k<len;k++)col(c+k,top);
    if(t==='coins'){for(let k=1;k<len-1;k++)coins.push([top-1-(k%3===0?1:0),c+k])}
@@ -402,7 +402,10 @@ function genStage(i,seed){
   else if(t==='ladder'){const nt=Math.max(5,top-5);if(top-nt<4){for(let k=0;k<4;k++)col(c+k,top);c+=4;continue}
    col(c,top);for(let r=nt;r<top;r++)put(r,c,'H');c++;const len=ri(5,8);for(let k=0;k<len;k++)col(c+k,nt);if(rnd()<.6)mons.push([nt-1,c+ri(2,len-2)]);top=nt;c+=len}
  }
- for(;c<W;c++)col(c,top);put(top-1,W-3,'>');
+ for(;c<W;c++)col(c,top);
+ /* 무한의 탑: 포털 앞 14칸은 언제나 평평하고 안전한 땅 */
+ if(i===ENDLESS){for(let c2=W-14;c2<W;c2++){for(let r=0;r<ROWS;r++)g[r][c2]=r>=top?'#':' ';}movers.length=movers.filter(m=>m.x1<(W-14)*TS).length}
+ put(top-1,W-3,'>');
  return{W,g,mons,coins,movers,chests};
 }
 function buildMap(i){
@@ -1748,7 +1751,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216033815';
+const BUILD='b1216034029';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
