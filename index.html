@@ -569,7 +569,7 @@ function step(dt){
  for(const c of coins){if(!c.got&&(!c.fall||c.vy>0)&&Math.abs(c.x-H.x)<24&&Math.abs(c.y-(H.y-24))<42){c.got=true;const v=3+(Math.random()*3|0);P.coin+=v;coinChain++;coinT=.6;sfx('coin');pop(c.x,c.y-10,'+'+v,'#ffde59');burst(c.x,c.y,'#ffde59',8);flyc.push({x:c.x-camNow(),y:c.y-CAMY,t:0});hud()}}
  for(const ch of chests){ch.hurt-=dt;if(!ch.open&&H.vy>0&&Math.abs(ch.x-H.x)<26&&H.y>ch.y-46&&H.y<ch.y-30){H.vy=-480;hitChest(ch)}}
  COMBO.t-=dt;COMBO.pop=Math.max(0,COMBO.pop-dt);if(COMBO.t<=0)COMBO.n=0;
- const TG=[{x:H.x,y:H.y,me:1}];if(NET.team)for(const o of Object.values(NET.mates))if(o.map===MI&&mateOn(o)&&o.dx!=null)TG.push({x:o.dx,y:o.dy});
+ const TG=[{x:H.x,y:H.y,me:1}];if(NET.team)for(const o of Object.values(NET.mates))if(o.map===MK()&&mateOn(o)&&o.dx!=null)TG.push({x:o.dx,y:o.dy});
  for(const m of mons){
   if(m.dead){if(m.small)continue;m.rt-=dt;if(m.rt<=0&&Math.abs(H.x-m.hx)>340)Object.assign(m,newMon(m.hx,m.hy));continue}
   m.hurt-=dt;
@@ -1289,7 +1289,7 @@ async function pullRanks(){let out=[],tok='';for(let pg=0;pg<5;pg++){const r=awa
  for(const d of j.documents||[]){const o=decF(d.fields);o.id=d.name.split('/').pop();out.push(o)}tok=j.nextPageToken;if(!tok)break}return out}
 /* 팀 */
 const TC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MI|0,x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:'',rd:true,pet:P&&P.pet||'',w:P?P.w:0,a:P?P.a:0,eq:P?[(P.ra|0),(P.rh|0),P.boots?1:0,P.feather?1:0].join('')+'.'+(P.wup|0):'',tr:trailStr(),kl:NET.kills.map(k=>k.id).join(',')}}
+function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MK(),x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:'',rd:true,pet:P&&P.pet||'',w:P?P.w:0,a:P?P.a:0,eq:P?[(P.ra|0),(P.rh|0),P.boots?1:0,P.feather?1:0].join('')+'.'+(P.wup|0):'',tr:trailStr(),kl:NET.kills.map(k=>k.id).join(',')}}
 const memberMask=uid=>'updateMask.fieldPaths='+encodeURIComponent('members.`'+uid+'`');
 async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let i=0;i<5;i++)c+=TC[Math.random()*TC.length|0];
  try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{owner:enc(NET.uid),started:enc(false),members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
@@ -1310,9 +1310,9 @@ setInterval(()=>{const k=$('#kclock');if(k&&P){const l=kingLeft();if(l>0)k.textC
 /* 팀: 부드러운 움직임(지나온 길 재생) · 처치 공유 · 인원수 난이도 */
 NET.trail=[];NET.kills=[];NET.seenK=new Set();NET.trailT=0;
 function trailRec(){if(!NET.team||!P||!M||mode==='title')return;const t=Date.now();const L=NET.trail,last=L[L.length-1];
- const x=Math.round(H.x),y=Math.round(H.y),f=H.face<0?-1:1;if(last&&last[1]===x&&last[2]===y&&last[3]===f&&t-last[0]<1000)return;L.push([t,x,y,f,MI]);while(L.length&&t-L[0][0]>4000)L.shift()}
+ const x=Math.round(H.x),y=Math.round(H.y),f=H.face<0?-1:1;if(last&&last[1]===x&&last[2]===y&&last[3]===f&&t-last[0]<1000)return;L.push([t,x,y,f,MK()]);while(L.length&&t-L[0][0]>4000)L.shift()}
 setInterval(trailRec,90);
-function trailStr(){const L=NET.trail.filter(s=>s[4]===MI&&Date.now()-s[0]<3000);if(!L.length)return'';const tb=L[0][0];return tb+':'+L.map(s=>`${s[0]-tb},${s[1]},${s[2]},${s[3]}`).join(';')}
+function trailStr(){const L=NET.trail.filter(s=>s[4]===MK()&&Date.now()-s[0]<3000);if(!L.length)return'';const tb=L[0][0];return tb+':'+L.map(s=>`${s[0]-tb},${s[1]},${s[2]},${s[3]}`).join(';')}
 function mateIngest(o,v,now){const live=o.rt&&now-o.rt<3000;if(live){const ids=(v.kl||'').split(',').filter(Boolean);if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true}else for(const id of ids){const key=k2(o,id);if(!NET.seenK.has(key)){NET.seenK.add(key);NET.pk.push({o,id,at:now})}}return}
  if(o.map!==v.map)o.buf=[];o.buf=o.buf||[];
  const est=now-v.ts;if(o.off==null||est<o.off)o.off=est;else o.off+=(est-o.off)*.05;
@@ -1339,24 +1339,36 @@ async function rtStart(){if(!NET.team||!NET.uid)return;if(RT.es&&RT.team===NET.t
  es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);const parts=d.path.split('/').filter(Boolean);if(!parts.length){for(const k in d.data){RT.mirror[k]=d.data[k];rtIngest(k,d.data[k])}}else{const k=parts[0];RT.mirror[k]=Object.assign(RT.mirror[k]||{},d.data);rtIngest(k,RT.mirror[k])}}catch(_){}});
  const restart=()=>{if(RT.es===es){rtStop();setTimeout(rtStart,1500)}};es.addEventListener('auth_revoked',restart);es.addEventListener('cancel',()=>{RT.err='rules';rtStop()});es.onerror=()=>{if(es.readyState===2)restart()}}
 function rtIngest(k,v){if(!v||k===NET.uid)return;const o=NET.mates[k];if(!o)return;const now=Date.now();
- if(o.rtT===v.t)return;o.rtT=v.t;o.rt=now;if(v.m!==o.map){o.map=v.m;o.buf=[];o.dx=v.x;o.dy=v.y}o.buf=o.buf||[];
- if(o.buf.length&&o.buf[o.buf.length-1][0]>=now)return;o.buf.push([now,v.x,v.y,v.f||1]);while(o.buf.length>60)o.buf.shift();o.seen=now;
+ if(o.rtT===v.t)return;o.rtT=v.t;o.rt=now;if(v.m!==o.map){o.map=v.m;o.buf=[];o.dx=v.x;o.dy=v.y;o.lastS=0}o.buf=o.buf||[];
+ /* 보낸 사람의 시간으로 줄 세우기: 도착이 들쭉날쭉해도 움직임이 고르게 보여요 */
+ const est=now-(+v.t||now);if(o.ro==null||est<o.ro)o.ro=est;else o.ro+=(est-o.ro)*.01;o.jit=(o.jit||0)*.9+Math.max(0,est-o.ro)*.1;
+ const ts=(+v.t||now)+o.ro;if(o.buf.length&&o.buf[o.buf.length-1][0]>=ts)return;
+ const lb=o.buf[o.buf.length-1];if(lb&&Math.hypot(v.x-lb[1],v.y-lb[2])>420){o.buf=[];o.dx=v.x;o.dy=v.y}
+ if(o.lastS){const g=ts-o.lastS;if(g<350)o.gap=(o.gap||100)*.9+g*.1}o.lastS=ts;
+ o.buf.push([ts,v.x,v.y,v.f||1]);while(o.buf.length>60)o.buf.shift();o.seen=now;
  if(v.kl){const ids=String(v.kl).split(',').filter(Boolean);if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true}else for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);NET.pk.push({o,id,at:now+RTDELAY})}}}
-async function rtTick(){if(!NET.team||!P||!M||mode==='title'||RT.busy){return}if(RT.team!==NET.team||!RT.es){rtStart().catch(()=>{});return}if(!RT.ok)return;
- const now=Date.now(),me={x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,m:MI|0,t:now,kl:NET.kills.map(k=>k.id).join(',')},sig=[me.x,me.y,me.f,me.m,me.kl].join(',');
- if(sig===RT.last&&now-RT.lastT<2000)return;RT.busy=true;
- try{const tok=await fbAuth();await fetch(`${RT.base}/pos/${NET.team}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(me),keepalive:true});RT.last=sig;RT.lastT=now}catch(e){}finally{RT.busy=false}}
-setInterval(rtTick,100);
+async function rtTick(){if(!NET.team||!P||!M||mode==='title'||(RT.inf|0)>=2){return}if(RT.team!==NET.team||!RT.es){rtStart().catch(()=>{});return}if(!RT.ok)return;
+ const now=Date.now(),me={x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,m:MK(),t:now,kl:NET.kills.map(k=>k.id).join(',')},sig=[me.x,me.y,me.f,me.m,me.kl].join(',');
+ if(sig===RT.last&&now-RT.lastT<2000)return;RT.inf=(RT.inf|0)+1;RT.last=sig;RT.lastT=now;
+ try{const tok=await fbAuth();await fetch(`${RT.base}/pos/${NET.team}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(me),keepalive:true})}catch(e){RT.last=''}finally{RT.inf=Math.max(0,(RT.inf|0)-1)}}
+setInterval(rtTick,90);
 function rtLeave(c,uid){if(RT.base&&c&&uid)fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${uid}.json?auth=${tok}${RT.q}`,{method:'DELETE'})).catch(()=>{});rtStop()}
 
 const MDELAY=3200;
-function matePos(o){const b=o.buf;if(!b||!b.length)return null;const live=o.rt&&Date.now()-o.rt<3000,tp=live?Date.now()-RTDELAY:Date.now()-(o.off||0)-MDELAY;
+/* 무한의 탑은 층마다 다른 곳으로 봐요 (다른 층 팀원이 내 층에 보이거나, 다른 층 처치가 내 층에 적용되지 않게) */
+const MK=()=>MI===ENDLESS?ENDLESS*1000+(floorNow|0):MI|0;
+const mkName=k=>k>=ENDLESS*1000?`무한의 탑 ${k-ENDLESS*1000}층`:mapName(k);
+function matePos(o){const b=o.buf;if(!b||!b.length)return null;const now=Date.now(),live=o.rt&&now-o.rt<3000;
+ /* 늦게 오는 정도에 맞춰 조금 늦게 재생 → 끊김 없이 */
+ let dl=0;if(live){const tg=Math.max(140,Math.min(700,(o.gap||100)*1.6+(o.jit||0)*2+50));if(o.dl==null)o.dl=tg;const sp=Math.min(200,now-(o.dlT||now));o.dlT=now;o.dl+=Math.max(-sp*.03,Math.min(sp*.08,tg-o.dl));dl=o.dl}const tp=live?now-dl:now-(o.off||0)-MDELAY;
  while(b.length>2&&b[1][0]<=tp)b.shift();
- if(tp<=b[0][0])return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
- if(b.length===1)return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
- const a=b[0],c=b[1],k=Math.min(1,(tp-a[0])/Math.max(1,c[0]-a[0]));return{x:a[1]+(c[1]-a[1])*k,y:a[2]+(c[2]-a[2])*k,f:k<.5?a[3]:c[3],mv:Math.abs(c[1]-a[1])>2}}
-function netKill(i){if(!NET.team)return;const mx=i==='b'?0:Math.round((mons[i]||{}).x||0);const id=`${MI}.${i}.${mx}.${Date.now().toString(36)}`;NET.kills.push({id});while(NET.kills.length>10)NET.kills.shift();NET.lastSent=''}
-function applyMateKill(o,id){const [mp,i]=id.split('.');if(+mp!==MI||mode==='title')return;
+ if(tp<=b[0][0]||b.length===1)return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
+ const a=b[0],c=b[1];
+ if(tp>c[0]){/* 다음 위치가 아직 안 왔으면 조금만 앞질러 예측 */const dt=Math.max(1,c[0]-a[0]),ex=Math.min(160,tp-c[0])/dt;const vx=(c[1]-a[1]),vy=(c[2]-a[2]);
+  return{x:c[1]+vx*Math.min(1,ex),y:c[2],f:c[3],mv:Math.abs(vx)>2}}
+ const k=(tp-a[0])/Math.max(1,c[0]-a[0]),e=k;return{x:a[1]+(c[1]-a[1])*e,y:a[2]+(c[2]-a[2])*e,f:k<.5?a[3]:c[3],mv:Math.abs(c[1]-a[1])>2}}
+function netKill(i){if(!NET.team)return;const mx=i==='b'?0:Math.round((mons[i]||{}).x||0);const id=`${MK()}.${i}.${mx}.${Date.now().toString(36)}`;NET.kills.push({id});while(NET.kills.length>10)NET.kills.shift();NET.lastSent=''}
+function applyMateKill(o,id){const [mp,i]=id.split('.');if(+mp!==MK()||mode==='title')return;
  if(i==='b'){if(BO&&BO.hp>0){toast(`${o.nick}이(가) ${BO.n}을(를) 쓰러뜨렸어요! 팀 모두의 승리!`);BO.awake=true;hitBoss(BO.hp,true)}return}
  const m=mons[+i];if(!m||m.dead)return;const kx=+id.split('.')[2];if(kx&&Math.abs(m.x-kx)>30){burst(m.x,m.y-26,'#ffffff',8);m.x=kx}m.dead=true;m.rt=14;const c=Math.max(1,Math.round(m.coin/2));P.coin+=c;gainExp(m.exp);
  burst(m.x,m.y-26,'#9fe8ff',16);pop(m.x,m.y-80,`${o.nick}이(가) 잡았어요! EXP +${m.exp} 코인 +${c}`,'#9fe8ff',1);hud()}
@@ -1365,12 +1377,14 @@ function teamMult(){const n=NET.team?Math.min(5,teamCount()):1;return{n,hp:1+.4*
 const mateOn=o=>Date.now()-o.seen<25000;
 const mateImg={};
 function mateSprite(o){const key=o.pix?'p'+o.pix.length+o.pix.slice(-24):[o.hero,o.hair,o.cloth,o.job].join('|');if(!mateImg[key]){if(o.pix){const im=new Image();im.src=o.pix;im.pix=true;mateImg[key]=im}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth},o.job))}}return mateImg[key]}
-function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MI||!mateOn(o))continue;{const q=matePos(o);if(q){o.dx+=(q.x-o.dx)*Math.min(1,dt*18);o.dy+=(q.y-o.dy)*Math.min(1,dt*18);o.f=q.f;o.mvb=q.mv}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}}const bob=o.mvb?-Math.abs(Math.sin(performance.now()/70))*4:0;
+function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MK()||!mateOn(o))continue;{const q=matePos(o),px=o.dx,py=o.dy;if(q){if(Math.hypot(q.x-o.dx,q.y-o.dy)>420){o.dx=q.x;o.dy=q.y}else{o.dx+=(q.x-o.dx)*Math.min(1,dt*16);o.dy+=(q.y-o.dy)*Math.min(1,dt*16)}o.f=q.f}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}
+  const vx=(o.dx-px)/Math.max(.001,dt),vy=(o.dy-py)/Math.max(.001,dt);o.vx=(o.vx||0)*.7+vx*.3;o.vy=(o.vy||0)*.7+vy*.3;if(Math.abs(o.vx)>25)o.f=o.vx<0?-1:1;o.mvb=Math.abs(o.vx)>25&&Math.abs(o.vy)<60;o.wp=(o.wp||0)+Math.abs(o.vx)*dt*.09}
+ const bob=o.mvb?-Math.abs(Math.sin(o.wp))*4:0;
  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(o.dx,o.dy+1,16,4.5,0,0,6.3);ctx.fill();drawSpr(mateSprite(o),o.dx,o.dy+bob,60,o.f||1,.85);{const eq=String(o.eq||'0000');drawGear({a:o.a|0,ra:+eq[0]||0,rh:+eq[1]||0,boots:eq[2]==='1',feather:eq[3]==='1'},o.dx,o.dy,o.f||1,performance.now(),.8);if((o.w|0)>0){const im=gearImg('w',o.w|0);if(im.complete){ctx.save();ctx.globalAlpha=.8;ctx.translate(o.dx+(o.f||1)*17,o.dy-30);ctx.scale(o.f||1,1);ctx.rotate(.45);ctx.drawImage(im,-22,-46,44,44);ctx.restore()}}}if(o.pet&&PIMG[o.pet])drawSpr(PIMG[o.pet],o.dx-(o.f||1)*44,o.dy-34+Math.sin(performance.now()/260)*5,34,o.f||1,.8);label(ctx,`${o.nick} Lv${o.lv}`,o.dx,o.dy-78,'#9fe8ff')}}
 function teamCount(){return Object.values(NET.mates).filter(mateOn).length+1}
 function openTeam(){
  const L=Object.values(NET.mates).filter(mateOn);
- const rows=L.map(o=>`<tr><td>${esc(o.nick)}</td><td>Lv ${o.lv}</td><td>${JOBS[o.job]?JOBS[o.job].n:'-'}</td><td>${esc(mapName(o.map))}${o.map===MI?' (같은 곳!)':''}</td></tr>`).join('');
+ const rows=L.map(o=>`<tr><td>${esc(o.nick)}</td><td>Lv ${o.lv}</td><td>${JOBS[o.job]?JOBS[o.job].n:'-'}</td><td>${esc(mkName(o.map))}${o.map===MK()?' (같은 곳!)':''}</td></tr>`).join('');
  openMenu(`<h2>우리 팀 <span style="color:var(--gold)">${NET.team}</span></h2><p>친구에게 이 팀 코드를 알려 주면 같은 팀이 돼요. 같은 맵에 있으면 친구 캐릭터가 하늘색 이름표로 보여요.</p>
  <table class="rk"><thead><tr><th>이름</th><th>레벨</th><th>직업</th><th>있는 곳</th></tr></thead><tbody><tr style="color:var(--gold)"><td>${esc(P.nick||HN())} (나)</td><td>Lv ${P.lv}</td><td>${JOBS[P.job]?JOBS[P.job].n:'-'}</td><td>${esc(mapName(MI))}</td></tr>${rows||'<tr><td colspan="4">아직 접속한 친구가 없어요.</td></tr>'}</tbody></table>
  <div class="row"><button class="red" id="tleave">팀 나가기</button></div>`);
@@ -1722,6 +1736,7 @@ function acctScreen(back){
  draw()}
 /* ===== 업데이트 소식: 새 버전마다 맨 위에 한 줄 추가 (id가 바뀌면 모든 기기에서 한 번 보여요) ===== */
 const NEWS=[
+ {id:'n20261216d',d:'12월 16일',t:'팀플레이가 부드러워졌어요',L:['🤝 팀원 캐릭터가 <b>끊기거나 순간이동하지 않고 부드럽게</b> 움직여요. 인터넷이 느려도 자연스럽게 보이도록 바꿨어요.','🚶 팀원이 걸을 때 발걸음에 맞춰 움직이고, 가는 쪽을 바라봐요.','🗼 무한의 탑에서 <b>다른 층에 있는 팀원</b>이 내 층에 보이거나, 다른 층에서 잡은 몬스터가 내 층에서 사라지던 문제를 고쳤어요.']},
  {id:'n20261216c',d:'12월 16일',t:'캐릭터 보호 기능',L:['👥 여러 기기나 창에서 게임해도 <b>캐릭터가 사라지지 않게</b> 고쳤어요. 서버 기록을 불러올 때 이 기기에만 있는 캐릭터도 함께 지켜요.']},
  {id:'n20261216b',d:'12월 16일',t:'끝없는 도전이 생겼어요!',L:['📜 <b>오늘의 미션</b>: 날마다 새 미션 3개가 나와요. 하나 끝낼 때마다 코인과 ⭐ 별 조각을 받고, 셋 다 끝내면 별 조각 3개를 더 받아요.','⭐ <b>별 강화</b>: 별 조각과 코인으로 ★을 끝없이 올릴 수 있어요. ★ 하나마다 공격력·방어력·체력이 4%씩 올라요.','🏆 <b>업적과 칭호</b>: 탑 층수·정답 수·연속 정답 같은 목표 18개! 이루면 칭호를 받아 이름 앞에 달 수 있어요.','🗼 무한의 탑 몬스터 체력이 낮아지고, 포털 앞은 언제나 평평한 땅이 됐어요. T 키로 원하는 탑 층에 바로 갈 수 있어요.','👿 마왕이 훨씬 강해졌어요. 강한 용사일수록 마왕도 강해져요!','👉 화면 위 <b>📜 미션</b> 버튼이나 <b>O 키</b>로 열어 보세요.']}
 ];
@@ -1806,7 +1821,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216131151';
+const BUILD='b1216132337';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
