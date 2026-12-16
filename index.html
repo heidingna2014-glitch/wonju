@@ -458,7 +458,7 @@ function portal(k){const m=lockMsg(k);if(m){toast(m);return}
  if(MI===HEAVEN&&k==='<'){enter(0);return}
  enter(dest(k),k==='>'?'<':'>')}
 const nearChest=()=>chests.find(ch=>!ch.open&&Math.abs(ch.x-H.x)<56&&Math.abs(ch.y-H.y)<50);
-function interact(){if(mode!=='world')return false;const nc=nearChest();if(nc){nc.hp=1;hitChest(nc);return true}const k=hereTile();
+function interact(){if(mode!=='world')return false;const nc=nearChest();if(nc){nc.hp=1;hitChest(nc,true);return true}const k=hereTile();
  if(k==='<'||k==='>'){portal(k);return true}
  if(k==='S'||k==='$'){openShop();return true}if(k==='I'){openInn();return true}if(k==='N'){openNotes();return true}
  if(k==='Q'){openWarp();return true}if(k==='F'){openForge();return true}if(k==='R'){openRank('all','acc');return true}if(k==='A'){openAngel();return true}
@@ -634,7 +634,7 @@ function comboHit(x,y){COMBO.n++;COMBO.t=2.2;COMBO.pop=.25;if(COMBO.n>=3)sfx('co
 function drawCombo(){if(COMBO.n<2||COMBO.t<=0)return;const s=1+COMBO.pop*2,x=VW-110,y=110;ctx.save();ctx.translate(x,y);ctx.rotate(-.08);ctx.scale(s,s);ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.font='44px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=8;ctx.strokeStyle='#2b1d2e';ctx.strokeText(COMBO.n+'',0,0);const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff59a');g.addColorStop(1,'#ff9f1a');ctx.fillStyle=g;ctx.fillText(COMBO.n+'',0,0);
  ctx.font='20px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=5;ctx.strokeText('콤보!',0,32);ctx.fillStyle='#fff';ctx.fillText('콤보!',0,32);ctx.fillStyle='#0006';ctx.fillRect(-40,48,80,6);ctx.fillStyle='#ffde59';ctx.fillRect(-40,48,80*Math.min(1,COMBO.t/2.2),6);ctx.restore()}
-function hitChest(ch){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
+function hitChest(ch,byW){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(!byW){if(Date.now()>(ch.tip||0)){ch.tip=Date.now()+2500;toast('🔒 자물쇠 상자예요! 가까이 가서 W 키(위 버튼)를 누르면 문제가 나와요.')}return}if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch,true)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
  if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
   for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,ox:ch.x,oy:ch.y-30,vx:(Math.random()-.5)*220,vy:-380-Math.random()*300,got:false,fall:true,t:0});
   if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=rollPet();if(!hasPet(pk)){givePet(pk);toast(`보물상자에서 [${PETS[pk].g}] ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
@@ -1696,7 +1696,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216013104';
+const BUILD='b1216013523';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
