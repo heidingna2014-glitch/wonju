@@ -432,13 +432,13 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 function clearKeys(){K.up=K.down=K.left=K.right=0}
 function newMon(x,y){const o=newMon0(x,y);{const tm=teamMult();if(tm.n>1){o.hp=o.max=Math.round(o.max*tm.hp);o.atk=Math.round(o.atk*tm.atk);o.exp=Math.round(o.exp*(1+.1*(tm.n-1)))}}if(MI===ENDLESS){o.sp*=Math.min(1.55,1.05+.016*floorNow);const h=((x/40|0)*7+floorNow*13)%5;if(h===0){const gd=floorNow%5===0;o.elite=gd?2:1;o.hp=o.max=Math.round(o.max*(gd?2.8:1.8));o.atk=Math.round(o.atk*(gd?1.2:1.1));o.exp*=gd?8:4;o.coin*=gd?6:3;o.sp*=1.15;return o}}
  if(Math.random()<.05&&MI!==ENDLESS+99){o.gold=true;o.hp=o.max=Math.round(o.max*.6);o.coin*=8;o.exp*=2;o.sp*=1.6}return o}
-function newMon0(x,y){const k=pick(WLIST[wOf(MI)]),b=MON[k],m=mult(MI),T=MI===ENDLESS,mh=T?1.6*Math.pow(1.085,floorNow-1):m,ma=T?1.2*Math.pow(1.045,floorNow-1):m;return{hx:x,hy:y,x,y,dir:Math.random()<.5?-1:1,k,n:b.n,sp:b.sp,hp:Math.round(b.hp*mh*1.25),max:Math.round(b.hp*mh*1.25),atk:Math.round(b.atk*ma*1.0),exp:Math.round(b.exp*m*1.3),coin:Math.round(b.coin*m*1.2),dead:false,rt:0,hurt:0,kb:0,sq:0,dash:0,dcd:1+Math.random()*2,id:Math.random()}}
+function newMon0(x,y){const k=pick(WLIST[wOf(MI)]),b=MON[k],m=mult(MI),T=MI===ENDLESS,mh=T?1.3*Math.pow(1.075,floorNow-1):m,ma=T?1.2*Math.pow(1.045,floorNow-1):m;return{hx:x,hy:y,x,y,dir:Math.random()<.5?-1:1,k,n:b.n,sp:b.sp,hp:Math.round(b.hp*mh*1.25),max:Math.round(b.hp*mh*1.25),atk:Math.round(b.atk*ma*1.0),exp:Math.round(b.exp*m*1.3),coin:Math.round(b.coin*m*1.2),dead:false,rt:0,hurt:0,kb:0,sq:0,dash:0,dcd:1+Math.random()*2,id:Math.random()}}
 function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
  mons=(i===ENDLESS?twMonList(M.mons):M.mons.filter((q,k)=>M.mons.length<4||k%4!==3)).map(([rr,cc],k)=>newMon(cc*TS+20+(i===ENDLESS?((k%3)-1)*22:0),(rr+1)*TS));mshots=[];twReset(i);coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
- const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),KG=i===KING,hp=Math.round(bd.hp*teamMult().hp*bl.hp*(KG?1.6:.85));BO={...bd,atk:Math.round(bd.atk*bl.atk*(KG?1.35:.9)),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
+ const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),KG=i===KING,hp=KG?Math.round(Math.max(bd.hp*teamMult().hp*bl.hp*4,atk()*90*teamMult().hp)):Math.round(bd.hp*teamMult().hp*bl.hp*.85);BO={...bd,atk:KG?Math.round(Math.max(bd.atk*bl.atk*2,(maxhp()*.09+def())/.72)):Math.round(bd.atk*bl.atk*.9),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  if(i===ENDLESS){const fl=floorNow;TW.relic=null;{const t=TWR.find(t=>t.f===fl);if(t&&!twrHas(t))TW.relic={t,x:H.x+260,y:H.y-50,got:false};}}
  if(BO)setTimeout(()=>{if(BO&&!BO.sealAsk&&mode==='world'&&MI===i){BO.sealAsk=1;openCQ(CQS.seal)}},1100);
@@ -1755,7 +1755,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216040232';
+const BUILD='b1216124616';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
