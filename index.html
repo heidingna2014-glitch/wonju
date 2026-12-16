@@ -341,6 +341,7 @@ const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>150+n*120+Math.floor(n/5)*2
 const def=()=>Math.floor((P.lv-1)*.8)+ARM[P.a].def+aupDef(P.aup|0)+twrSum('def');
 const need=()=>P.lv*25;
 let floorNow=1;
+function twMonList(L){if(!L.length)return L;const met=(floorNow-1)%4===2,want=met?5:8;let out=met?L.slice():L.flatMap(q=>[q,q]);let k=0;while(out.length<want){out.push(L[k%L.length]);k++}return out}
 const TWR=[{f:5,e:'🪶',n:'수호자의 깃털',d:'최대 HP +40',hp:40},{f:10,e:'🔮',n:'원주율 구슬',d:'공격력 +8',atk:8},{f:15,e:'🛡️',n:'반지름 방패 조각',d:'방어력 +6',def:6},{f:20,e:'📿',n:'별똥별 목걸이',d:'최대 HP +80',hp:80},{f:25,e:'🧭',n:'컴퍼스 나침반',d:'공격력 +12',atk:12},{f:30,e:'🗡️',n:'무한의 검 조각',d:'공격력 +20',atk:20},{f:40,e:'👑',n:'탑의 왕관',d:'방어력 +15, 최대 HP +100',def:15,hp:100},{f:50,e:'🌟',n:'원주의 별',d:'공격력 +40, 최대 HP +150',atk:40,hp:150}];
 const twrHas=t=>(P&&P.twr||[]).includes(t.f);const twrSum=k=>P?TWR.reduce((a,t)=>a+(twrHas(t)?(t[k]|0):0),0):0;
 const mult=i=>i===ENDLESS?3.2+.25*floorNow:1+.15*(i-1);
@@ -433,7 +434,7 @@ function enter(i,at,warp){
  MI=i;M=buildMap(i);let c=2,r=11;
  if(at)for(let rr=0;rr<ROWS;rr++)for(let cc=0;cc<M.W;cc++)if(M.g[rr][cc]===at){r=rr;c=cc}
  H.x=c*TS+20+(at==='<'?50:at==='>'?-50:0);H.y=(r+1)*TS;H.vx=H.vy=0;H.climb=false;H.inv=1;H.sx=H.x;H.sy=H.y;H.safe={x:H.x,y:H.y};H.face=at==='>'?-1:1;H.kb=0;H.on=null;
- mons=(i===ENDLESS?((floorNow-1)%4===2?M.mons.filter((q,k)=>k%3!==2):M.mons):M.mons.filter((q,k)=>M.mons.length<4||k%4!==3)).map(([rr,cc])=>newMon(cc*TS+20,(rr+1)*TS));mshots=[];twReset(i);coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
+ mons=(i===ENDLESS?twMonList(M.mons):M.mons.filter((q,k)=>M.mons.length<4||k%4!==3)).map(([rr,cc],k)=>newMon(cc*TS+20+(i===ENDLESS?((k%3)-1)*22:0),(rr+1)*TS));mshots=[];twReset(i);coins=M.coins.map(([rr,cc])=>({x:cc*TS+20,y:rr*TS+20,got:false}));chests=(M.chests||[]).map(([rr,cc])=>({x:cc*TS+20,y:(rr+1)*TS,hp:3,open:false,hurt:0,id:'c'+rr+'_'+cc,lock:i!==HEAVEN&&(rr*7+cc*13+i*3)%5<2}));orbs=[];fxs=[];parts=[];BO=null;
  const bd=BOSSES[i];if(bd&&(i===KING?(!P.clear||kingLeft()<=0):(!P.beat[i]||warp))){const bl=bossLv(i),hp=Math.round(bd.hp*teamMult().hp*bl.hp);BO={...bd,atk:Math.round(bd.atk*bl.atk),hp,max:hp,rank:bl.n,x:(M.W-8)*TS,y:12*TS,vy:0,dir:-1,cool:2,awake:false,hurt:0,phase:1,gr:true}};
  if(i>=1&&i<=KING)P.max=Math.max(P.max,i);
  if(i===ENDLESS){const fl=floorNow;TW.relic=null;{const t=TWR.find(t=>t.f===fl);if(t&&!twrHas(t))TW.relic={t,x:H.x+260,y:H.y-50,got:false};}}
@@ -1695,7 +1696,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1215111203';
+const BUILD='b1216011121';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
