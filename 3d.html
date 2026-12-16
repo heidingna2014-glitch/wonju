@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>원주 3D</title>
+<meta name="claude:search" content="원주 3D는 원의 둘레와 넓이(원주, 원주율, 원의 넓이)를 배우는 초등 6학년용 3D 액션 RPG 시험판이에요. 왕자나 공주가 되어 둥근 마을과 숲을 돌아다니며 귀여운 몬스터와 슬라임 대왕을 물리치고, 원 문제를 풀어 레벨업해요. 무한의 탑은 층마다 바닥이 원이라 그 원의 둘레와 넓이를 맞혀야 다음 층 문이 열려요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
@@ -130,6 +131,7 @@ const $=s=>document.querySelector(s);
 
 /* ================= 저장 ================= */
 const SKEY='wonju3d-save-v1';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const JOBS={sword:{n:'검사',sp:'회전 베기',cd:1.5},mage:{n:'마법사',sp:'불꽃탄',cd:1.4},ninja:{n:'닌자',sp:'수리검 세 개',cd:.9}};
 const NEWS=()=>({v:1,nick:'',hero:'prince',job:'sword',lv:1,exp:0,hp:40,coin:0,floor:0,ok:0,ng:0,kills:0,boss:0,studyT:0});
 let S=null;
@@ -147,7 +149,7 @@ const cv=$('#cv');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
-let QUAL=localStorage.getItem('wonju3d-q')||'high';
+let QUAL=lsGet('wonju3d-q')||'high';
 function applyQual(){renderer.setPixelRatio(QUAL==='high'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,1));renderer.shadowMap.enabled=QUAL==='high';
  scene.traverse(o=>{if(o.material&&o.material.needsUpdate!==undefined)o.material.needsUpdate=true});resize()}
 const scene=new THREE.Scene();
@@ -288,7 +290,7 @@ function warnCircle(x,z,r,t){const m=new THREE.Mesh(new THREE.RingGeometry(r*.92
 function stepWarns(dt){for(let i=warns.length-1;i>=0;i--){const w=warns[i];w.t+=dt;w.f.scale.setScalar(Math.min(1,w.t/w.T));if(w.t>=w.T){scene.remove(w.m,w.f);warns.splice(i,1)}}}
 
 /* ================= 소리 ================= */
-let AC=null,MUTE=localStorage.getItem('wonju3d-mute')==='1';
+let AC=null,MUTE=lsGet('wonju3d-mute')==='1';
 const ac=()=>{if(MUTE)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC};
 function tone(f1,f2,dur,type='square',vol=.07,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
 function noise(dur,vol=.1,hp=900){const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type='highpass';f.frequency.value=hp;g.gain.value=vol;s.connect(f).connect(g).connect(a.destination);s.start()}
@@ -778,8 +780,8 @@ tb('#bAtk',attack);tb('#bSp',special);tb('#bJmp',()=>{H.jumpBuf=.15});tb('#bAct'
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
 $('#lvbtn').onclick=lvQuiz;$('#qbtn').onclick=()=>{if(mode!=='play')return;if(place!=='village'){toast('문제는 마을의 원 박사에게 받을 수 있어요. 레벨업 시험은 L 키!');if(S.exp>=need())lvQuiz();return}openStudy()};
 $('#hbtn').onclick=()=>{if(mode==='play')openHelp()};
-$('#mbtn').onclick=()=>{MUTE=!MUTE;localStorage.setItem('wonju3d-mute',MUTE?'1':'0');$('#mbtn').textContent=MUTE?'🔇':'🔊'};$('#mbtn').textContent=MUTE?'🔇':'🔊';
-$('#gbtn').onclick=()=>{QUAL=QUAL==='high'?'low':'high';localStorage.setItem('wonju3d-q',QUAL);applyQual();toast(QUAL==='high'?'그래픽: 좋게 (그림자 켜짐)':'그래픽: 빠르게 (그림자 꺼짐) · 느린 컴퓨터에 좋아요')};
+$('#mbtn').onclick=()=>{MUTE=!MUTE;lsSet('wonju3d-mute',MUTE?'1':'0');$('#mbtn').textContent=MUTE?'🔇':'🔊'};$('#mbtn').textContent=MUTE?'🔇':'🔊';
+$('#gbtn').onclick=()=>{QUAL=QUAL==='high'?'low':'high';lsSet('wonju3d-q',QUAL);applyQual();toast(QUAL==='high'?'그래픽: 좋게 (그림자 켜짐)':'그래픽: 빠르게 (그림자 꺼짐) · 느린 컴퓨터에 좋아요')};
 
 /* ================= 타이틀 ================= */
 let pickHero='prince',pickJob='sword';
@@ -805,7 +807,7 @@ function loop(){requestAnimationFrame(loop);const now=performance.now(),dt=Math.
  else stepCam(dt);
  stepParts(dt);stepSlash(dt);stepWarns(dt);stepFloats(dt);stepBars();
  renderer.render(scene,camera);
- if(!fpsChecked&&mode==='play'&&QUAL==='high'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){fpsChecked=true;if(fpsN/fpsAcc<24){QUAL='low';localStorage.setItem('wonju3d-q','low');applyQual();toast('컴퓨터가 조금 느려서 그래픽을 가볍게 바꿨어요. 오른쪽 위 ✨로 바꿀 수 있어요.')}}}}
+ if(!fpsChecked&&mode==='play'&&QUAL==='high'){fpsAcc+=dt;fpsN++;if(fpsAcc>4){fpsChecked=true;if(fpsN/fpsAcc<24){QUAL='low';lsSet('wonju3d-q','low');applyQual();toast('컴퓨터가 조금 느려서 그래픽을 가볍게 바꿨어요. 오른쪽 위 ✨로 바꿀 수 있어요.')}}}}
 window.__G={get S(){return S},H,get mons(){return mons},get mode(){return mode},get place(){return place},get TWR(){return TWR},goPlace,lvQuiz,attack,special,gainExp,get Q(){return Q},answer,towerGate,gateOpen,keys};
 
 (async()=>{try{await Promise.race([document.fonts.load('40px Jua'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
