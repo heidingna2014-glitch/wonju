@@ -332,13 +332,45 @@ const saveChars=a=>{try{a&&a.length?localStorage.setItem(CKEY,JSON.stringify(a))
 function charSwap(i){const L=loadChars(),cur=load(),pick0=L[i];if(!pick0)return;L.splice(i,1);if(cur)L.unshift(cur);saveChars(L);try{localStorage.setItem(KEY,JSON.stringify(pick0))}catch(e){}P=null;if(typeof ACCT!=='undefined')ACCT.last=''}
 function charArchive(){const cur=load();if(!cur)return true;const L=loadChars();if(L.length+1>=CMAX)return false;L.unshift(cur);saveChars(L);try{localStorage.removeItem(KEY)}catch(e){}P=null;return true}
 const HN=()=>P.hero==='princess'?'공주':'왕자';
-const maxhp=()=>40+(P.lv-1)*18+(P.rh|0)*15+twrSum('hp');
-const atk0=()=>10+(P.lv-1)*5+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk')+(P.batk|0);
+const maxhp=()=>Math.round((40+(P.lv-1)*18+(P.rh|0)*15+twrSum('hp'))*starMul());
+const atk0b=()=>10+(P.lv-1)*5+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk')+(P.batk|0);const atk0=()=>Math.round(atk0b()*starMul());
 const strkPct=()=>Math.min(60,6*(P.streak|0));
 const atk=()=>{const a=atk0();return MI===ENDLESS?Math.round(a*(1+strkPct()/100)):a};
-function streakHit(ok){if(!P)return;if(ok){P.streak=(P.streak|0)+1;if(P.streak>=2)toast(`🔥 연속 정답 ${P.streak}! 무한의 탑에서 공격력 +${strkPct()}%`)}else{if((P.streak|0)>=2)toast(`연속 정답 ${P.streak}에서 끊겼어요. 다시 모아 봐요!`);P.streak=0}}
+/* ===== 끝없는 목표: 오늘의 미션 · 별 조각 · 별 강화 · 업적과 칭호 ===== */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const DQK={tfloor:{n:'무한의 탑에서 N층 올라가기',g:[3,4,5],tw:1},tkill:{n:'무한의 탑에서 몬스터 N마리 물리치기',g:[20,30,40],tw:1},elite:{n:'무한의 탑의 강한 몬스터 N마리 물리치기',g:[2,3],tw:1},
+ kill:{n:'몬스터 N마리 물리치기',g:[15,25,35]},qok:{n:'원 문제 N개 맞히기',g:[5,7,10]},streak:{n:'연속 정답 N번 만들기',g:[4,5,6]},chest:{n:'상자 N개 열기',g:[2,3]}};
+function dqInit(){if(!P)return;const t=today();if(P.dq&&P.dq.day===t&&Array.isArray(P.dq.list))return;const ks=Object.keys(DQK).filter(k=>P.clear||!DQK[k].tw),out=[];
+ if(!ks.includes('qok'))ks.push('qok');out.push(ks.splice(ks.indexOf('qok'),1)[0]);while(out.length<3&&ks.length)out.push(ks.splice(Math.floor(Math.random()*ks.length),1)[0]);
+ P.dq={day:t,all:false,list:out.map(k=>({k,goal:pick(DQK[k].g),n:0,done:false}))}}
+function dqHit(k,v=1){if(!P)return;try{dqInit();for(const q of P.dq.list){if(q.k!==k||q.done)continue;q.n=k==='streak'?Math.max(q.n,v):q.n+v;
+  if(q.n>=q.goal){q.n=q.goal;q.done=true;const c=200+Math.max(P.floor|0,1)*20;P.coin+=c;P.sp=(P.sp|0)+1;toast(`📜 오늘의 미션 완료! 코인 +${c}, ⭐ 별 조각 +1`);try{sfx('gold')}catch(e){}}}
+ if(!P.dq.all&&P.dq.list.every(q=>q.done)){P.dq.all=true;P.sp=(P.sp|0)+3;P.dqd=(P.dqd|0)+1;setTimeout(()=>toast('🎉 오늘의 미션 3개를 모두 끝냈어요! ⭐ 별 조각 +3'),1600)}achCheck()}catch(e){}}
+const starMul=()=>1+.04*((P&&P.star)|0);
+const starCost=n=>({sp:3+n,coin:1500+n*600});
+/* 업적: [번호, 이름, 조건, 칭호, 별 조각 상] */
+const ACH=[['f10','무한의 탑 10층',p=>(p.floor|0)>=10,'탑 오르미',2],['f30','무한의 탑 30층',p=>(p.floor|0)>=30,'구름 위 용사',3],['f50','무한의 탑 50층',p=>(p.floor|0)>=50,'하늘 정복자',4],['f100','무한의 탑 100층',p=>(p.floor|0)>=100,'끝없는 탑의 주인',6],['f200','무한의 탑 200층',p=>(p.floor|0)>=200,'전설의 등반가',10],
+ ['k','마왕 물리치기',p=>!!p.clear,'왕국의 영웅',2],['q100','원 문제 100개 정답',p=>(p.ok|0)>=100,'원주율 탐험가',2],['q300','원 문제 300개 정답',p=>(p.ok|0)>=300,'원의 넓이 박사',4],['q1000','원 문제 1000개 정답',p=>(p.ok|0)>=1000,'π의 달인',8],
+ ['s10','연속 정답 10번',p=>(p.bstreak|0)>=10,'불꽃 두뇌',2],['s25','연속 정답 25번',p=>(p.bstreak|0)>=25,'실수 없는 계산왕',4],['tk500','탑 몬스터 500마리',p=>(p.tk|0)>=500,'탑의 사냥꾼',3],['tk3000','탑 몬스터 3000마리',p=>(p.tk|0)>=3000,'몬스터의 악몽',6],
+ ['d1','오늘의 미션 모두 끝내기',p=>(p.dqd|0)>=1,'성실한 모험가',1],['d7','미션 모두 끝낸 날 7일',p=>(p.dqd|0)>=7,'꾸준함의 별',4],['d30','미션 모두 끝낸 날 30일',p=>(p.dqd|0)>=30,'원주의 수호자',10],
+ ['st5','별 강화 ★5',p=>(p.star|0)>=5,'반짝이는 별',3],['st20','별 강화 ★20',p=>(p.star|0)>=20,'은하수 용사',8]];
+const achById=id=>{const a=ACH.find(x=>x[0]===id);return a&&{n:a[1],t:a[3]}};
+function achCheck(){if(!P)return;P.ach=P.ach||[];for(const a of ACH)if(!P.ach.includes(a[0])&&a[2](P)){P.ach.push(a[0]);P.sp=(P.sp|0)+a[4];setTimeout(()=>toast(`🏆 업적 달성: ${a[1]}! 칭호 [${a[3]}] · ⭐ 별 조각 +${a[4]}`),2600)}}
+function openQuest(keep){if(!P)return;const st0=keep?$('#mbox').scrollTop:0;setTimeout(()=>{const f=$('#mbox');if(f)f.scrollTop=st0},70);dqInit();achCheck();const n=P.star|0,c=starCost(n),can=(P.sp|0)>=c.sp&&P.coin>=c.coin;
+ openMenu(`<h2>📜 오늘의 미션 · ⭐ 별 강화 · 🏆 업적</h2>
+ <h3 style="margin:6px 0">📜 오늘의 미션 <span style="font-size:14px;color:var(--dim)">(날마다 새 미션 3개 · 하나 끝내면 코인과 ⭐ 1개, 셋 다 끝내면 ⭐ 3개 더)</span></h3>
+ <div>${P.dq.list.map(q=>`<div style="margin:4px 0;font-size:17px">${q.done?'✅':'⬜'} ${DQK[q.k].n.replace('N',q.goal)} <b style="color:var(--gold)">${q.n}/${q.goal}</b></div>`).join('')}</div>
+ <h3 style="margin:12px 0 4px">⭐ 별 강화 <span style="font-size:14px;color:var(--dim)">(끝이 없어요! ★ 하나마다 공격력·방어력·체력 +4%)</span></h3>
+ <p style="margin:2px 0">지금 <b style="color:var(--gold)">★ ${n}</b> (공격·방어·체력 ×${starMul().toFixed(2)}) · 가진 별 조각 <b>⭐ ${P.sp|0}</b></p>
+ <div class="row" style="align-items:center;gap:10px"><button class="pri" id="starup" ${can?'':'disabled'}>★ ${n+1}로 강화 (⭐ ${c.sp}개 + 코인 ${c.coin})</button>${can?'':`<span style="font-size:14px;color:var(--dim)">${(P.sp|0)<c.sp?`별 조각이 ${c.sp-(P.sp|0)}개 부족해요.`:`코인이 ${c.coin-P.coin}개 부족해요.`}</span>`}</div>
+ <p style="font-size:14px;color:var(--dim);margin:4px 0">⭐ 별 조각 얻는 법: 오늘의 미션 · 무한의 탑 새 기록(5층마다) · 업적 달성</p>
+ <h3 style="margin:12px 0 4px">🏆 업적과 칭호 <span style="font-size:14px;color:var(--dim)">(${P.ach.length}/${ACH.length} · 얻은 칭호를 누르면 이름 앞에 붙어요)</span></h3>
+ <div class="items">${ACH.map(a=>{const got=P.ach.includes(a[0]);return`<div class="it ${got?'own':''}" style="min-width:150px"><div class="nm">${got?'🏆':'🔒'} ${a[1]}</div><div style="font-size:14px">칭호 [${a[3]}] · ⭐ ${a[4]}</div>${got?(P.title===a[0]?'<div>✅ 사용 중</div><button data-ti="">칭호 떼기</button>':`<button class="pri" data-ti="${a[0]}">칭호 달기</button>`):''}</div>`}).join('')}</div>`);
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-ti]');if(b){P.title=b.dataset.ti;save();hud();openQuest(1);return}
+  if(e.target.id==='starup'){const n=P.star|0,c=starCost(n);if((P.sp|0)<c.sp||P.coin<c.coin)return;P.sp-=c.sp;P.coin-=c.coin;P.star=n+1;P.hp=maxhp();achCheck();save();hud();sfx('gold');toast(`★ ${P.star} 별 강화 성공! 더 강해졌어요.`);openQuest(1)}}}
+function streakHit(ok){if(!P)return;if(ok){P.streak=(P.streak|0)+1;P.bstreak=Math.max(P.bstreak|0,P.streak);dqHit('streak',P.streak);if(P.streak>=2)toast(`🔥 연속 정답 ${P.streak}! 무한의 탑에서 공격력 +${strkPct()}%`)}else{if((P.streak|0)>=2)toast(`연속 정답 ${P.streak}에서 끊겼어요. 다시 모아 봐요!`);P.streak=0}}
 const upAtk=n=>n*4+Math.floor(n/5)*6;const upCost=n=>150+n*120+Math.floor(n/5)*220;const UPMAX=30;
-const def=()=>Math.floor((P.lv-1)*.8)+ARM[P.a].def+aupDef(P.aup|0)+twrSum('def')+(P.bdef|0);
+const def=()=>Math.round((Math.floor((P.lv-1)*.8)+ARM[P.a].def+aupDef(P.aup|0)+twrSum('def')+(P.bdef|0))*starMul());
 const need=()=>P.lv*25;
 let floorNow=1;
 function twMonList(L){if(!L.length)return L;const met=(floorNow-1)%4===2,want=met?5:8;let out=met?L.slice():L.flatMap(q=>[q,q]);let k=0;while(out.length<want){out.push(L[k%L.length]);k++}return out}
@@ -456,7 +488,7 @@ function lockMsg(k){
  const to=dest(k);if(k==='>'&&to<=KING&&P.lv<REQ[to])return`레벨 ${REQ[to]} 이상이 되어야 들어갈 수 있어요! (지금 Lv ${P.lv})`;
  return''}
 function portal(k){const m=lockMsg(k);if(m){toast(m);return}
- if(MI===ENDLESS&&k==='>'){floorNow++;P.floor=Math.max(P.floor,floorNow);saveRank();enter(ENDLESS,'<');return}
+ if(MI===ENDLESS&&k==='>'){floorNow++;dqHit('tfloor');if(floorNow>(P.floor|0)&&floorNow%5===0){P.sp=(P.sp|0)+1;setTimeout(()=>toast(`🗼 새 기록 ${floorNow}층! ⭐ 별 조각 +1`),900)}P.floor=Math.max(P.floor,floorNow);achCheck();saveRank();enter(ENDLESS,'<');return}
  if(MI===HEAVEN&&k==='>'){floorNow=1;enter(ENDLESS,'<');return}
  if(MI===HEAVEN&&k==='<'){enter(0);return}
  enter(dest(k),k==='>'?'<':'>')}
@@ -475,7 +507,7 @@ function die(){const lost=Math.floor(P.coin*.2);P.coin-=lost;P.hp=maxhp();
  toast(`쓰러졌다… 코인 ${lost}개를 잃고 입구에서 다시 시작해요. 레벨을 올리고 장비를 갖춰요!`);enter(MI,MI===0||MI===HEAVEN?null:'<');H.inv=2;save()}
 function gainExp(e){P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast(matchMedia('(pointer:coarse)').matches?'경험치가 가득 찼어요! 위의 노란 알림을 눌러 레벨업 시험을 보세요.':'경험치가 가득 찼어요! L 키나 노란 알림을 눌러 레벨업 시험을 보세요.')}}
 function hitMon(m,d,crit){m.hp-=d;m.hurt=.2;m.kb=.15;m.kbv=(H.x<m.x?1:-1)*(crit?320:220);m.sq=.35;pop(m.x+(Math.random()-.5)*20,m.y-64,(crit?'크리티컬! ':'')+d,crit?'#ffde59':'#fff',crit?1.6:1.15);sfx(crit?'crit':'hit');shake(crit?6:3);HITSTOP=Math.max(HITSTOP,crit?.07:.035);comboHit(m.x,m.y);burst(m.x,m.y-26,crit?'#f2c14e':'#fff',crit?14:7);
- if(m.hp<=0){m.dead=true;m.rt=14;P.kills++;if(!m.small)netKill(mons.indexOf(m));twSplit(m);P.coin+=m.coin;sfx(m.gold?'gold':'kill');shake(m.gold?10:5);for(let i=0;i<14;i++)parts.push({x:m.x,y:m.y-26,vx:(Math.random()-.5)*420,vy:-200-Math.random()*300,life:.7,col:m.gold?'#ffde59':['#fff','#ffb3c1','#b5f5ff'][i%3],r:3+Math.random()*4});if(m.gold){toast(`황금 ${m.n}을(를) 잡았다! 코인 +${m.coin}`)}gainExp(m.exp);pop(m.x,m.y-90,`EXP +${m.exp}  코인 +${m.coin}`,'#f2c14e');burst(m.x,m.y-26,'#f2c14e',16);
+ if(m.hp<=0){m.dead=true;m.rt=14;P.kills++;dqHit('kill');if(MI===ENDLESS){P.tk=(P.tk|0)+1;dqHit('tkill');if(m.elite)dqHit('elite')}if(!m.small)netKill(mons.indexOf(m));twSplit(m);P.coin+=m.coin;sfx(m.gold?'gold':'kill');shake(m.gold?10:5);for(let i=0;i<14;i++)parts.push({x:m.x,y:m.y-26,vx:(Math.random()-.5)*420,vy:-200-Math.random()*300,life:.7,col:m.gold?'#ffde59':['#fff','#ffb3c1','#b5f5ff'][i%3],r:3+Math.random()*4});if(m.gold){toast(`황금 ${m.n}을(를) 잡았다! 코인 +${m.coin}`)}gainExp(m.exp);pop(m.x,m.y-90,`EXP +${m.exp}  코인 +${m.coin}`,'#f2c14e');burst(m.x,m.y-26,'#f2c14e',16);
   if(Math.random()<.12){P.pot++;pop(m.x,m.y-114,'물약 +1','#5ad19a')}hud()}}
 function hitBoss(d,fromMate){if(!BO||BO.hp<=0)return;BO.hp-=d;BO.hurt=.2;pop(BO.x+(Math.random()-.5)*40,BO.y-BO.size-10,''+d,'#fff',1.4);sfx('boss');shake(6);HITSTOP=Math.max(HITSTOP,.05);comboHit(BO.x,BO.y);burst(BO.x,BO.y-70,'#fff',10);
  if(BO.phase===1&&BO.hp<=BO.max/2){BO.phase=2;toast(`${BO.n}이(가) 분노했다! 더 빨라지고 구슬을 더 많이 던져요!`)}
@@ -638,7 +670,7 @@ function drawCombo(){if(COMBO.n<2||COMBO.t<=0)return;const s=1+COMBO.pop*2,x=VW-
  ctx.font='44px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=8;ctx.strokeStyle='#2b1d2e';ctx.strokeText(COMBO.n+'',0,0);const g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,'#fff59a');g.addColorStop(1,'#ff9f1a');ctx.fillStyle=g;ctx.fillText(COMBO.n+'',0,0);
  ctx.font='20px "Black Han Sans", Jua, sans-serif';ctx.lineWidth=5;ctx.strokeText('콤보!',0,32);ctx.fillStyle='#fff';ctx.fillText('콤보!',0,32);ctx.fillStyle='#0006';ctx.fillRect(-40,48,80,6);ctx.fillStyle='#ffde59';ctx.fillRect(-40,48,80*Math.min(1,COMBO.t/2.2),6);ctx.restore()}
 function hitChest(ch,byW){if(ch.open)return;if(ch.lock){ch.hurt=.2;if(!byW){if(Date.now()>(ch.tip||0)){ch.tip=Date.now()+2500;toast('🔒 자물쇠 상자예요! 가까이 가서 W 키(위 버튼)를 누르면 문제가 나와요.')}return}if(Date.now()<(ch.cd||0))return;ch.cd=Date.now()+1500;sfx('chest');if(mode==='world')openCQ(CQS.lock,()=>{ch.lock=false;ch.rich=true;ch.hp=1;hitChest(ch,true)});return}ch.hp--;ch.hurt=.2;shake(4);sfx('chest');burst(ch.x,ch.y-20,'#f2c14e',8);
- if(ch.hp<=0){ch.open=true;sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
+ if(ch.hp<=0){ch.open=true;dqHit('chest');sfx('open');shake(7);burst(ch.x,ch.y-24,'#fff59a',26);const n=(ch.rich?14:6)+Math.floor(Math.random()*6);
   for(let i=0;i<n;i++)coins.push({x:ch.x,y:ch.y-30,ox:ch.x,oy:ch.y-30,vx:(Math.random()-.5)*220,vy:-380-Math.random()*300,got:false,fall:true,t:0});
   if(ch.rich||Math.random()<.3){P.pot++;pop(ch.x,ch.y-90,'물약 +1','#5ad19a',1.2)}if(Math.random()<.05){const pk=rollPet();if(!hasPet(pk)){givePet(pk);toast(`보물상자에서 [${PETS[pk].g}] ${PETS[pk].n}이(가) 튀어나왔다! 펫이 생겼어요.`);sfx('gold')}}pop(ch.x,ch.y-70,'보물상자!','#ffde59',1.2);hud()}}
 function drawChest(ch,now){const x=ch.x,y=ch.y,j=ch.hurt>0?Math.sin(now/20)*3:0;ctx.save();ctx.translate(x+j,y);
@@ -925,14 +957,14 @@ cv.addEventListener('pointerdown',()=>{focused=true;window.focus()});
 function potion(){if(!P)return;if(P.pot<=0){toast('물약이 없어요. 상인에게 살 수 있어요.');return false}if(P.hp>=maxhp()){toast('HP가 이미 가득 찼어요.');return false}P.pot--;P.hp=Math.min(maxhp(),P.hp+Math.round(maxhp()*.5));save();hud();pop(H.x,H.y-70,'HP 회복','#5ad19a');return true}
 
 /* ---------- HUD ---------- */
-function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat"><b>${esc(P.nick||HN())} Lv ${P.lv}</b></span>
+function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&achById(P.title)?`<span style="color:var(--gold)">[${esc(achById(P.title).t)}]</span> `:''}<b>${esc(P.nick||HN())} Lv ${P.lv}</b></span>
 <span class="stat">HP <span class="bar"><i style="width:${P.hp/maxhp()*100}%"></i></span> ${P.hp}/${maxhp()}</span>
 <span class="stat">EXP <span class="bar e"><i style="width:${P.exp/need()*100}%"></i></span> ${P.exp}/${need()}</span>
 <span class="stat">코인 <b>${P.coin}</b></span>
 <span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>${MI===ENDLESS||(P.streak|0)>0?`<span class="stat" style="color:#ffb347">🔥 연속 정답 <b>${P.streak|0}</b>${MI===ENDLESS?` · 탑 공격 +${strkPct()}%`:''}</span>`:''}
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
-${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
-$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
+${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
+$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
 
 /* ---------- 레벨업 시험 ---------- */
 let Q=null;
@@ -1039,7 +1071,7 @@ function openCQ(o,onOk){if(mode!=='world')return;mode='quiz';clearKeys();Q={stat
 function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';streakHit(ok);
  $('#qc').querySelectorAll('input,button').forEach(e=>e.disabled=true);
  const b=document.createElement('button');b.className='pri';b.style.marginTop='10px';b.id='nxt';
- if(ok){P.ok++;fb.className='fb on ok';fb.textContent=`정답! ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
+ if(ok){P.ok++;dqHit('qok');fb.className='fb on ok';fb.textContent=`정답! ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n${o.okMsg}`;const f=Q.ok;b.textContent='계속하기 (Enter)';b.onclick=()=>{closeQuiz();if(f)f()};sfx('open')}
  else{P.ng++;fb.className='fb on no';fb.textContent=`아쉬워요! 정답은 ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}\n\n풀이\n${q.s}${o.noMsg?'\n\n'+o.noMsg:''}`;
   if(o.retry){b.textContent='다른 문제로 다시 도전 (Enter)';b.onclick=()=>{Q.state='ask';renderQ(Q.q=pick(o.gens)())}}else{b.textContent='계속하기 (Enter)';b.onclick=closeQuiz}}
  fb.appendChild(document.createElement('br'));fb.appendChild(b);save();hud();setTimeout(()=>b.focus(),50)}
@@ -1606,21 +1638,21 @@ function teacherGift(r,back,backFresh){const a=r.a,c=r.k===0?a.cur:a.others[r.k-
  const pets=Object.keys(PETS);
  T0.innerHTML=`<div style="width:100%;max-width:640px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">🎁 선물하기 · ${esc(r.id)} · ${esc(c.nick||'')}</h2>
  <p style="color:var(--dim);font-size:14px;margin:0 0 8px">지금 가진 것에 <b>더해 줘요</b>. (예: 코인 500 → 학생 코인이 500개 늘어나요)</p>
- <div class="row" style="flex-wrap:wrap;gap:10px">${num('g_coin','코인 +',10000000)}${num('g_pot','회복 물약 +',999)}${num('g_lv','레벨 +',100000)}${num('g_batk','⚔️ 공격력 +',1000000)}${num('g_bdef','🛡 방어력 +',1000000)}</div>
+ <div class="row" style="flex-wrap:wrap;gap:10px">${num('g_coin','코인 +',10000000)}${num('g_pot','회복 물약 +',999)}${num('g_lv','레벨 +',100000)}${num('g_batk','⚔️ 공격력 +',1000000)}${num('g_bdef','🛡 방어력 +',1000000)}${num('g_sp','⭐ 별 조각 +',100000)}</div>
  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${sel('g_w','무기 주기',WEAP)}${sel('g_a','방어구 주기',ARM)}<label style="display:flex;flex-direction:column;font-size:14px">펫 주기<select id="g_p"><option value="">주지 않기</option>${pets.map(k=>`<option value="${k}">${esc(PETS[k].n)}</option>`).join('')}</select></label></div>
  <p id="g_msg" style="min-height:1.4em;color:var(--gold);text-align:center"></p>
  <div class="row" style="justify-content:center"><button class="pri" id="g_go" style="font-size:20px">🎁 선물 보내기</button><button id="g_back">돌아가기</button></div>
  <p style="color:var(--dim);font-size:14px">※ 받은 무기·방어구는 학생 가방에 들어가요. 학생이 게임을 켜 두었다면 20초 안에, 꺼져 있으면 다음에 켤 때 받아요.</p></div>`;
  $('#g_back').onclick=back;
  $('#g_go').onclick=async()=>{const n=id=>Math.max(0,Math.floor(+$('#'+id).value||0)),w=$('#g_w').value,ar=$('#g_a').value,pt=$('#g_p').value;
-  const add={coin:Math.min(n('g_coin'),10000000),pot:Math.min(n('g_pot'),999),lv:Math.min(n('g_lv'),100000),batk:Math.min(n('g_batk'),1000000),bdef:Math.min(n('g_bdef'),1000000)},give={w:w===''?[]:[+w],a:ar===''?[]:[+ar],pets:pt?[pt]:[]};
-  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent='선물할 것을 골라 주세요.';return}
+  const add={coin:Math.min(n('g_coin'),10000000),pot:Math.min(n('g_pot'),999),lv:Math.min(n('g_lv'),100000),batk:Math.min(n('g_batk'),1000000),bdef:Math.min(n('g_bdef'),1000000),sp:Math.min(n('g_sp'),100000)},give={w:w===''?[]:[+w],a:ar===''?[]:[+ar],pets:pt?[pt]:[]};
+  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!add.sp&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent='선물할 것을 골라 주세요.';return}
   $('#g_go').disabled=true;$('#g_msg').textContent='보내는 중…';
   try{if(r.rankOnly)await teacherPatch(r,{add,give});else{applyGift(c,{add,give});c.st=Date.now();if(a.cur)a.cur.st=Date.now();await teacherWrite(r.uid,a)}
    $('#g_msg').textContent='선물을 보냈어요!';setTimeout(backFresh,700)}catch(e){$('#g_go').disabled=false;$('#g_msg').textContent=e.code===403?'보낼 권한이 없어요. 새 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(e,'선물')}}}
 function applyGift(c,{set={},add={},give={}}){const arr=['ow','oa','pets','twr'];
  for(const k in set){if(arr.includes(k))c[k]=[...new Set([...(c[k]||[]),...(set[k]||[])])].sort((x,y)=>x>y?1:-1);else c[k]=set[k]}
- c.coin=(c.coin|0)+(add.coin|0);c.pot=(c.pot|0)+(add.pot|0);if(add.lv){c.lv=(c.lv|0)+add.lv;c.exp=0}if(add.batk)c.batk=(c.batk|0)+add.batk;if(add.bdef)c.bdef=(c.bdef|0)+add.bdef;
+ c.coin=(c.coin|0)+(add.coin|0);c.pot=(c.pot|0)+(add.pot|0);if(add.lv){c.lv=(c.lv|0)+add.lv;c.exp=0}if(add.batk)c.batk=(c.batk|0)+add.batk;if(add.bdef)c.bdef=(c.bdef|0)+add.bdef;if(add.sp)c.sp=(c.sp|0)+add.sp;
  if(give.w&&give.w.length)c.ow=[...new Set([0,...(c.ow||[]),...give.w])].sort((x,y)=>x-y);if(give.a&&give.a.length)c.oa=[...new Set([0,...(c.oa||[]),...give.a])].sort((x,y)=>x-y);
  if(give.pets&&give.pets.length){c.pets=[...new Set([...(c.pets||[]),...give.pets])];if(!c.pet)c.pet=c.pets[0]}
  if(c.clear){c.ending=true;c.max=Math.max(c.max|0,KING)}return c}
@@ -1736,6 +1768,7 @@ addEventListener('keydown',e=>{
   else if(c==='KeyT')openWarp();
   else if(c==='KeyH')openTut(0);
   else if(c==='KeyB')openBag();
+  else if(c==='KeyO')openQuest();
   else if(c==='KeyQ')openStudy();
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
@@ -1755,7 +1788,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216124616';
+const BUILD='b1216125004';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
