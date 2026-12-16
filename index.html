@@ -1563,10 +1563,11 @@ function tvMatch(r,q){const ws=String(q||'').toLowerCase().split(/\s+/).filter(B
  const job=JOBS[r.job]?JOBS[r.job].n||'':'',cls=String(r.cls),cn=cls.replace(/[^0-9]/g,' ').trim().split(/\s+/);
  const hay=[r.id,r.nick,r.school,cls,job,'lv'+r.lv,'레벨'+r.lv,r.floor?r.floor+'층':'',cn.length>=2?cn[0]+'-'+cn[1]:'',r.rankOnly?'랭킹 기기':'',r.id].join('|').toLowerCase().replace(/\s+/g,'');
  const ch=choOf(hay);return ws.every(w=>/^\d+$/.test(w)?(String(r.lv)===w||cn.includes(w)||String(r.floor)===w):hay.includes(w)||(/^[ㄱ-ㅎ]+$/.test(w)&&ch.includes(w)))}
-let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){
+let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){try{await teacherView0(back,sortBy,q,fresh)}catch(e){console.error(e);const T0=$('#trow');T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">학생 기록을 보여 주다가 문제가 생겼어요.<br><span style="font-size:13px;opacity:.8">(오류: ${esc(String(e&&e.message||e).slice(0,120))})</span></p><button id="tvr2" class="pri">다시 해 보기</button> <button id="tvb2">돌아가기</button></div>`;$('#tvr2').onclick=()=>teacherView(back,sortBy,'',true);$('#tvb2').onclick=back}}
+async function teacherView0(back,sortBy='lv',q='',fresh=true){
  const T0=$('#trow');let docs=[],tok='';if(fresh||!TVROWS){T0.innerHTML='<p style="text-align:center">학생 기록을 불러오는 중…</p>';
  try{for(let pg=0;pg<10;pg++){const j=await fs(`/saves?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);docs=docs.concat(j.documents||[]);tok=j.nextPageToken;if(!tok)break}}
- catch(e){TVROWS=null;T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'선생님 보기 규칙이 아직 서버에 없어요. 새 규칙을 붙여 넣고 [게시]를 눌렀는지 확인해 주세요.':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
+ catch(e){TVROWS=null;T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'서버가 선생님 보기를 거절했어요. ① [돌아가기] → [로그아웃] → 선생님 아이디로 다시 로그인한 뒤 해 보세요. ② 그래도 안 되면 새 서버 규칙을 붙여 넣고 [게시]해 주세요. <span style="font-size:13px;opacity:.8">(오류 코드: 403)</span>':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
  const rows0=[],pend={};for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;if(j&&j.patch&&!j.cur){pend[d.name.split('/').pop()]=j.patch;continue}const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id='acct'in a?(a.acct||'(아이디 없음)'):'(예전 저장)',uid=d.name.split('/').pop();
   [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,job:c.job||'',st:c.st||+o.t||0})})}catch(e){}}
  /* 서버 저장이 없는 학생도 랭킹 기록으로 보여 주기 */
@@ -1754,7 +1755,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216035153';
+const BUILD='b1216040232';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';

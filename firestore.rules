@@ -7,7 +7,6 @@ service cloud.firestore {
     // 선생님 아이디로 로그인했는지
     function isTeacher() {
       return request.auth != null
-        && request.auth.token.firebase.sign_in_provider == 'password'
         && request.auth.token.email == 'tch_rpvl5l@wonju-7e786.firebaseapp.com';
     }
 
