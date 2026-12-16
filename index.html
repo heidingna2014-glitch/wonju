@@ -1513,14 +1513,14 @@ function acctMsg0(e){const m=String(e&&e.message||'');
  if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 선생님께 알려 주세요.';
  return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
 async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);const r=j&&j.cur!==undefined?j:{cur:j,others:[]};r.t=+o.t||0;if(r.del){r.cur=null;r.others=[]}return r}catch(e){if(e.code===404)return null;throw e}}
-async function cloudPush(force){if(!ACCT.id||!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0||d0==='null')return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id});if(!force&&d===ACCT.last)return;
+async function cloudPush(force){if(!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0||d0==='null')return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id||''});if(!force&&d===ACCT.last)return;
  await fbAuth();const t=Date.now();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})});ACCT.last=d;ACCT.ct=t;ACCT.err=''}
 const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
 /* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
 function cloudWiped(){backupLocal('선생님 지우기 전');try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}P=null;ACCT.last='';$('#menu').classList.remove('on');$('#battle').classList.remove('on');mode='title';$('#title').classList.add('on');titleScreen();setTimeout(()=>alert('선생님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.'),200)}
-async function cloudTick(){if(!ACCT.id||!P||ACCT.busy||!['world','title','menu'].includes(mode))return;let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
+async function cloudTick(){if(!P||ACCT.busy||!['world','title','menu'].includes(mode))return;let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
  if(c&&c.del&&c.t>(ACCT.ct||0)){ACCT.ct=c.t;cloudWiped();return}
- if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(c.cur.st||0)>=(P.st||0))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
+ if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(ACCT.id&&(c.cur.st||0)>=(P.st||0)))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
  await cloudPush(false)}
 function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
 async function acctSignup(id,pw){await fbAuth();let j;
@@ -1541,31 +1541,44 @@ async function acctLogin(id,pw){const j=await authCall('signInWithPassword',{ema
  return'로그인했어요! 새로 시작하면 이 아이디에 저장돼요.'}
 async function acctLogout(){backupLocal('로그아웃 전');try{await cloudPush(true)}catch(e){}if(NET.team)await teamLeave().catch(()=>{});
  try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY);localStorage.removeItem('wonju-fb-rt')}catch(e){}ACCT.id='';ACCT.last='';NET.tok=null;NET.uid=null;NET.exp=0;P=null}
-async function cloudSyncAtStart(){if(!ACCT.id)return;try{const c=await cloudGet();const l=load();if(c)ACCT.ct=Math.max(ACCT.ct||0,c.t);
+async function cloudSyncAtStart(){if(!ACCT.id&&!ONLINE())return;try{const c=await cloudGet();const l=load();if(c)ACCT.ct=Math.max(ACCT.ct||0,c.t);
  if(c&&c.del&&l&&c.t>(l.st||0)){backupLocal('선생님 지우기 전');try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}if($('#title').classList.contains('on')&&$('#tnew'))titleScreen();return}
  if(c&&c.cur&&(!l||(c.cur.st||0)>(l.st||0))){useCloud(c);if($('#title').classList.contains('on')&&$('#tnew'))titleScreen()}
  else if(l)ACCT.last=''}catch(e){ACCT.err=acctMsg(e)}}
-setInterval(()=>{if(ACCT.id&&P)cloudTick().catch(e=>ACCT.err=acctMsg(e))},20000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ACCT.id&&P)cloudTick().catch(()=>{})});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ACCT.id&&P)cloudPush(false).catch(()=>{})});
+setInterval(()=>{if(P&&ONLINE())cloudTick().catch(e=>ACCT.err=acctMsg(e))},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&ONLINE())cloudTick().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&P&&ONLINE())cloudPush(false).catch(()=>{})});
+const ONLINE=()=>/^https?:$/.test(location.protocol);
+let TVT=0;
+/* 선생님 찾기: 띄어쓰기 무시, 초성(ㄴㅂㅋ) 찾기, 여러 낱말은 모두 맞는 것만 */
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';const choOf=t=>[...t].map(ch=>{const k=ch.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:ch}).join('');
+function tvMatch(r,q){const ws=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length)return true;
+ const job=JOBS[r.job]?JOBS[r.job].n||'':'',cls=String(r.cls),cn=cls.replace(/[^0-9]/g,' ').trim().split(/\s+/);
+ const hay=[r.id,r.nick,r.school,cls,job,'lv'+r.lv,'레벨'+r.lv,r.floor?r.floor+'층':'',cn.length>=2?cn[0]+'-'+cn[1]:'',r.rankOnly?'랭킹 기기':'',r.id].join('|').toLowerCase().replace(/\s+/g,'');
+ const ch=choOf(hay);return ws.every(w=>/^\d+$/.test(w)?(String(r.lv)===w||cn.includes(w)||String(r.floor)===w):hay.includes(w)||(/^[ㄱ-ㅎ]+$/.test(w)&&ch.includes(w)))}
 let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){
  const T0=$('#trow');let docs=[],tok='';if(fresh||!TVROWS){T0.innerHTML='<p style="text-align:center">학생 기록을 불러오는 중…</p>';
  try{for(let pg=0;pg<10;pg++){const j=await fs(`/saves?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);docs=docs.concat(j.documents||[]);tok=j.nextPageToken;if(!tok)break}}
  catch(e){TVROWS=null;T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'선생님 보기 규칙이 아직 서버에 없어요. 새 규칙을 붙여 넣고 [게시]를 눌렀는지 확인해 주세요.':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
- const rows0=[];for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id=a.acct||'(예전 저장)',uid=d.name.split('/').pop();
-  [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,st:c.st||+o.t||0})})}catch(e){}}
- TVROWS=rows0}const rows=TVROWS;const ac=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0,ql=q.trim().toLowerCase();
- let L=rows.filter(r=>!ql||[r.id,r.nick,r.school,r.cls].some(x=>String(x).toLowerCase().includes(ql)));
+ const rows0=[];for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id='acct'in a?(a.acct||'(아이디 없음)'):'(예전 저장)',uid=d.name.split('/').pop();
+  [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,job:c.job||'',st:c.st||+o.t||0})})}catch(e){}}
+ /* 서버 저장이 없는 학생도 랭킹 기록으로 보여 주기 */
+ try{const have=new Set(rows0.map(r=>r.uid)),seen=new Set(rows0.map(r=>r.uid+'|'+r.nick));for(const k of await pullRanks()){const uid=String(k.id).split('_')[0];if(have.has(uid)||seen.has(uid+'|'+(k.nick||'')))continue;seen.add(uid+'|'+(k.nick||''));
+  rows0.push({uid,rank:k.id,rankOnly:true,id:'(기기에만 저장)',main:true,nick:k.nick||'',school:k.school||'',cls:k.cls||'',lv:k.lv|0,ok:k.ok|0,ng:k.ng|0,floor:k.floor|0,clear:true,coin:0,job:k.job||'',st:Date.parse(k.t)||0})}}catch(e){}
+ TVROWS=rows0}const rows=TVROWS;const ac=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0;
+ let L=rows.filter(r=>tvMatch(r,q));
  const S={lv:(a,b)=>b.lv-a.lv,acc:(a,b)=>ac(b)-ac(a)||b.ok-a.ok,floor:(a,b)=>b.floor-a.floor,name:(a,b)=>a.nick.localeCompare(b.nick,'ko'),recent:(a,b)=>b.st-a.st,cls:(a,b)=>(a.school+a.cls).localeCompare(b.school+b.cls,'ko')||a.nick.localeCompare(b.nick,'ko')};L.sort(S[sortBy]||S.lv);
  const when=t=>{if(!t)return'';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
  const sb=(k,n)=>`<button data-s="${k}" ${sortBy===k?'class="pri"':''}>${n}</button>`;
- T0.innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 4px;text-align:center">👩‍🏫 학생 기록 보기 <span style="font-size:16px;color:var(--dim)">(아이디로 로그인한 학생만 · ${new Set(rows.map(r=>r.id)).size}명, 캐릭터 ${rows.length}개)</span></h2>
- <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="찾기 (아이디·이름·학교·반)" value="${esc(q)}" style="flex:1;min-width:160px"><button id="tvr">새로고침</button><button id="tvb">돌아가기</button></div>
+ T0.innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 4px;text-align:center">👩‍🏫 학생 기록 보기 <span style="font-size:16px;color:var(--dim)">(전체 캐릭터 ${rows.length}개${q.trim()?` · 찾은 것 ${L.length}개`:''})</span></h2>
+ <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="🔍 찾기: 이름·아이디·학교·반·레벨 (예: 나벌키, ㄴㅂㅋ, 1반, 묘곡 6-1)" value="${esc(q)}" style="flex:1;min-width:220px"><button id="tvr">새로고침</button><button id="tvb">돌아가기</button></div>
  <div class="scroll" style="margin-top:8px;max-height:52vh;overflow:auto"><table class="rk" style="font-size:14px;white-space:nowrap"><thead><tr><th>아이디</th><th>이름(별명)</th><th>학교</th><th>반</th><th>레벨</th><th>정확도</th><th>맞힘/틀림</th><th>무한의 탑</th><th>마왕</th><th>코인</th><th>마지막 저장</th><th>선생님</th></tr></thead><tbody>
- ${L.map(r=>`<tr><td>${esc(r.id)}${r.main?'':' <span style="color:var(--dim)">(다른 캐릭터)</span>'}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls)}</td><td>${r.lv}</td><td>${r.ok+r.ng?Math.round(ac(r)*100)+'%':'-'}</td><td>${r.ok} / ${r.ng}</td><td>${r.floor?r.floor+'층':'-'}</td><td>${r.clear?'👑':''}</td><td>${r.coin}</td><td>${when(r.st)}</td><td><button data-ed="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">✏️ 고치기</button>${r.main?` <button class="red" data-dl="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🗑 지우기</button>`:''}</td></tr>`).join('')||'<tr><td colspan="12">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
- <p style="color:var(--dim);font-size:14px;margin:6px 0 0">※ 아이디 없이 하는 학생의 기록은 그 학생 기기에만 있어서 여기에 나오지 않아요. 아이디 칸이 "(예전 저장)"이면 오늘 업데이트 전에 마지막으로 저장한 학생이에요. 다음에 저장하면 아이디가 보여요.</p></div>`;
+ ${L.map(r=>`<tr><td>${esc(r.id)}${r.main?'':' <span style="color:var(--dim)">(다른 캐릭터)</span>'}${r.rankOnly?' <span style="color:var(--dim)">(랭킹 기록)</span>':''}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls)}</td><td>${r.lv}</td><td>${r.ok+r.ng?Math.round(ac(r)*100)+'%':'-'}</td><td>${r.ok} / ${r.ng}</td><td>${r.floor?r.floor+'층':'-'}</td><td>${r.clear?'👑':''}</td><td>${r.rankOnly?'-':r.coin}</td><td>${when(r.st)}</td><td>${r.rankOnly?'<span style="font-size:13px;color:var(--dim)">다음 접속 때 고치기 가능</span>':`<button data-ed="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">✏️ 고치기</button>`}${r.main?` <button class="red" data-dl="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🗑 지우기</button>`:''}</td></tr>`).join('')||'<tr><td colspan="12">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
+ <p style="color:var(--dim);font-size:14px;margin:6px 0 0">※ 이제 아이디 없이 하는 학생도 게임을 하면 자동으로 여기에 나와요("(아이디 없음)"). "(기기에만 저장)·(랭킹 기록)"은 오늘 업데이트 전에 마지막으로 한 학생이라 랭킹 기록만 보여요. 그 학생이 게임을 한 번 더 켜면 모든 기록이 보이고 고칠 수도 있어요.</p></div>`;
  T0.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>teacherView(back,b.dataset.s,$('#tvq').value,false));$('#tvr').onclick=()=>teacherView(back,sortBy,$('#tvq').value);$('#tvb').onclick=back;
  $('#tvq').onkeydown=e=>{if(e.key==='Enter')teacherView(back,sortBy,$('#tvq').value,false)};
+ $('#tvq').oninput=e=>{if(e.isComposing)return;clearTimeout(TVT);TVT=setTimeout(()=>{const v=$('#tvq').value;teacherView(back,sortBy,v,false).then(()=>{const i=$('#tvq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}})},250)};
+ $('#tvq').addEventListener('compositionend',()=>$('#tvq').oninput({}));
  const again=(fresh)=>teacherView(back,sortBy,$('#tvq')?$('#tvq').value:q,fresh);
  T0.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>teacherEdit(L[+b.dataset.ed],()=>again(false),()=>again(true)));
  T0.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.dl];if(r.uid===NET.uid){b.textContent='선생님 자신의 기록은 지울 수 없어요';return}if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=`'${r.nick}' 정말 지울까요? 한 번 더`;return}
@@ -1696,7 +1709,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216013523';
+const BUILD='b1216014105';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
@@ -1708,6 +1721,12 @@ function kjLv(){try{if(location.hash!=='#k-50fa44a0f6')return;history.replaceSta
  if(n){const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last=''}}
  setTimeout(()=>{titleScreen();alert(n?"'긴주' 캐릭터를 레벨 80으로 바꿨어요.":"이 기기에 '긴주' 캐릭터가 없어요. 긴주가 게임하던 기기에서 열어 주세요.")},300)}catch(e){}}
 kjLv();
+function nbk70(){try{if(location.hash!=='#f-4ad75558dd')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 탑 70층 전');const NM='나벌키',fix=c=>{c.floor=Math.max(c.floor|0,70);c.clear=true;c.ending=true;c.max=Math.max(c.max|0,KING);c.twr=[...new Set([...(c.twr||[]),...TWR.map(t=>t.f).filter(f=>f<=70)])];c.st=Date.now();return c};let n=0;
+ const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
+ const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
+ if(n){const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id||ONLINE())cloudPush(true).catch(()=>{});P=null}else{ACCT.last=''}}
+ setTimeout(()=>{titleScreen();alert(n?"'나벌키' 캐릭터의 무한의 탑 기록을 70층으로 바꿨어요.":"이 기기에 '나벌키' 캐릭터가 없어요. 나벌키로 게임하던 기기에서 열어 주세요.")},300)}catch(e){}}
+nbk70();
 function nbkMax(){try{if(location.hash!=='#x-ba82d219af')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 최강 만들기 전');const NM='나벌키';
  const fix=c=>{Object.assign(c,{lv:1000,exp:0,ok:Math.max(c.ok|0,1),ng:0,floor:Math.max(c.floor|0,50),clear:true,ending:true,max:KING,tut:true,w:WEAP.length-1,a:ARM.length-1,wup:UPMAX,aup:UPMAX,ra:5,rh:5,boots:1,feather:1,mag:1,pet:'gold'});
   c.ow=WEAP.map((_,i)=>i);c.oa=ARM.map((_,i)=>i);c.pets=Object.keys(PETS);c.pl=Object.assign({},c.pl||{});for(const k of c.pets)c.pl[k]=PETMAX;c.twr=TWR.map(t=>t.f).filter(f=>f<=50);c.st=Date.now();return c};
