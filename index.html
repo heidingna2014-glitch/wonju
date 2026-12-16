@@ -1562,7 +1562,12 @@ async function cloudTick(){if(!P||ACCT.busy||!['world','title','menu'].includes(
  if(c&&c.del&&c.t>(ACCT.ct||0)){ACCT.ct=c.t;cloudWiped();return}
  if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(ACCT.id&&(c.cur.st||0)>=(P.st||0)))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
  await cloudPush(false)}
-function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else localStorage.removeItem(KEY);saveChars(c.others||[]);ACCT.last=JSON.stringify(c)}catch(e){}}
+function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);
+ /* 캐릭터 목록 합치기: 이 기기에만 있는 캐릭터는 절대 지우지 않아요 (선생님이 지운 경우만 빼고) */
+ let others=(c.others||[]).filter(x=>x&&typeof x==='object');if(!c.del){const cid=x=>String(x&&x.id||'');const have=new Set([c.cur,...others].filter(Boolean).map(cid));
+  for(const x of [load(),...loadChars()])if(x&&typeof x==='object'&&!have.has(cid(x))){others.push(x);have.add(cid(x))}}
+ if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else if(c.del)localStorage.removeItem(KEY);else if(others.length){localStorage.setItem(KEY,JSON.stringify(others.shift()))}
+ saveChars(others);ACCT.last=JSON.stringify(c)}catch(e){}}
 async function acctSignup(id,pw){await fbAuth();let j;
  try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
  catch(e){if(!/OPERATION_NOT_ALLOWED|verify/i.test(e.message)||/PASSWORD_LOGIN_DISABLED/.test(e.message))throw e;
@@ -1717,6 +1722,7 @@ function acctScreen(back){
  draw()}
 /* ===== 업데이트 소식: 새 버전마다 맨 위에 한 줄 추가 (id가 바뀌면 모든 기기에서 한 번 보여요) ===== */
 const NEWS=[
+ {id:'n20261216c',d:'12월 16일',t:'캐릭터 보호 기능',L:['👥 여러 기기나 창에서 게임해도 <b>캐릭터가 사라지지 않게</b> 고쳤어요. 서버 기록을 불러올 때 이 기기에만 있는 캐릭터도 함께 지켜요.']},
  {id:'n20261216b',d:'12월 16일',t:'끝없는 도전이 생겼어요!',L:['📜 <b>오늘의 미션</b>: 날마다 새 미션 3개가 나와요. 하나 끝낼 때마다 코인과 ⭐ 별 조각을 받고, 셋 다 끝내면 별 조각 3개를 더 받아요.','⭐ <b>별 강화</b>: 별 조각과 코인으로 ★을 끝없이 올릴 수 있어요. ★ 하나마다 공격력·방어력·체력이 4%씩 올라요.','🏆 <b>업적과 칭호</b>: 탑 층수·정답 수·연속 정답 같은 목표 18개! 이루면 칭호를 받아 이름 앞에 달 수 있어요.','🗼 무한의 탑 몬스터 체력이 낮아지고, 포털 앞은 언제나 평평한 땅이 됐어요. T 키로 원하는 탑 층에 바로 갈 수 있어요.','👿 마왕이 훨씬 강해졌어요. 강한 용사일수록 마왕도 강해져요!','👉 화면 위 <b>📜 미션</b> 버튼이나 <b>O 키</b>로 열어 보세요.']}
 ];
 function newsShow(all){try{const seen=localStorage.getItem('wonju-news')||'';let L=NEWS;if(!all){const k=NEWS.findIndex(n=>n.id===seen);L=k<0?NEWS.slice(0,1):NEWS.slice(0,k)}if(!L.length)return;
@@ -1800,7 +1806,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216125322';
+const BUILD='b1216131151';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
@@ -1833,6 +1839,17 @@ function nbkMax(){try{if(location.hash!=='#x-ba82d219af')return;history.replaceS
  const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last=''}
  setTimeout(()=>{titleScreen();alert("'나벌키'를 레벨 1000, 정답률 100%, 무한의 탑 50층으로 바꾸고, 가장 좋은 무기·방어구(+30 강화)·장신구와 황금 돌돌이(최고 레벨)를 장착했어요.")},300)}catch(e){}}
 nbkMax();
+async function nbkBack(){try{if(location.hash!=='#v-473c089945')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 되찾기 전');const NM='나벌키';
+ const cands=[];const add=x=>{if(x&&typeof x==='object'&&x.nick===NM)cands.push(x)};const pj=v=>{try{return JSON.parse(v)}catch(e){return null}};
+ add(load());loadChars().forEach(add);for(const b of backupList()){add(pj(b.sv));(pj(b.ch)||[]).forEach(add)}add(pj(localStorage.getItem(BKEY)));
+ try{if(ONLINE()){const c=await cloudGet();if(c){add(c.cur);(c.others||[]).forEach(add)}}}catch(e){}
+ cands.sort((a,b)=>(b.lv|0)-(a.lv|0)||(b.st||0)-(a.st||0));const base=cands[0]?JSON.parse(JSON.stringify(cands[0])):Object.assign(NEW(),{id:'w15s80t2',nick:NM,school:'묘곡초',cls:'6학년 1반',job:'mage',ok:67});
+ Object.assign(base,{lv:Math.max(base.lv|0,1000),exp:0,ok:Math.max(base.ok|0,67),ng:0,floor:Math.max(base.floor|0,100),clear:true,ending:true,max:KING,tut:true,w:WEAP.length-1,a:ARM.length-1,wup:UPMAX,aup:UPMAX,ra:5,rh:5,boots:1,feather:1,mag:1,pet:base.pet||'gold'});
+ base.ow=WEAP.map((_,i)=>i);base.oa=ARM.map((_,i)=>i);base.pets=Object.keys(PETS);base.pl=Object.assign({},base.pl||{});for(const k of base.pets)base.pl[k]=PETMAX;base.twr=TWR.map(t=>t.f);base.st=Date.now();
+ const cur=load(),L=loadChars().filter(x=>x.nick!==NM);if(cur&&cur.nick!==NM)L.unshift(cur);saveChars(L);localStorage.setItem(KEY,JSON.stringify(base));
+ P=Object.assign(NEW(),base);P.hp=maxhp();save();saveRank();if(ACCT.id||ONLINE())await cloudPush(true).catch(()=>{});P=null;
+ setTimeout(()=>{titleScreen();alert(`'나벌키'를 되찾았어요! (레벨 ${base.lv}, 무한의 탑 ${base.floor}층, 최강 장비·펫${cands.length?', 예전 기록에서 찾은 코인·별 강화 등 그대로':''}) 이어하기를 누르세요. 다른 캐릭터들은 '캐릭터 바꾸기'에 그대로 있어요.`)},300)}catch(e){alert('되찾기 중 문제가 생겼어요: '+e.message)}}
+nbkBack();
 function nbkRestore(){try{if(location.hash!=='#r-0ff4f8708d')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 되살리기 전');
  const cur=load();if(cur&&cur.nick!=='나벌키'){const L=loadChars();L.unshift(cur);saveChars(L)}
  const c=Object.assign(NEW(),cur&&cur.nick==='나벌키'?cur:{},{id:'w15s80t2',nick:'나벌키',school:'묘곡초',cls:'6학년 1반',job:'mage',lv:10000,exp:0,ok:67,ng:0,floor:47,clear:true,ending:true,max:KING,tut:true});
