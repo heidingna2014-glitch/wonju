@@ -20,7 +20,7 @@ service cloud.firestore {
         && isStr(request.resource.data.nick, 12)
         && isStr(request.resource.data.school, 20)
         && isStr(request.resource.data.cls, 12)
-        && isInt(request.resource.data.lv, 1, 300)
+        && isInt(request.resource.data.lv, 1, 10000000)
         && isInt(request.resource.data.ok, 0, 100000)
         && isInt(request.resource.data.ng, 0, 100000)
         && request.resource.data.t == request.time;

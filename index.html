@@ -1292,8 +1292,9 @@ const netMsg=(e,w)=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e
 /* 명예의 전당 */
 const cut=(s,n)=>String(s||'').trim().slice(0,n);
 async function pushRank(){if(!P||!P.nick||!P.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
- const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(300,P.lv|0),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0};
- await fs(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:`${FSN}/ranks/${id}`,fields:encF(f)},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})}).catch(async e=>{throw e});
+ const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(10000000,Math.max(1,P.lv|0)),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0,title:P.title&&achById(P.title)?achById(P.title).t:'',star:P.star|0};
+ const put=f=>fs(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:`${FSN}/ranks/${id}`,fields:encF(f)},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})});
+ try{await put(f)}catch(e){if(e.code===403&&f.lv>300){f.lv0=f.lv;f.lv=300;await put(f)}else throw e}
  }catch(e){console.log('rank',e.message)}}
 async function pullRanks(){let out=[],tok='';for(let pg=0;pg<5;pg++){const r=await fetch(`${FSB}/ranks?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}&key=${FB.key}`);const j=await r.json();if(!r.ok){const e=new Error(j.error&&j.error.status||'HTTP');e.code=r.status;throw e}
  for(const d of j.documents||[]){const o=decF(d.fields);o.id=d.name.split('/').pop();out.push(o)}tok=j.nextPageToken;if(!tok)break}return out}
@@ -1444,6 +1445,10 @@ async function lobbyTick(){if(!LB||LB.busy)return;LB.busy=true;const L=LB;
 const loadRanks=()=>{try{return JSON.parse(localStorage.getItem(RKEY))||[]}catch(e){return[]}};
 function saveRank(){if(!P||!P.nick||!P.clear)return;const L=loadRanks().filter(r=>r.id!==P.id);L.push({id:P.id,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,hero:P.hero});try{localStorage.setItem(RKEY,JSON.stringify(L.slice(-500)))}catch(e){}pushRank()}
 const acc=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0;
+/* 학교 이름 맞추기: '서울묘곡초등학교', '묘곡초등학교', '묘곡 초' → '묘곡초' */
+const schoolKey=x=>String(x||'').replace(/\s+/g,'').replace(/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)(특별시|광역시|특별자치시|특별자치도|도)?/,'').replace(/초등학교$/,'초').replace(/(국민|초등)학교$/,'초')||String(x||'');
+const clsKey=x=>{const m=String(x||'').match(/(\d+)\D+(\d+)/);return m?m[1]+'-'+m[2]:String(x||'').replace(/\s+/g,'')};
+const rLv=r=>Math.max(r.lv|0,r.lv0|0);
 let RANKC=null;
 function openRank(scope,by,fresh){
  if(!P.nick){openRegister();return}
@@ -1452,14 +1457,16 @@ function openRank(scope,by,fresh){
  showRank(scope,by)}
 function showRank(scope,by){
  const myId=NET.uid?NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24):P.id;
- let L=RANKC.L.slice();if(RANKC.on&&P.clear&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor});
- if(scope==='school')L=L.filter(r=>r.school===P.school);if(scope==='cls')L=L.filter(r=>r.school===P.school&&r.cls===P.cls);
- L.sort(by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||b.lv-a.lv:(a,b)=>b.lv-a.lv||acc(b)-acc(a));
+ let L=RANKC.L.slice();if(RANKC.on&&P.clear&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,star:P.star|0,title:P.title&&achById(P.title)?achById(P.title).t:''});
+ {const me=L.find(r=>r.id===myId);if(me&&P.clear){me.lv=Math.max(rLv(me),P.lv|0);me.lv0=0;me.ok=Math.max(me.ok|0,P.ok|0);me.floor=Math.max(me.floor|0,P.floor|0)}}
+ if(scope==='school')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school));if(scope==='cls')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school)&&clsKey(r.cls)===clsKey(P.cls));
+ {const seen=new Map();for(const r of L){const k=r.id;if(!seen.has(k))seen.set(k,r)}L=[...seen.values()]}
+ L.sort(by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||rLv(b)-rLv(a):by==='floor'?(a,b)=>(b.floor|0)-(a.floor|0)||rLv(b)-rLv(a):(a,b)=>rLv(b)-rLv(a)||(b.floor|0)-(a.floor|0)||acc(b)-acc(a));
  const mine=r=>r.id===myId||r.id===P.id;
- const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${r.lv}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
+ const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${r.title?`<span style="color:var(--gold);font-size:13px">[${esc(r.title)}]</span> `:''}${esc(r.nick)}</td><td>${esc(schoolKey(r.school))}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${rLv(r)}${r.star?` <span style="color:var(--gold)">★${r.star}</span>`:''}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
  const tb=(k,v,t)=>`<button data-r="${k}" data-v="${v}" class="${(k==='s'?scope:by)===v?'pri':''}">${t}</button>`;
  openMenu(`<h2>또다른 세계의 랭킹 ${RANKC.on?'<span style="font-size:16px;color:var(--hp)">● 전국 온라인</span>':''}</h2>
- <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
+ <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}${tb('b','floor','무한의 탑 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
  <div class="scroll" style="margin-top:12px"><table class="rk"><thead><tr><th>순위</th><th>이름(별명)</th><th>학교</th><th>반</th><th>직업</th><th>레벨</th><th>정답률</th><th>무한의 탑</th></tr></thead><tbody>${rows||'<tr><td colspan="8">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
  <p style="color:var(--dim);font-size:14px">${RANKC.on?'마왕을 물리친 전국 친구들의 기록이에요. 레벨업 시험을 볼 때마다 내 기록이 새로 올라가요. 진짜 이름 대신 별명을 써 주세요.':esc(RANKC.msg||'')+' 이 기기에서 마왕을 물리친 친구들의 기록이에요.'}</p>`);
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='f')openRank(scope,by,true);else if(b.dataset.r==='s')showRank(b.dataset.v,by);else showRank(scope,b.dataset.v)};
@@ -1766,6 +1773,7 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
 const NEWS=[
+ {id:'n20261216h',d:'12월 16일',t:'랭킹이 좋아졌어요',L:['🏆 랭킹에 <b>무한의 탑 순</b>이 생겼어요.','📈 레벨이 300보다 높아도 진짜 레벨이 보여요. ★별 강화와 칭호도 함께 보여요.','🏫 "묘곡초등학교", "서울묘곡초"처럼 학교 이름을 다르게 써도 <b>같은 학교로</b> 묶어서 보여 줘요.']},
  {id:'n20261216g',d:'12월 16일',t:'나벌키 님의 선물과 벌칙',L:['⚠️ 나벌키 님이 코인·레벨·공격력·방어력·별 조각을 <b>뺄 수도</b> 있고, 무기·방어구·펫을 빼앗을 수도 있어요. 규칙을 잘 지키며 게임해요!','🎁 선물이나 벌칙을 받으면 화면에 누가 무엇을 주었는지(또는 벌로 했는지)와 나벌키 님의 메시지가 떠요.']},
  {id:'n20261216f',d:'12월 16일',t:'무한의 탑이 쉬워졌어요',L:['🗼 무한의 탑 몬스터의 체력과 공격력을 낮췄어요. 높은 층일수록 더 많이 약해졌어요.']},
  {id:'n20261216e',d:'12월 16일',t:'화면이 더 예뻐졌어요',L:['🍃 맵마다 분위기가 살아나요: 숲에는 나뭇잎이 날리고, 동굴과 탑에는 반딧불이, 성에는 불티가, 하늘에는 깃털이 떠다녀요.','📱 휴대폰을 가로로 눕혔을 때 첫 화면 버튼이 잘려 보이던 문제를 고쳤어요.','🎒 별 강화를 했을 때 가방에서 보이는 "바꾸면 공격력/방어력" 숫자가 정확해졌어요.']},
@@ -1854,7 +1862,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1216133932';
+const BUILD='b1216134347';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
