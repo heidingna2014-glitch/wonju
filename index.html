@@ -1679,7 +1679,7 @@ function teacherGift(r,back,backFresh,pen){const a=r.a,c=r.k===0?a.cur:a.others[
  T0.innerHTML=`<div style="width:100%;max-width:640px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">${pen?'⚠️ 벌칙 주기':'🎁 선물하기'} · ${esc(r.id)} · ${esc(c.nick||'')}</h2>
  <div class="row" style="justify-content:center;gap:8px;margin-bottom:6px"><button id="g_m0" ${pen?'':'class="pri"'}>🎁 선물 (더하기)</button><button id="g_m1" ${pen?'class="red"':''}>⚠️ 벌칙 (빼기)</button></div>
  <p style="color:var(--dim);font-size:14px;margin:0 0 8px">${pen?'지금 가진 것에서 <b>빼요</b>. (예: 코인 500 → 학생 코인이 500개 줄어요. 0보다 작아지지는 않아요. 레벨은 1보다 낮아지지 않아요.)':'지금 가진 것에 <b>더해 줘요</b>. (예: 코인 500 → 학생 코인이 500개 늘어나요)'}</p>
- <div class="row" style="flex-wrap:wrap;gap:10px">${num('g_coin','코인 '+sg,10000000)}${num('g_pot','회복 물약 '+sg,999)}${num('g_lv','레벨 '+sg,100000)}${num('g_batk','⚔️ 공격력 '+sg,1000000)}${num('g_bdef','🛡 방어력 '+sg,1000000)}${num('g_sp','⭐ 별 조각 '+sg,100000)}</div>
+ <div class="row" style="flex-wrap:wrap;gap:10px">${num('g_coin','코인 '+sg,10000000)}${num('g_pot','회복 물약 '+sg,999)}${num('g_lv','레벨 '+sg,100000)}${num('g_batk','⚔️ 공격력 '+sg,1000000)}${num('g_bdef','🛡 방어력 '+sg,1000000)}${num('g_sp','⭐ 별 조각 '+sg,100000)}${num('g_floor','🗼 무한의 탑 층 '+sg,10000)}</div>
  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${sel('g_w',pen?'무기 빼앗기':'무기 주기',WEAP)}${sel('g_a',pen?'방어구 빼앗기':'방어구 주기',ARM)}<label style="display:flex;flex-direction:column;font-size:14px">${pen?'펫 빼앗기':'펫 주기'}<select id="g_p"><option value="">${pen?'빼앗지 않기':'주지 않기'}</option>${pets.map(k=>`<option value="${k}">${esc(PETS[k].n)}</option>`).join('')}</select></label></div>
  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><label style="display:flex;flex-direction:column;font-size:14px">보내는 사람 이름<input id="g_from" maxlength="12" style="width:150px" value="${esc((()=>{try{return localStorage.getItem('wonju-tname')||'나벌키'}catch(e){return'나벌키'}})())}"></label>
  <label style="display:flex;flex-direction:column;font-size:14px;flex:1;min-width:220px">💬 메시지 (안 써도 돼요)<input id="g_note" maxlength="80" placeholder="${pen?'예: 친구에게 나쁜 말을 해서 벌을 받아요.':'예: 열심히 해서 주는 선물이에요!'}"></label></div>
@@ -1688,10 +1688,10 @@ function teacherGift(r,back,backFresh,pen){const a=r.a,c=r.k===0?a.cur:a.others[
  <p style="color:var(--dim);font-size:14px">※ 받은 무기·방어구는 학생 가방에 들어가요. 학생이 게임을 켜 두었다면 20초 안에, 꺼져 있으면 다음에 켤 때 받아요.</p></div>`;
  $('#g_back').onclick=back;$('#g_m0').onclick=()=>teacherGift(r,back,backFresh,false);$('#g_m1').onclick=()=>teacherGift(r,back,backFresh,true);
  $('#g_go').onclick=async()=>{const n=id=>Math.max(0,Math.floor(+$('#'+id).value||0)),w=$('#g_w').value,ar=$('#g_a').value,pt=$('#g_p').value;
-  let add={coin:Math.min(n('g_coin'),10000000),pot:Math.min(n('g_pot'),999),lv:Math.min(n('g_lv'),100000),batk:Math.min(n('g_batk'),1000000),bdef:Math.min(n('g_bdef'),1000000),sp:Math.min(n('g_sp'),100000)},give={w:w===''?[]:[+w],a:ar===''?[]:[+ar],pets:pt?[pt]:[]};
-  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!add.sp&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent=pen?'뺄 것을 골라 주세요.':'선물할 것을 골라 주세요.';return}
+  let add={coin:Math.min(n('g_coin'),10000000),pot:Math.min(n('g_pot'),999),lv:Math.min(n('g_lv'),100000),batk:Math.min(n('g_batk'),1000000),bdef:Math.min(n('g_bdef'),1000000),sp:Math.min(n('g_sp'),100000),floor:Math.min(n('g_floor'),10000)},give={w:w===''?[]:[+w],a:ar===''?[]:[+ar],pets:pt?[pt]:[]};
+  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!add.sp&&!add.floor&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent=pen?'뺄 것을 골라 주세요.':'선물할 것을 골라 주세요.';return}
   const from=($('#g_from').value.trim()||'나벌키').slice(0,12),msg=$('#g_note').value.trim().slice(0,80);try{localStorage.setItem('wonju-tname',from)}catch(e){}
-  const parts=[];if(add.coin)parts.push(`코인 ${add.coin}개`);if(add.pot)parts.push(`회복 물약 ${add.pot}개`);if(add.lv)parts.push(`레벨 ${add.lv}`);if(add.batk)parts.push(`공격력 ${add.batk}`);if(add.bdef)parts.push(`방어력 ${add.bdef}`);if(add.sp)parts.push(`별 조각 ${add.sp}개`);
+  const parts=[];if(add.coin)parts.push(`코인 ${add.coin}개`);if(add.pot)parts.push(`회복 물약 ${add.pot}개`);if(add.lv)parts.push(`레벨 ${add.lv}`);if(add.batk)parts.push(`공격력 ${add.batk}`);if(add.bdef)parts.push(`방어력 ${add.bdef}`);if(add.sp)parts.push(`별 조각 ${add.sp}개`);if(add.floor)parts.push(`무한의 탑 ${add.floor}층`);
   for(const i of give.w)parts.push(WEAP[i].n);for(const i of give.a)parts.push(ARM[i].n);for(const k of give.pets)parts.push(PETS[k].n+' 펫');
   const what=pen?parts.map((x,i)=>i<parts.length-(give.w.length+give.a.length+give.pets.length)?x+' 빼기':x+' 빼앗기').join(', '):parts.join(', ');
   const note={from,pen:!!pen,what,msg,t:Date.now()};
@@ -1701,7 +1701,7 @@ function teacherGift(r,back,backFresh,pen){const a=r.a,c=r.k===0?a.cur:a.others[
    $('#g_msg').textContent=pen?'벌칙을 보냈어요.':'선물을 보냈어요!';setTimeout(backFresh,700)}catch(e){$('#g_go').disabled=false;$('#g_msg').textContent=e.code===403?'보낼 권한이 없어요. 새 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(e,'선물')}}}
 function applyGift(c,{set={},add={},give={},take={},notes=[]}){if(notes.length)c.notes=[...(c.notes||[]),...notes.map(n=>Object.assign({},n,{seen:0}))].slice(-10);const arr=['ow','oa','pets','twr'];
  for(const k in set){if(arr.includes(k))c[k]=[...new Set([...(c[k]||[]),...(set[k]||[])])].sort((x,y)=>x>y?1:-1);else c[k]=set[k]}
- c.coin=(c.coin|0)+(add.coin|0);c.pot=(c.pot|0)+(add.pot|0);if(add.lv){c.lv=(c.lv|0)+add.lv;c.exp=0}if(add.batk)c.batk=(c.batk|0)+add.batk;if(add.bdef)c.bdef=(c.bdef|0)+add.bdef;if(add.sp)c.sp=(c.sp|0)+add.sp;
+ c.coin=(c.coin|0)+(add.coin|0);c.pot=(c.pot|0)+(add.pot|0);if(add.lv){c.lv=(c.lv|0)+add.lv;c.exp=0}if(add.batk)c.batk=(c.batk|0)+add.batk;if(add.bdef)c.bdef=(c.bdef|0)+add.bdef;if(add.sp)c.sp=(c.sp|0)+add.sp;if(add.floor){c.floor=Math.max(0,(c.floor|0)+add.floor);if(add.floor>0){c.twr=[...new Set([...(c.twr||[]),...TWR.map(t=>t.f).filter(f=>f<=c.floor)])]}}
  if(give.w&&give.w.length)c.ow=[...new Set([0,...(c.ow||[]),...give.w])].sort((x,y)=>x-y);if(give.a&&give.a.length)c.oa=[...new Set([0,...(c.oa||[]),...give.a])].sort((x,y)=>x-y);
  if(give.pets&&give.pets.length){c.pets=[...new Set([...(c.pets||[]),...give.pets])];if(!c.pet)c.pet=c.pets[0]}
  c.coin=Math.max(0,c.coin|0);c.pot=Math.max(0,c.pot|0);c.lv=Math.max(1,c.lv|0);c.sp=Math.max(0,c.sp|0);
@@ -1775,6 +1775,7 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
 const NEWS=[
+ {id:'n20261217c',d:'12월 17일',t:'무한의 탑 층 선물',L:['🗼 나벌키 님이 <b>무한의 탑 층수</b>도 선물로 올려 주거나 벌로 내릴 수 있어요. 층을 선물받으면 그 층까지의 탑 보물도 함께 받아요.']},
  {id:'n20261217b',d:'12월 17일',t:'무한의 탑 몬스터 체력 조정',L:['🗼 무한의 탑 몬스터의 <b>체력</b>을 알맞게 조정했어요. 어제보다는 약하고, 아침보다는 조금 세요.']},
  {id:'n20261216h',d:'12월 16일',t:'랭킹이 좋아졌어요',L:['🏆 랭킹에 <b>무한의 탑 순</b>이 생겼어요.','📈 레벨이 300보다 높아도 진짜 레벨이 보여요. ★별 강화와 칭호도 함께 보여요.','🏫 "묘곡초등학교", "서울묘곡초"처럼 학교 이름을 다르게 써도 <b>같은 학교로</b> 묶어서 보여 줘요.']},
  {id:'n20261216g',d:'12월 16일',t:'나벌키 님의 선물과 벌칙',L:['⚠️ 나벌키 님이 코인·레벨·공격력·방어력·별 조각을 <b>뺄 수도</b> 있고, 무기·방어구·펫을 빼앗을 수도 있어요. 규칙을 잘 지키며 게임해요!','🎁 선물이나 벌칙을 받으면 화면에 누가 무엇을 주었는지(또는 벌로 했는지)와 나벌키 님의 메시지가 떠요.']},
@@ -1865,7 +1866,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1217013610';
+const BUILD='b1217022350';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
