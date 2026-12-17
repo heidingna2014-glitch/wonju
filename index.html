@@ -17,7 +17,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <!-- 검색 사이트 소유 확인 코드 (받으면 content 안에 넣어요) -->
-<!-- GOOGLE_VERIFY --><!-- NAVER_VERIFY -->
+<meta name="google-site-verification" content="_38qkabj43f-UKavg_XvS5uMm6qD5evXySj5VNTg-W0" /><!-- NAVER_VERIFY -->
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"원주 게임 (원주게임)","alternateName":["원주","원주게임","원주율 게임"],"url":"https://heidingna2014-glitch.github.io/wonju/","inLanguage":"ko","description":"원주 게임(원주게임)은 초등학교 6학년 수학 원주·원주율·원의 넓이를 문제로 풀며 마왕에게 빼앗긴 성을 되찾는 무료 웹 RPG 게임이에요. 설치 없이 바로 하고, 무한의 탑·팀플레이·랭킹이 있어요.","genre":["교육 게임","RPG","수학 게임"],"gamePlatform":"웹 브라우저","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"educationalLevel":"초등학교 6학년","teaches":"원주, 원주율, 원의 넓이","image":"https://heidingna2014-glitch.github.io/wonju/og.png"}</script>
 <meta name="claude:search" content="원주는 왕자나 공주를 골라 마왕에게 빼앗긴 성을 되찾는, 옆에서 보는 점프맵 액션 RPG 웹 게임이에요. A, D로 달리고 스페이스로 점프하며 포털 18개를 지나 중간 보스 3마리와 마왕을 칼로 물리쳐요. 레벨업할 때마다 원주, 원주율, 원의 넓이 문제를 풀고, 상인에게 코인으로 무기를 사요. 마왕을 이기면 또다른 세계에서 랭킹과 무한의 탑이 열려요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1883,7 +1883,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1217104132';
+const BUILD='b1217104426';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
