@@ -1696,7 +1696,7 @@ function teacherGift(r,back,backFresh,pen){const a=r.a,c=r.k===0?a.cur:a.others[
  <div class="row" style="justify-content:center;gap:8px;margin-bottom:6px"><button id="g_m0" ${pen?'':'class="pri"'}>🎁 선물 (더하기)</button><button id="g_m1" ${pen?'class="red"':''}>⚠️ 벌칙 (빼기)</button></div>
  <p style="color:var(--dim);font-size:14px;margin:0 0 8px">${pen?'지금 가진 것에서 <b>빼요</b>. (예: 코인 500 → 학생 코인이 500개 줄어요. 0보다 작아지지는 않아요. 레벨은 1보다 낮아지지 않아요.)':'지금 가진 것에 <b>더해 줘요</b>. (예: 코인 500 → 학생 코인이 500개 늘어나요)'}</p>
  <div class="row" style="flex-wrap:wrap;gap:10px">${num('g_coin','코인 '+sg,10000000)}${num('g_pot','회복 물약 '+sg,999)}${num('g_lv','레벨 '+sg,100000)}${num('g_batk','⚔️ 공격력 '+sg,1000000)}${num('g_bdef','🛡 방어력 '+sg,1000000)}${num('g_sp','⭐ 별 조각 '+sg,100000)}${num('g_floor','🗼 무한의 탑 층 '+sg,10000)}</div>
- <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${sel('g_w',pen?'무기 빼앗기':'무기 주기',WEAP)}${sel('g_a',pen?'방어구 빼앗기':'방어구 주기',ARM)}${pen?'':`<label style="display:flex;flex-direction:column;font-size:14px">🌀 포털 열어 주기 (여기까지 갈 수 있게)<select id="g_mx"><option value="">열지 않기</option>${Array.from({length:KING-1},(_,k)=>k+2).map(i=>`<option value="${i}" ${i<=(c.max|0)?'disabled':''}>${esc(mapName(i))}${i<=(c.max|0)?' (이미 열림)':''}</option>`).join('')}</select></label>`}<label style="display:flex;flex-direction:column;font-size:14px">${pen?'펫 빼앗기':'펫 주기'}<select id="g_p"><option value="">${pen?'빼앗지 않기':'주지 않기'}</option>${pets.map(k=>`<option value="${k}">${esc(PETS[k].n)}</option>`).join('')}</select></label></div>
+ <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${sel('g_w',pen?'무기 빼앗기':'무기 주기',WEAP)}${sel('g_a',pen?'방어구 빼앗기':'방어구 주기',ARM)}${pen?`<label style="display:flex;flex-direction:column;font-size:14px">⏪ 깬 기록 없애기 (여기부터 다시 깨기)<select id="g_rb"><option value="">없애지 않기</option>${Array.from({length:KING},(_,k)=>k+1).filter(i=>i<(c.max|0)||(i===KING&&c.clear)).map(i=>`<option value="${i}">${esc(mapName(i))}${i===KING?' (마왕 클리어 기록만)':' 부터'}</option>`).join('')}</select></label>`:''}${pen?'':`<label style="display:flex;flex-direction:column;font-size:14px">🌀 포털 열어 주기 (여기까지 갈 수 있게)<select id="g_mx"><option value="">열지 않기</option>${Array.from({length:KING-1},(_,k)=>k+2).map(i=>`<option value="${i}" ${i<=(c.max|0)?'disabled':''}>${esc(mapName(i))}${i<=(c.max|0)?' (이미 열림)':''}</option>`).join('')}</select></label>`}<label style="display:flex;flex-direction:column;font-size:14px">${pen?'펫 빼앗기':'펫 주기'}<select id="g_p"><option value="">${pen?'빼앗지 않기':'주지 않기'}</option>${pets.map(k=>`<option value="${k}">${esc(PETS[k].n)}</option>`).join('')}</select></label></div>
  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><label style="display:flex;flex-direction:column;font-size:14px">보내는 사람 이름<input id="g_from" maxlength="12" style="width:150px" value="${esc((()=>{try{return localStorage.getItem('wonju-tname')||'나벌키'}catch(e){return'나벌키'}})())}"></label>
  <label style="display:flex;flex-direction:column;font-size:14px;flex:1;min-width:220px">💬 메시지 (안 써도 돼요)<input id="g_note" maxlength="80" placeholder="${pen?'예: 친구에게 나쁜 말을 해서 벌을 받아요.':'예: 열심히 해서 주는 선물이에요!'}"></label></div>
  <p id="g_msg" style="min-height:1.4em;color:var(--gold);text-align:center"></p>
@@ -1705,13 +1705,15 @@ function teacherGift(r,back,backFresh,pen){const a=r.a,c=r.k===0?a.cur:a.others[
  $('#g_back').onclick=back;$('#g_m0').onclick=()=>teacherGift(r,back,backFresh,false);$('#g_m1').onclick=()=>teacherGift(r,back,backFresh,true);
  $('#g_go').onclick=async()=>{const n=id=>Math.max(0,Math.floor(+$('#'+id).value||0)),w=$('#g_w').value,ar=$('#g_a').value,pt=$('#g_p').value;
   let add={coin:Math.min(n('g_coin'),10000000),pot:Math.min(n('g_pot'),999),lv:Math.min(n('g_lv'),100000),batk:Math.min(n('g_batk'),1000000),bdef:Math.min(n('g_bdef'),1000000),sp:Math.min(n('g_sp'),100000),floor:Math.min(n('g_floor'),10000),max:(!pen&&$('#g_mx'))?Math.max(0,Math.min(KING,+$('#g_mx').value||0)):0},give={w:w===''?[]:[+w],a:ar===''?[]:[+ar],pets:pt?[pt]:[]};
-  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!add.sp&&!add.floor&&!add.max&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent=pen?'뺄 것을 골라 주세요.':'선물할 것을 골라 주세요.';return}
+  if(!add.coin&&!add.pot&&!add.lv&&!add.batk&&!add.bdef&&!add.sp&&!add.floor&&!add.max&&!(pen&&$('#g_rb')&&$('#g_rb').value)&&!give.w.length&&!give.a.length&&!give.pets.length){$('#g_msg').textContent=pen?'뺄 것을 골라 주세요.':'선물할 것을 골라 주세요.';return}
   const from=($('#g_from').value.trim()||'나벌키').slice(0,12),msg=$('#g_note').value.trim().slice(0,80);try{localStorage.setItem('wonju-tname',from)}catch(e){}
   const parts=[];if(add.coin)parts.push(`코인 ${add.coin}개`);if(add.pot)parts.push(`회복 물약 ${add.pot}개`);if(add.lv)parts.push(`레벨 ${add.lv}`);if(add.batk)parts.push(`공격력 ${add.batk}`);if(add.bdef)parts.push(`방어력 ${add.bdef}`);if(add.sp)parts.push(`별 조각 ${add.sp}개`);if(add.floor)parts.push(`무한의 탑 ${add.floor}층`);if(add.max)parts.push(`'${mapName(add.max)}'까지 가는 포털`);
   for(const i of give.w)parts.push(WEAP[i].n);for(const i of give.a)parts.push(ARM[i].n);for(const k of give.pets)parts.push(PETS[k].n+' 펫');
-  const what=pen?parts.map((x,i)=>i<parts.length-(give.w.length+give.a.length+give.pets.length)?x+' 빼기':x+' 빼앗기').join(', '):parts.join(', ');
+  const rb=pen&&$('#g_rb')?Math.max(0,Math.min(KING,+$('#g_rb').value||0)):0;
+  let what=pen?parts.map((x,i)=>i<parts.length-(give.w.length+give.a.length+give.pets.length)?x+' 빼기':x+' 빼앗기').join(', '):parts.join(', ');
+  if(rb)what=(what?what+', ':'')+(rb===KING?'마왕 클리어 기록 없애기':`'${mapName(rb)}'부터 다시 깨기 (깬 기록 없애기)`);
   const note={from,pen:!!pen,what,msg,t:Date.now()};
-  let take={};if(!add.max)delete add.max;if(pen){for(const k in add)add[k]=-add[k];take=give;give={}}
+  let take={};if(!add.max)delete add.max;if(pen){for(const k in add)add[k]=-add[k];take=give;give={};if(rb)take.mx=[rb]}
   $('#g_go').disabled=true;$('#g_msg').textContent='보내는 중…';
   try{if(r.rankOnly)await teacherPatch(r,{add,give,take,notes:[note]});else{applyGift(c,{add,give,take,notes:[note]});c.st=Date.now();if(a.cur)a.cur.st=Date.now();await teacherWrite(r.uid,a)}
    $('#g_msg').textContent=pen?'벌칙을 보냈어요.':'선물을 보냈어요!';setTimeout(backFresh,700)}catch(e){$('#g_go').disabled=false;$('#g_msg').textContent=e.code===403?'보낼 권한이 없어요. 새 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(e,'선물')}}}
@@ -1725,6 +1727,7 @@ function applyGift(c,{set={},add={},give={},take={},notes=[]}){if(notes.length)c
  if(take.w&&take.w.length){c.ow=(c.ow||[0]).filter(i=>i===0||!take.w.includes(i));if(take.w.includes(c.w))c.w=Math.max(0,...c.ow)}
  if(take.a&&take.a.length){c.oa=(c.oa||[0]).filter(i=>i===0||!take.a.includes(i));if(take.a.includes(c.a))c.a=Math.max(0,...c.oa)}
  if(take.pets&&take.pets.length){c.pets=(c.pets||[]).filter(k=>!take.pets.includes(k));if(take.pets.includes(c.pet))c.pet=c.pets[0]||''}
+ if(take.mx&&take.mx.length){const N=Math.max(1,Math.min(KING,...take.mx));c.max=Math.min(c.max|0,N);c.beat=Object.assign({},c.beat||{});for(const b in c.beat)if(+b>=N)delete c.beat[b];c.clear=false;c.ending=false;c.kingT=0}
  if(c.clear){c.ending=true;c.max=Math.max(c.max|0,KING)}return c}
 /* 학생 쪽: 나벌키 님이 보낸 전달 상자 받기 */
 function takePatch(c){try{if(!c||!c.patch||c.cur)return false;const done=+(localStorage.getItem('wonju-pt')||0);if(c.t<=done)return false;const p=c.patch;
@@ -1792,6 +1795,7 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
 const NEWS=[
+ {id:'n20261217f',d:'12월 17일',t:'벌칙: 깬 기록 없애기',L:['⏪ 나벌키 님이 벌칙으로 <b>깬 기록을 없앨 수 있어요</b>. 그러면 정해진 곳부터 다시 깨야 하고, 마왕도 다시 물리쳐야 해요.']},
  {id:'n20261217e',d:'12월 17일',t:'나벌키 님이 포털을 열어 줘요',L:['🌀 나벌키 님이 <b>포털을 열어 줄 수 있어요</b>. 포털을 받으면 그곳까지 순간이동(T)으로 바로 갈 수 있고, 그 앞의 보스 포털도 열려요.']},
  {id:'n20261217d',d:'12월 17일',t:'몬스터가 떨어지지 않아요',L:['🧱 몬스터가 쫓아오다가 <b>절벽 아래로 떨어지지 않아요</b>. 구멍이 있으면 돌아서고, 뛰다가 빠지면 원래 자리로 돌아와요.']},
  {id:'n20261217c',d:'12월 17일',t:'무한의 탑 층 선물',L:['🗼 나벌키 님이 <b>무한의 탑 층수</b>도 선물로 올려 주거나 벌로 내릴 수 있어요. 층을 선물받으면 그 층까지의 탑 보물도 함께 받아요.']},
@@ -1885,7 +1889,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1217112411';
+const BUILD='b1217112610';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
