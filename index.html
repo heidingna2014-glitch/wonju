@@ -525,7 +525,7 @@ function monAir(m,dt){m.vy=Math.min(900,m.vy+1800*dt);const ny=m.y+m.vy*dt,nx=m.
  if(T(Math.floor((ny-20)/TS),cf)!=='#')m.x=nx;
  if(m.vy<0&&T(Math.floor((ny-44)/TS),c)==='#'){m.vy=0;return}
  if(m.vy>0){const r0=Math.floor(m.y/TS),r1=Math.floor(ny/TS);for(let r=Math.max(0,r0);r<=r1;r++){if(r*TS>=m.y-1&&r*TS<=ny+1&&stand(r,Math.floor(m.x/TS))){m.y=r*TS;m.vy=0;m.air=false;m.sq=.25;return}}}
- m.y=ny;if(m.y>ROWS*TS+80){m.dead=true;m.rt=3;m.air=false}}
+ m.y=ny;if(m.y>ROWS*TS+40){/* 절벽 아래로 떨어지면 뛰어내린 자리로 돌아와요 */const bx=m.ax!=null?m.ax:m.hx,by=m.ay!=null?m.ay:m.hy;m.x=bx;m.y=by;m.vy=0;m.air=false;m.dir*=-1;m.jc=2;m.ag=0}}
 function step(dt){
  twStep(dt);
  for(const f of fxs){f.life-=dt;f.y-=40*dt}fxs=fxs.filter(f=>f.life>0);
@@ -581,8 +581,8 @@ function step(dt){
    if(m.warn>0){m.warn-=dt;continue}
    const nx2=m.x+m.dir*m.sp*(m.dash>0?3.2:chase?1.6:m.gold&&near?2.2:1)*dt,c=Math.floor((nx2+m.dir*16)/TS),r=Math.floor(m.y/TS);
    m.jc=(m.jc||0)-dt;const dy=G.y-m.y,edge=!stand(r,c),wall=T(r-1,c)==='#',spike=T(r-1,c)==='^';
-   if(chase&&!spike&&m.jc<=0&&((dy<-50&&Math.abs(G.x-m.x)<170)||(wall&&dy<20)||(edge&&Math.abs(dy)<50&&Math.abs(G.x-m.x)>60))){m.air=true;m.vy=dy<-50?-780:-620;m.jc=1.2;m.sq=-.2}
-   else if(chase&&edge&&dy>30&&!spike){m.air=true;m.vy=0;m.x=nx2}
+   if(chase&&!spike&&m.jc<=0&&((dy<-50&&Math.abs(G.x-m.x)<170)||(wall&&dy<20)||(edge&&Math.abs(dy)<50&&Math.abs(G.x-m.x)>60))){m.ax=m.x;m.ay=m.y;m.air=true;m.vy=dy<-50?-780:-620;m.jc=1.2;m.sq=-.2}
+   else if(chase&&edge&&dy>30&&!spike&&(()=>{for(let rr=r;rr<ROWS;rr++)if(stand(rr,c))return true;return false})()){m.ax=m.x;m.ay=m.y;m.air=true;m.vy=0;m.x=nx2}
    else if(edge||wall||spike)m.dir*=-1;else m.x=nx2}
   if(Math.abs(m.x-H.x)<30&&H.y>m.y-44&&H.y-38<m.y){
    if(H.vy>0&&H.y<m.y-22){H.vy=-500;hitMon(m,atk(),false)}
@@ -1775,6 +1775,7 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
 const NEWS=[
+ {id:'n20261217d',d:'12월 17일',t:'몬스터가 떨어지지 않아요',L:['🧱 몬스터가 쫓아오다가 <b>절벽 아래로 떨어지지 않아요</b>. 구멍이 있으면 돌아서고, 뛰다가 빠지면 원래 자리로 돌아와요.']},
  {id:'n20261217c',d:'12월 17일',t:'무한의 탑 층 선물',L:['🗼 나벌키 님이 <b>무한의 탑 층수</b>도 선물로 올려 주거나 벌로 내릴 수 있어요. 층을 선물받으면 그 층까지의 탑 보물도 함께 받아요.']},
  {id:'n20261217b',d:'12월 17일',t:'무한의 탑 몬스터 체력 조정',L:['🗼 무한의 탑 몬스터의 <b>체력</b>을 알맞게 조정했어요. 어제보다는 약하고, 아침보다는 조금 세요.']},
  {id:'n20261216h',d:'12월 16일',t:'랭킹이 좋아졌어요',L:['🏆 랭킹에 <b>무한의 탑 순</b>이 생겼어요.','📈 레벨이 300보다 높아도 진짜 레벨이 보여요. ★별 강화와 칭호도 함께 보여요.','🏫 "묘곡초등학교", "서울묘곡초"처럼 학교 이름을 다르게 써도 <b>같은 학교로</b> 묶어서 보여 줘요.']},
@@ -1866,7 +1867,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1217022350';
+const BUILD='b1217022853';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
