@@ -1823,12 +1823,13 @@ function openGift(st){if(!P)return;
   <div id="gfl" class="items" style="margin-top:10px"></div><p style="font-size:14px;color:var(--dim)">※ 친구가 한 번이라도 웹사이트에서 게임을 켜야 찾을 수 있어요. 내 별명: <b>${esc(P.nick)}</b></p>`);
   const inp=$('#gfn');inp.onkeydown=e=>e.stopPropagation();setTimeout(()=>inp.focus(),50);
   const find=async()=>{const s=inp.value.trim();const box=$('#gfl');if(!s){box.innerHTML='';return}box.innerHTML='<p>찾는 중…</p>';
-   try{await fbAuth();const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'dir'}],where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'nick'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:s}}},{fieldFilter:{field:{fieldPath:'nick'},op:'LESS_THAN',value:{stringValue:s+'\uf8ff'}}}]}},limit:30}})});
+   try{await fbAuth();const qq=col=>fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:col}],where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'nick'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:s}}},{fieldFilter:{field:{fieldPath:'nick'},op:'LESS_THAN',value:{stringValue:s+'\uf8ff'}}}]}},limit:30}})});
+    const rs=await Promise.allSettled([qq('dir'),qq('ranks')]);if(rs.every(x=>x.status==='rejected'))throw rs[0].reason;const seen=new Set(),q=[];for(const x of rs)if(x.status==='fulfilled')for(const d of x.value||[]){if(!d.document)continue;const k=d.document.name.split('/').pop();if(seen.has(k))continue;seen.add(k);q.push(d)}
     const me=`${NET.uid}_${cidOf2(P)}`;const R=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{key:x.document.name.split('/').pop()})).filter(r=>r.key!==me).sort((a,b)=>(b.t|0)-(a.t|0));
     box.innerHTML=R.length?R.map((r,i)=>`<button data-gi="${i}" style="text-align:left"><b>${esc(r.nick)}</b><br><span style="font-size:14px;color:var(--dim)">${esc(r.school)} ${esc(r.cls)} · Lv ${r.lv|0}</span></button>`).join(''):'<p>그 별명의 친구를 찾지 못했어요. 별명을 다시 확인해 주세요.</p>';
     box.onclick=e=>{const b=e.target.closest('[data-gi]');if(!b)return;const r=R[+b.dataset.gi],k=r.key.lastIndexOf('_');openGift({to:r.key.slice(0,k),tc:r.key.slice(k+1),tn:r.nick,ts:`${r.school} ${r.cls}`,q:s})}}
-   catch(e){box.innerHTML=`<p>${esc(netMsg(e,'친구 찾기'))}</p>`}};
-  $('#gff').onsubmit=e=>{e.preventDefault();find()};if(st.q)find();return}
+   catch(e){box.innerHTML=`<p>${e.code===403?'친구 찾기가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':esc(netMsg(e,'친구 찾기'))}</p>`}};
+  $('#gff').onsubmit=e=>{e.preventDefault();find()};let gt=0;inp.oninput=()=>{clearTimeout(gt);gt=setTimeout(find,450)};if(st.q)find();return}
  const ow=(P.ow||[]).filter(i=>i>0&&i!==P.w&&WEAP[i]),oa=(P.oa||[]).filter(i=>i>0&&i!==P.a&&ARM[i]);
  const num=(id,lab,mx)=>`<label style="display:flex;flex-direction:column;font-size:14px">${lab} (가진 것 ${mx})<input id="${id}" type="number" min="0" max="${mx}" value="0" style="width:130px" ${mx?'':'disabled'}></label>`;
  openMenu(`<h2>🎁 ${esc(st.tn)} 님에게 선물</h2><p style="color:var(--dim);margin-top:0">${esc(st.ts)} · 내가 가진 것에서 <b>빠져서</b> 친구에게 가요.</p>
@@ -1849,7 +1850,7 @@ function openGift(st){if(!P)return;
   $('#ggo').disabled=true;$('#gmsg').textContent='보내는 중…';
   try{await fbAuth();await fs('/gifts',{method:'POST',body:JSON.stringify({fields:encF({fu:NET.uid,fn:String(P.nick).slice(0,12),to:st.to,tc:st.tc,d:JSON.stringify(d),t:Date.now()})})});
    cloudPush(true).catch(()=>{});try{sfx('gold')}catch(e){}$('#gmsg').textContent=`${st.tn} 님에게 선물을 보냈어요! (${giftWhat(d)})`;toast(`🎁 ${st.tn} 님에게 선물을 보냈어요!`)}
-  catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=netMsg(e,'선물')+' (선물한 것은 돌려받았어요)'}}}
+  catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
  {id:'n20261218a',d:'12월 18일',t:'친구에게 선물하기',L:['🎁 이제 <b>친구끼리 선물</b>을 주고받을 수 있어요! 화면 위 <b>🎁 선물</b> 버튼이나 <b>G 키</b>를 누르고, 친구 별명을 찾아서 코인·물약·별 조각·무기·방어구를 보내요.','내가 가진 것에서 빠져서 친구에게 가요. 친구는 게임을 켜 두었으면 20초 안에, 아니면 다음에 켤 때 받아요.']},
@@ -1948,7 +1949,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1218033624';
+const BUILD='b1218044426';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
