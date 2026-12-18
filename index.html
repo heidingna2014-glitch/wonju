@@ -990,8 +990,8 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&a
 <span class="stat">코인 <b>${P.coin}</b></span>
 <span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>${MI===ENDLESS||(P.streak|0)>0?`<span class="stat" style="color:#ffb347">🔥 연속 정답 <b>${P.streak|0}</b>${MI===ENDLESS?` · 탑 공격 +${strkPct()}%`:''}</span>`:''}
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
-${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
-$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam()});
+${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button><button id="giftbtn" style="min-height:30px;padding:2px 10px" title="친구에게 선물 (G)">🎁 선물</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
+$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam();else if(e.target.id==='giftbtn'&&mode==='world'){e.target.blur();openGift()}});
 
 /* ---------- 레벨업 시험 ---------- */
 let Q=null;
@@ -1604,7 +1604,7 @@ async function cloudPush(force){if(!P||ACCT.busy)return;const d0=localStorage.ge
 const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
 /* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
 function cloudWiped(){backupLocal('나벌키 지우기 전');try{localStorage.removeItem(KEY);localStorage.removeItem(CKEY)}catch(e){}P=null;ACCT.last='';$('#menu').classList.remove('on');$('#battle').classList.remove('on');mode='title';$('#title').classList.add('on');titleScreen();setTimeout(()=>alert('나벌키 님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.'),200)}
-async function cloudTick(){if(!P||ACCT.busy||!['world','title','menu'].includes(mode))return;let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
+async function cloudTick(){if(!P||ACCT.busy||!['world','title','menu'].includes(mode))return;giftPull();dirPush();let c=null;try{c=await cloudGet()}catch(e){ACCT.err=acctMsg(e);return}
  if(takePatch(c)){await cloudPush(true).catch(()=>{});return}
  if(c&&c.del&&c.t>(ACCT.ct||0)){ACCT.ct=c.t;cloudWiped();return}
  if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(ACCT.id&&(c.cur.st||0)>=(P.st||0)))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
@@ -1794,7 +1794,64 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  <button class="pri" id="noteok" style="font-size:20px">확인</button></div>`;
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
+/* ---------- 친구에게 선물 (플레이어끼리) ---------- */
+const cidOf2=x=>String(x&&x.id||'').replace(/[^A-Za-z0-9]/g,'').slice(0,24);
+const GLIM={coin:1000000,pot:99,sp:1000};
+let DIRS='',DIRT=0,GPB=false;
+async function dirPush(){if(!ONLINE()||!P||!P.nick)return;const sig=[P.nick,P.school,P.cls,P.lv].join('|');if(sig===DIRS&&Date.now()-DIRT<3*3600e3)return;
+ try{await fbAuth();const cl=(v,m)=>String(v||'-').slice(0,m)||'-';
+  await fs(`/dir/${NET.uid}_${cidOf2(P)}`,{method:'PATCH',body:JSON.stringify({fields:encF({nick:cl(P.nick,12),school:cl(P.school,20),cls:cl(P.cls,12),lv:Math.max(1,Math.min(10000000,P.lv|0)),t:Date.now()})})});DIRS=sig;DIRT=Date.now()}catch(e){}}
+function giftWhat(d){const p=[];if(d.coin)p.push(`코인 ${d.coin}개`);if(d.pot)p.push(`회복 물약 ${d.pot}개`);if(d.sp)p.push(`별 조각 ${d.sp}개`);for(const i of d.w||[])if(WEAP[i])p.push(WEAP[i].n);for(const i of d.a||[])if(ARM[i])p.push(ARM[i].n);return p.join(', ')}
+function giftClean(d){const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));const ix=(a,A)=>(Array.isArray(a)?a:[]).map(x=>x|0).filter(x=>x>0&&x<A.length).slice(0,1);
+ return{coin:n(d.coin,GLIM.coin),pot:n(d.pot,GLIM.pot),sp:n(d.sp,GLIM.sp),w:ix(d.w,WEAP),a:ix(d.a,ARM),msg:String(d.msg||'').slice(0,80)}}
+async function giftPull(){if(!ONLINE()||!P||GPB)return;GPB=true;
+ try{await fbAuth();const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'gifts'}],where:{fieldFilter:{field:{fieldPath:'to'},op:'EQUAL',value:{stringValue:NET.uid}}},limit:30}})});
+  for(const x of q||[]){if(!x.document)continue;const g=decF(x.document.fields),gid=x.document.name.split('/').pop();
+   const L=loadChars();let tgt=cidOf2(P)===g.tc?P:L.find(c=>cidOf2(c)===g.tc);if(!tgt)continue;
+   try{await fs(`/gifts/${gid}?currentDocument.exists=true`,{method:'DELETE'})}catch(e){continue}
+   let d={};try{d=giftClean(JSON.parse(g.d))}catch(e){continue}
+   applyGift(tgt,{add:{coin:d.coin,pot:d.pot,sp:d.sp},give:{w:d.w,a:d.a},notes:[{from:String(g.fn||'친구').slice(0,12),pen:false,what:giftWhat(d),msg:d.msg,t:Date.now(),fr:1}]});
+   if(tgt===P){P.st=Date.now();save();hud()}else{tgt.st=Date.now();saveChars(L)}}
+ }catch(e){}GPB=false}
+function openGift(st){if(!P)return;
+ if(!ONLINE()){openMenu(`<h2>🎁 친구에게 선물</h2><p>친구 선물은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
+ if(!P.nick){openMenu(`<h2>🎁 친구에게 선물</h2><p>선물을 주고받으려면 먼저 <b>별명·학교·반</b>을 정해 주세요. 친구가 이 별명으로 나를 찾아요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm()){DIRS='';dirPush();openGift()}};return}
+ dirPush();st=st||{};
+ if(!st.to){openMenu(`<h2>🎁 친구에게 선물 (G)</h2><p>선물 받을 친구의 <b>별명</b>을 써 주세요. (앞 글자만 써도 찾아요)</p>
+  <form id="gff" class="row" style="gap:8px;justify-content:center"><input id="gfn" maxlength="12" placeholder="친구 별명" style="font-size:20px;width:220px" value="${esc(st.q||'')}"><button class="pri">🔍 찾기</button></form>
+  <div id="gfl" class="items" style="margin-top:10px"></div><p style="font-size:14px;color:var(--dim)">※ 친구가 한 번이라도 웹사이트에서 게임을 켜야 찾을 수 있어요. 내 별명: <b>${esc(P.nick)}</b></p>`);
+  const inp=$('#gfn');inp.onkeydown=e=>e.stopPropagation();setTimeout(()=>inp.focus(),50);
+  const find=async()=>{const s=inp.value.trim();const box=$('#gfl');if(!s){box.innerHTML='';return}box.innerHTML='<p>찾는 중…</p>';
+   try{await fbAuth();const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'dir'}],where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'nick'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:s}}},{fieldFilter:{field:{fieldPath:'nick'},op:'LESS_THAN',value:{stringValue:s+'\uf8ff'}}}]}},limit:30}})});
+    const me=`${NET.uid}_${cidOf2(P)}`;const R=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{key:x.document.name.split('/').pop()})).filter(r=>r.key!==me).sort((a,b)=>(b.t|0)-(a.t|0));
+    box.innerHTML=R.length?R.map((r,i)=>`<button data-gi="${i}" style="text-align:left"><b>${esc(r.nick)}</b><br><span style="font-size:14px;color:var(--dim)">${esc(r.school)} ${esc(r.cls)} · Lv ${r.lv|0}</span></button>`).join(''):'<p>그 별명의 친구를 찾지 못했어요. 별명을 다시 확인해 주세요.</p>';
+    box.onclick=e=>{const b=e.target.closest('[data-gi]');if(!b)return;const r=R[+b.dataset.gi],k=r.key.lastIndexOf('_');openGift({to:r.key.slice(0,k),tc:r.key.slice(k+1),tn:r.nick,ts:`${r.school} ${r.cls}`,q:s})}}
+   catch(e){box.innerHTML=`<p>${esc(netMsg(e,'친구 찾기'))}</p>`}};
+  $('#gff').onsubmit=e=>{e.preventDefault();find()};if(st.q)find();return}
+ const ow=(P.ow||[]).filter(i=>i>0&&i!==P.w&&WEAP[i]),oa=(P.oa||[]).filter(i=>i>0&&i!==P.a&&ARM[i]);
+ const num=(id,lab,mx)=>`<label style="display:flex;flex-direction:column;font-size:14px">${lab} (가진 것 ${mx})<input id="${id}" type="number" min="0" max="${mx}" value="0" style="width:130px" ${mx?'':'disabled'}></label>`;
+ openMenu(`<h2>🎁 ${esc(st.tn)} 님에게 선물</h2><p style="color:var(--dim);margin-top:0">${esc(st.ts)} · 내가 가진 것에서 <b>빠져서</b> 친구에게 가요.</p>
+  <div class="row" style="flex-wrap:wrap;gap:10px;justify-content:center">${num('gc','코인',Math.min(P.coin|0,GLIM.coin))}${num('gp','회복 물약',Math.min(P.pot|0,GLIM.pot))}${num('gs','⭐ 별 조각',Math.min(P.sp|0,GLIM.sp))}</div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px"><label style="display:flex;flex-direction:column;font-size:14px">무기 주기<select id="gw"><option value="">주지 않기</option>${ow.map(i=>`<option value="${i}">${esc(WEAP[i].n)}</option>`).join('')}</select></label>
+  <label style="display:flex;flex-direction:column;font-size:14px">방어구 주기<select id="ga"><option value="">주지 않기</option>${oa.map(i=>`<option value="${i}">${esc(ARM[i].n)}</option>`).join('')}</select></label></div>
+  <p style="font-size:13px;color:var(--dim);margin:4px 0">※ 지금 끼고 있는 무기·방어구는 줄 수 없어요.</p>
+  <label style="display:block;font-size:14px;margin-top:6px">💬 메시지 (안 써도 돼요)<input id="gm" maxlength="80" style="width:100%" placeholder="예: 같이 마왕 잡자!"></label>
+  <p id="gmsg" style="min-height:1.4em;color:var(--gold);text-align:center"></p>
+  <div class="row" style="justify-content:center"><button class="pri" id="ggo" style="font-size:20px">🎁 선물 보내기</button><button id="gbk">다른 친구 찾기</button></div>`);
+ $('#mbox').querySelectorAll('input').forEach(i=>i.onkeydown=e=>e.stopPropagation());
+ $('#gbk').onclick=()=>openGift({q:st.q});
+ $('#ggo').onclick=async()=>{const n=(id,mx)=>Math.max(0,Math.min(mx,Math.floor(+$('#'+id).value||0)));
+  const d=giftClean({coin:n('gc',P.coin|0),pot:n('gp',P.pot|0),sp:n('gs',P.sp|0),w:$('#gw').value?[+$('#gw').value]:[],a:$('#ga').value?[+$('#ga').value]:[],msg:$('#gm').value.trim()});
+  if(!d.coin&&!d.pot&&!d.sp&&!d.w.length&&!d.a.length){$('#gmsg').textContent='선물할 것을 골라 주세요.';return}
+  if(d.w.includes(P.w)||d.a.includes(P.a)){$('#gmsg').textContent='끼고 있는 장비는 줄 수 없어요.';return}
+  const bk=JSON.stringify(P);P.coin-=d.coin;P.pot-=d.pot;P.sp=(P.sp|0)-d.sp;if(d.w.length)P.ow=(P.ow||[0]).filter(i=>!d.w.includes(i));if(d.a.length)P.oa=(P.oa||[0]).filter(i=>!d.a.includes(i));save();hud();
+  $('#ggo').disabled=true;$('#gmsg').textContent='보내는 중…';
+  try{await fbAuth();await fs('/gifts',{method:'POST',body:JSON.stringify({fields:encF({fu:NET.uid,fn:String(P.nick).slice(0,12),to:st.to,tc:st.tc,d:JSON.stringify(d),t:Date.now()})})});
+   cloudPush(true).catch(()=>{});try{sfx('gold')}catch(e){}$('#gmsg').textContent=`${st.tn} 님에게 선물을 보냈어요! (${giftWhat(d)})`;toast(`🎁 ${st.tn} 님에게 선물을 보냈어요!`)}
+  catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=netMsg(e,'선물')+' (선물한 것은 돌려받았어요)'}}}
+
 const NEWS=[
+ {id:'n20261218a',d:'12월 18일',t:'친구에게 선물하기',L:['🎁 이제 <b>친구끼리 선물</b>을 주고받을 수 있어요! 화면 위 <b>🎁 선물</b> 버튼이나 <b>G 키</b>를 누르고, 친구 별명을 찾아서 코인·물약·별 조각·무기·방어구를 보내요.','내가 가진 것에서 빠져서 친구에게 가요. 친구는 게임을 켜 두었으면 20초 안에, 아니면 다음에 켤 때 받아요.']},
  {id:'n20261217f',d:'12월 17일',t:'벌칙: 깬 기록 없애기',L:['⏪ 나벌키 님이 벌칙으로 <b>깬 기록을 없앨 수 있어요</b>. 그러면 정해진 곳부터 다시 깨야 하고, 마왕도 다시 물리쳐야 해요.']},
  {id:'n20261217e',d:'12월 17일',t:'나벌키 님이 포털을 열어 줘요',L:['🌀 나벌키 님이 <b>포털을 열어 줄 수 있어요</b>. 포털을 받으면 그곳까지 순간이동(T)으로 바로 갈 수 있고, 그 앞의 보스 포털도 열려요.']},
  {id:'n20261217d',d:'12월 17일',t:'몬스터가 떨어지지 않아요',L:['🧱 몬스터가 쫓아오다가 <b>절벽 아래로 떨어지지 않아요</b>. 구멍이 있으면 돌아서고, 뛰다가 빠지면 원래 자리로 돌아와요.']},
@@ -1870,6 +1927,7 @@ addEventListener('keydown',e=>{
   else if(c==='KeyH')openTut(0);
   else if(c==='KeyB')openBag();
   else if(c==='KeyO')openQuest();
+  else if(c==='KeyG')openGift();
   else if(c==='KeyQ')openStudy();
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
@@ -1889,7 +1947,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1217112610';
+const BUILD='b1218023354';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';

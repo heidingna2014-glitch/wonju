@@ -58,6 +58,35 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 친구 찾기: 별명·학교·반·레벨만 (로그인한 사람만 보기, 자기 것만 쓰기)
+    match /dir/{did} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && did.matches(request.auth.uid + '_[A-Za-z0-9]{1,24}')
+        && request.resource.data.keys().hasOnly(['nick', 'school', 'cls', 'lv', 't'])
+        && isStr(request.resource.data.nick, 12)
+        && isStr(request.resource.data.school, 20)
+        && isStr(request.resource.data.cls, 12)
+        && isInt(request.resource.data.lv, 1, 10000000)
+        && request.resource.data.t is int;
+      allow delete: if isTeacher() || (request.auth != null && did.matches(request.auth.uid + '_.*'));
+    }
+
+    // 친구 선물 상자: 누구나 보내기(보낸 사람 = 나), 받는 사람만 열어 보고 꺼내기(지우기)
+    match /gifts/{gid} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['fu', 'fn', 'to', 'tc', 'd', 't'])
+        && request.resource.data.fu == request.auth.uid
+        && isStr(request.resource.data.fn, 12)
+        && isStr(request.resource.data.to, 128)
+        && isStr(request.resource.data.tc, 24)
+        && isStr(request.resource.data.d, 2000)
+        && request.resource.data.t is int;
+      allow read, delete: if request.auth != null
+        && (resource.data.to == request.auth.uid || isTeacher());
+      allow update: if false;
+    }
+
     // 내 게임 저장: 자기 것만 읽고 쓰기 (아이디 없이 하는 학생도 자기 기기 번호로 저장돼요)
     // 선생님 아이디(tch_rpvl5l)는 모든 학생의 저장을 보고, 고치고, 지울(빈 기록으로 바꿀) 수 있어요
     match /saves/{uid} {
