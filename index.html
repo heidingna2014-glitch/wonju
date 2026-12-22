@@ -459,7 +459,7 @@ function genStage(i,seed){
  return{W,g,mons,coins,movers,chests};
 }
 function buildMap(i){
- if(i===0)return fixed(48,o=>{o.g(0,47);o.s(11,6,'S');o.s(11,15,'I');o.s(11,23,'N');o.s(11,45,'>');o.p(8,18,21)});
+ if(i===0)return fixed(48,o=>{o.g(0,47);o.s(11,6,'S');o.s(11,15,'I');o.s(11,23,'N');o.s(11,32,'C');o.s(11,45,'>');o.p(8,18,21)});
  if(BOSSES[i])return fixed(32,o=>{o.g(0,31);o.p(9,6,9);o.p(9,22,25);o.p(6,13,18);o.s(11,1,'<');o.s(11,28,'>')});
  if(i===HEAVEN)return fixed(40,o=>{o.g(0,39);o.s(11,1,'<');o.s(11,12,'R');o.s(11,20,'A');o.s(11,37,'>');o.p(8,24,28)});
  return genStage(i,i===ENDLESS?5000+floorNow*31:i*7919+13);
@@ -513,7 +513,7 @@ function portal(k){const m=lockMsg(k);if(m){toast(m);return}
 const nearChest=()=>chests.find(ch=>!ch.open&&Math.abs(ch.x-H.x)<56&&Math.abs(ch.y-H.y)<50);
 function interact(){if(mode!=='world')return false;const nc=nearChest();if(nc){nc.hp=1;hitChest(nc,true);return true}const k=hereTile();
  if(k==='<'||k==='>'){portal(k);return true}
- if(k==='S'||k==='$'){openShop();return true}if(k==='I'){openInn();return true}if(k==='N'){openNotes();return true}
+ if(k==='S'||k==='$'){openShop();return true}if(k==='I'){openInn();return true}if(k==='N'){openNotes();return true}if(k==='C'){openClothes();return true}
  if(k==='Q'){openWarp();return true}if(k==='F'){openForge();return true}if(k==='R'){openRank('all','acc');return true}if(k==='A'){openAngel();return true}
  return false}
 function onLad(){const c=Math.floor(H.x/TS);for(let r=Math.floor((H.y-38)/TS);r<=Math.floor((H.y-1)/TS);r++)if(T(r,c)==='H')return true;return false}
@@ -755,18 +755,28 @@ function wheelPrize(i){const t=WHEEL[i].t;
  if(t==='체력 목걸이'){if((P.rh|0)<5){P.rh=(P.rh|0)+1;P.hp+=15;return`체력의 목걸이! 최대 HP +15 (지금 ${maxhp()})`}P.coin+=300;return'목걸이는 이미 가득해서 코인 300개로 바꿔 줬어요!'}
  if(t==='경험치 가득'){P.exp=need();return'경험치가 가득 찼어요! L 키로 레벨업 시험을 보세요.'}
  return petMsg(gainPet(rollPet()))}
+var ROUL=false;
 function openRoulette(title,left){left=left||1;
- openMenu(`<h2 style="text-align:center">${title||'보스를 물리친 상! 룰렛을 돌려요'}</h2><div style="display:flex;justify-content:center"><canvas id="whl" width="360" height="380" style="width:min(320px,70vw);height:auto"></canvas></div><p id="wres" style="text-align:center;min-height:2em;font-size:20px"></p><div class="row" style="justify-content:center"><button class="pri" id="wgo" style="font-size:22px;padding:10px 30px">돌리기!</button></div>`);
- const c=$('#whl'),g=c.getContext('2d'),N=WHEEL.length,R=160,cx=180,cy=200;let ang=0,spinning=false,done=false;
- const drawW=()=>{g.clearRect(0,0,360,380);g.save();g.translate(cx,cy);g.rotate(ang);for(let i=0;i<N;i++){const a0=i*2*Math.PI/N-Math.PI/2-Math.PI/N;g.fillStyle=WHEEL[i].col;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a0,a0+2*Math.PI/N);g.closePath();g.fill();g.strokeStyle='#2b1d2e';g.lineWidth=3;g.stroke();
+ openMenu(`<h2 style="text-align:center;margin-bottom:2px">${title||'보스를 물리친 상! 룰렛을 돌려요'}</h2><p style="text-align:center;margin:0;color:var(--gold)">남은 횟수 <b style="font-size:22px">${left}</b>번</p><div style="display:flex;justify-content:center"><canvas id="whl" width="360" height="380" style="width:min(320px,70vw);height:auto"></canvas></div><p id="wres" style="text-align:center;min-height:2em;font-size:20px"></p><div class="row" style="justify-content:center"><button class="pri" id="wgo" style="font-size:22px;padding:10px 30px">돌리기! (Enter)</button></div>`);
+ ROUL=true;const mc=$('#mclose');if(mc)mc.style.display='none';
+ const c=$('#whl'),g=c.getContext('2d'),N=WHEEL.length,R=160,cx=180,cy=200;let ang=0,spinning=false,done=false,win=-1,bump=0,conf=[];
+ const drawW=(now=performance.now())=>{g.clearRect(0,0,360,380);g.save();g.translate(cx,cy);
+  // 바깥 전구
+  for(let i=0;i<24;i++){const a=i/24*6.283;g.fillStyle=(Math.floor(now/(spinning?90:400))+i)%2?'#ffde59':'#ff8fa3';g.beginPath();g.arc(Math.cos(a)*(R+12),Math.sin(a)*(R+12),4.5,0,6.3);g.fill()}
+  g.rotate(ang);for(let i=0;i<N;i++){const a0=i*2*Math.PI/N-Math.PI/2-Math.PI/N;g.fillStyle=WHEEL[i].col;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,a0,a0+2*Math.PI/N);g.closePath();g.fill();g.strokeStyle='#2b1d2e';g.lineWidth=3;g.stroke();
+   if(done&&i===win){g.save();g.globalAlpha=.35+.25*Math.sin(now/120);g.fillStyle='#fff';g.fill();g.restore()}
    g.save();g.rotate(a0+Math.PI/N+Math.PI/2);g.fillStyle='#fff';g.strokeStyle='#2b1d2e';g.lineWidth=4;g.font='20px "Black Han Sans", Jua';g.textAlign='center';g.strokeText(WHEEL[i].t,0,-R+40);g.fillText(WHEEL[i].t,0,-R+40);g.restore()}
-  g.beginPath();g.arc(0,0,R,0,6.3);g.lineWidth=8;g.strokeStyle='#2b1d2e';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(0,0,22,0,6.3);g.fill();g.lineWidth=4;g.stroke();g.fillStyle='#f2c14e';g.font='22px "Black Han Sans"';g.fillText('π',0,8);g.restore();
-  g.fillStyle='#ff5470';g.strokeStyle='#2b1d2e';g.lineWidth=4;g.beginPath();g.moveTo(cx-16,8);g.lineTo(cx+16,8);g.lineTo(cx,44);g.closePath();g.fill();g.stroke()};
+  g.beginPath();g.arc(0,0,R,0,6.3);g.lineWidth=8;g.strokeStyle='#2b1d2e';g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(0,0,22,0,6.3);g.fill();g.lineWidth=4;g.stroke();g.fillStyle='#f2c14e';g.font='22px "Black Han Sans"';g.textAlign='center';g.fillText('π',0,8);g.restore();
+  // 바늘: 칸을 지날 때 톡 튕겨요
+  g.save();g.translate(cx,8);g.rotate(bump*.5);g.fillStyle='#ff5470';g.strokeStyle='#2b1d2e';g.lineWidth=4;g.beginPath();g.moveTo(-16,0);g.lineTo(16,0);g.lineTo(0,36);g.closePath();g.fill();g.stroke();g.restore();
+  for(const p of conf){g.fillStyle=p.c;g.fillRect(p.x,p.y,6,9)}};
  drawW();
- $('#wgo').onclick=()=>{if(done){if(left>1)openRoulette(title,left-1);else closeMenu();return}if(spinning)return;spinning=true;$('#wgo').disabled=true;const win=Math.random()*N|0,turns=5+Math.random()*2|0;
-  const target=turns*2*Math.PI+(2*Math.PI-win*2*Math.PI/N)+(Math.random()-.5)*(Math.PI/N)*.8,start=ang,T0=performance.now(),D=3600;let lastSeg=-1;
-  const tick=t=>{const k=Math.min(1,(t-T0)/D),e=1-Math.pow(1-k,4);ang=start+(target-start)*e;drawW();const seg=Math.floor(((ang%(2*Math.PI))/(2*Math.PI/N)));if(seg!==lastSeg){lastSeg=seg;tone(900,700,.03,'square',.03)}
-   if(k<1)requestAnimationFrame(tick);else{const msg=wheelPrize(win);sfx('open');save();hud();$('#wres').innerHTML=`<div class="boxres" style="justify-content:center">${msg}</div>`;$('#wgo').disabled=false;$('#wgo').textContent='받기!';done=true;spinning=false}};
+ const celebrate=()=>{for(let i=0;i<60;i++)conf.push({x:cx,y:cy-40,vx:(Math.random()-.5)*9,vy:-Math.random()*9-2,c:['#ffde59','#ff5470','#6aa8ff','#5ad19a','#b57bff'][i%5]});
+  let T=performance.now();const an=t=>{if(!$('#whl'))return;const dt=Math.min(.05,(t-T)/1000);T=t;for(const p of conf){p.vy+=18*dt*3;p.x+=p.vx*dt*60;p.y+=p.vy*dt*60}conf=conf.filter(p=>p.y<400);drawW(t);if(done)requestAnimationFrame(an)};requestAnimationFrame(an)};
+ $('#wgo').onclick=()=>{if(done){if(left>1)openRoulette(title,left-1);else{ROUL=false;const mc=$('#mclose');if(mc)mc.style.display='';closeMenu()}return}if(spinning)return;spinning=true;$('#wgo').disabled=true;$('#wgo').textContent='빙글빙글…';win=Math.random()*N|0;const turns=5+Math.random()*2|0;
+  const target=turns*2*Math.PI+(2*Math.PI-win*2*Math.PI/N)+(Math.random()-.5)*(Math.PI/N)*.8,start=ang,T0=performance.now(),D=3800;let lastSeg=-1;
+  const tick=t=>{const k=Math.min(1,(t-T0)/D),e=1-Math.pow(1-k,4);ang=start+(target-start)*e;const seg=Math.floor(((ang%(2*Math.PI))/(2*Math.PI/N)));if(seg!==lastSeg){lastSeg=seg;bump=-1;tone(900,700,.03,'square',.03)}bump*=.8;drawW(t);
+   if(k<1)requestAnimationFrame(tick);else{bump=0;const msg=wheelPrize(win);sfx('open');try{sfx('gold')}catch(_){}save();hud();$('#wres').innerHTML=`<div class="boxres" style="justify-content:center">${msg}</div>`;$('#wgo').disabled=false;$('#wgo').textContent=left>1?`받고 한 번 더! (남은 ${left-1}번)`:'받기! (Enter)';done=true;spinning=false;celebrate()}};
   requestAnimationFrame(tick)}}
 
 /* 화면 버튼 · 레벨업 알림 */
@@ -835,7 +845,18 @@ function drawHouse(kind,x,y,now){const g=ctx,cx=x+20,L='#2b1d2e';g.save();g.line
  // shadow
  g.fillStyle='#0003';g.beginPath();g.ellipse(cx,y+40,92,9,0,0,6.3);g.fill();
  const smoke=(sx,sy)=>{for(let i=0;i<4;i++){const t=((now/1800)+i/4)%1;g.globalAlpha=.55*(1-t);g.fillStyle='#f4f4f4';g.beginPath();g.arc(sx+Math.sin(t*6+i)*8+t*14,sy-t*70,6+t*12,0,6.3);g.fill()}g.globalAlpha=1};
- if(kind==='S'||kind==='F'){
+ if(kind==='C'){
+  // 반짝 옷가게: 둥근 지붕 + 줄무늬 차양 + 티셔츠 간판
+  rr(cx-70,y-70,140,110,6,'#ffe9f3');g.fillStyle='#f27bb5';g.beginPath();g.moveTo(cx-84,y-66);g.quadraticCurveTo(cx,y-170,cx+84,y-66);g.closePath();g.fill();g.stroke();
+  for(let k=0;k<7;k++){g.fillStyle=k%2?'#fff':'#6aa8ff';g.beginPath();g.moveTo(cx-77+k*22,y-66);g.lineTo(cx-55+k*22,y-66);g.lineTo(cx-55+k*22,y-48);g.arc(cx-66+k*22,y-48,11,0,Math.PI);g.closePath();g.fill();g.stroke()}
+  const gl=.8+Math.sin(now/500)*.15;rr(cx-58,y-30,34,40,8,`rgba(255,226,140,${gl})`);rr(cx+24,y-30,34,40,8,`rgba(255,226,140,${gl})`);
+  g.fillStyle='#8a5a34';g.beginPath();g.moveTo(cx-14,y+40);g.lineTo(cx-14,y-4);g.arc(cx,y-4,14,Math.PI,0);g.lineTo(cx+14,y+40);g.closePath();g.fill();g.stroke();
+  // 마네킹 옷 (창문 안)
+  for(const [wx,cc] of [[-41,'#e05263'],[41,'#46c2b0']]){g.fillStyle=cc;g.beginPath();g.moveTo(cx+wx-10,y-18);g.lineTo(cx+wx-4,y-22);g.lineTo(cx+wx+4,y-22);g.lineTo(cx+wx+10,y-18);g.lineTo(cx+wx+7,y-13);g.lineTo(cx+wx+5,y-14);g.lineTo(cx+wx+5,y+2);g.lineTo(cx+wx-5,y+2);g.lineTo(cx+wx-5,y-14);g.lineTo(cx+wx-7,y-13);g.closePath();g.fill();g.lineWidth=2;g.stroke();g.lineWidth=3}
+  // 반짝이
+  for(let k=0;k<4;k++){const t=(now/900+k/4)%1;g.globalAlpha=1-t;g.fillStyle='#fff6a8';const sx=cx-60+k*40,sy=y-120-t*30;g.beginPath();g.moveTo(sx,sy-6);g.lineTo(sx+2,sy-2);g.lineTo(sx+6,sy);g.lineTo(sx+2,sy+2);g.lineTo(sx,sy+6);g.lineTo(sx-2,sy+2);g.lineTo(sx-6,sy);g.lineTo(sx-2,sy-2);g.closePath();g.fill()}g.globalAlpha=1;
+  label(g,'👕 반짝 옷가게',cx,y-178,'#ffd1e6');
+ }else if(kind==='S'||kind==='F'){
   // chimney
   rr(cx+38,y-150,24,50,3,'#8a8f9c');g.fillStyle='#5c6270';g.fillRect(cx+36,y-154,28,8);g.strokeRect(cx+36,y-154,28,8);smoke(cx+50,y-160);
   // stone base
@@ -892,7 +913,7 @@ function drawTile(r,c,now,wp,w){const t=T(r,c),x=c*TS,y=r*TS;
  else if(t==='='){ctx.fillStyle='#0003';ctx.fillRect(x+2,y+14,TS-4,4);ctx.fillStyle=wp.plat;ctx.beginPath();ctx.roundRect(x+1,y,TS-2,14,4);ctx.fill();ctx.fillStyle='#ffffff35';ctx.fillRect(x+3,y+2,TS-6,3);ctx.fillStyle='#0004';circ(ctx,x+7,y+8,2);circ(ctx,x+TS-7,y+8,2)}
  else if(t==='H'){ctx.fillStyle='#8a6a3a';ctx.fillRect(x+7,y,6,TS);ctx.fillRect(x+27,y,6,TS);ctx.fillStyle='#c9a66b';for(let i=0;i<3;i++)ctx.fillRect(x+7,y+6+i*13,26,5);if(T(r-1,c)!=='H'){ctx.fillStyle=wp.plat;ctx.fillRect(x,y,TS,7)}}
  else if(t==='^'){ctx.fillStyle='#d8dde8';ctx.strokeStyle='#2b1d2e';ctx.lineWidth=2;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(x+k*13,y+TS);ctx.lineTo(x+k*13+6.5,y+TS-22);ctx.lineTo(x+k*13+13,y+TS);ctx.fill();ctx.stroke()}ctx.lineWidth=1}
- else if(t==='S'||t==='I'||t==='F')drawHouse(t,x,y,now);
+ else if(t==='S'||t==='I'||t==='F'||t==='C')drawHouse(t,x,y,now);
  else if(t==='N'){ctx.fillStyle='#6b4226';ctx.fillRect(x+17,y-6,6,46);ctx.fillStyle='#e8d3a0';ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;ctx.fillRect(x-10,y-34,60,32);ctx.strokeRect(x-10,y-34,60,32);ctx.lineWidth=1;ctx.fillStyle='#3a2a1a';ctx.font='16px Jua';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('공식 노트',x+20,y-18)}
  else if(t==='Q'){const g2=ctx.createRadialGradient(x+20,y-10,4,x+20,y-10,40);g2.addColorStop(0,'#b5f5ff');g2.addColorStop(1,'#6aa8ff00');ctx.fillStyle=g2;circ(ctx,x+20,y-10,40);ctx.fillStyle='#6aa8ff';ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+20,y-40+Math.sin(now/300)*4);ctx.lineTo(x+36,y-8);ctx.lineTo(x+20,y+24);ctx.lineTo(x+4,y-8);ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;label(ctx,'이동의 돌',x+20,y-62)}
  else if(t==='R'){ctx.fillStyle='#6b4226';ctx.fillRect(x+4,y-10,6,50);ctx.fillRect(x+30,y-10,6,50);ctx.fillStyle='#f2c14e';ctx.strokeStyle='#2b1d2e';ctx.lineWidth=3;ctx.fillRect(x-24,y-64,88,58);ctx.strokeRect(x-24,y-64,88,58);ctx.lineWidth=1;ctx.fillStyle='#3a2a00';ctx.font='20px "Black Han Sans",Jua';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('랭킹',x+20,y-35)}
@@ -960,7 +981,7 @@ function draw(now){
   const a=H.inv>0&&Math.floor(now/100)%2?.35:1;ctx.globalAlpha=a;
   ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(H.x,H.y+1,18,5,0,0,6.3);ctx.fill();
   drawSpr(IMG[HK()],H.x,H.y+H.bob,64,H.face,a,H.sq||0,H.redT>0?'sepia(1) saturate(6) hue-rotate(-40deg)':null);if(H.redT>0)H.redT-=1/60;drawGear({a:P.a,ra:P.ra|0,rh:P.rh|0,boots:P.boots,feather:P.feather,moving:H.gr&&Math.abs(H.vx)>10},H.x,H.y+H.bob,H.face,now,a);if(H.spin>0){ctx.save();ctx.translate(H.x,H.y-30);ctx.rotate(now/40);ctx.translate(-H.x,-(H.y-30));drawSword(now);ctx.restore()}else drawSword(now);drawSpecial(now);ctx.globalAlpha=1;
-  const k=hereTile(),tch=matchMedia('(pointer:coarse)').matches;if(mode==='world'&&nearChest())label(ctx,(tch?'▲ 들어가기 버튼으로':'W 키로')+' 보물상자 열기!',H.x,H.y-108,'#ffde59');else if('<>SIN$QRAF'.includes(k)&&mode==='world')label(ctx,(tch?'▲ 버튼으로 ':'W 키로 ')+('<>'.includes(k)?'포털 들어가기':'말 걸기'),H.x,H.y-108,'#f2c14e');
+  const k=hereTile(),tch=matchMedia('(pointer:coarse)').matches;if(mode==='world'&&nearChest())label(ctx,(tch?'▲ 들어가기 버튼으로':'W 키로')+' 보물상자 열기!',H.x,H.y-108,'#ffde59');else if('<>SINC$QRAF'.includes(k)&&mode==='world')label(ctx,(tch?'▲ 버튼으로 ':'W 키로 ')+('<>'.includes(k)?'포털 들어가기':'말 걸기'),H.x,H.y-108,'#f2c14e');
  }
  if(mode!=='title')drawPet();
  for(const p of parts){ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle=p.col;circ(ctx,p.x,p.y,p.r)}ctx.globalAlpha=1;
@@ -991,8 +1012,8 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&a
 <span class="stat">코인 <b>${P.coin}</b></span>
 <span class="stat">공격 <b>${atk()}</b> · 방어 <b>${def()}</b></span>${MI===ENDLESS||(P.streak|0)>0?`<span class="stat" style="color:#ffb347">🔥 연속 정답 <b>${P.streak|0}</b>${MI===ENDLESS?` · 탑 공격 +${strkPct()}%`:''}</span>`:''}
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
-${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>${(P.kbell|0)>0?`<button id="bellbtn" style="min-height:30px;padding:2px 10px" title="마왕 부르기 종 쓰기">🔔 종 쓰기 (${P.kbell|0})</button>`:''}`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button><button id="giftbtn" style="min-height:30px;padding:2px 10px" title="친구에게 선물 (G)">🎁 선물</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
-$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam();else if(e.target.id==='giftbtn'&&mode==='world'){e.target.blur();openGift()}else if(e.target.id==='bellbtn'&&mode==='world'){e.target.blur();useBell()}});
+${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>${(P.kbell|0)>0?`<button id="bellbtn" style="min-height:30px;padding:2px 10px" title="마왕 부르기 종 쓰기">🔔 종 쓰기 (${P.kbell|0})</button>`:''}`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button><button id="giftbtn" style="min-height:30px;padding:2px 10px" title="친구에게 선물 (G)">🎁 선물</button><button id="duelbtn" style="min-height:30px;padding:2px 10px" title="친구와 대결 (V)">⚔️ 대결</button><button id="guildbtn" style="min-height:30px;padding:2px 10px" title="길드 (Y)">🛡 길드</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
+$('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam();else if(e.target.id==='giftbtn'&&mode==='world'){e.target.blur();openGift()}else if(e.target.id==='duelbtn'&&mode==='world'){e.target.blur();openDuel()}else if(e.target.id==='guildbtn'&&mode==='world'){e.target.blur();openGuild()}else if(e.target.id==='bellbtn'&&mode==='world'){e.target.blur();useBell()}});
 function useBell(){if(!P||(P.kbell|0)<=0||mode!=='world')return;const L=kingLeft();
  if(L<=0){toast('마왕이 이미 기다리고 있어요! 종은 아껴 두세요.');return}
  openMenu(`<div style="text-align:center">${icon('bell')}<h2 style="margin:4px 0">🔔 마왕 부르기 종</h2>
@@ -1118,7 +1139,7 @@ function answerCQ(v){const o=Q.ctx,q=Q.q,ok=check(v),fb=$('#fb');Q.state='fb';st
 
 /* ---------- 메뉴 ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function openMenu(html){mode='menu';clearKeys();$('#mbox').innerHTML=html+`<div class="row"><button class="pri" id="mclose">닫기 (Esc)</button></div>`;$('#menu').classList.add('on');$('#mclose').onclick=closeMenu;$('#mbox').onclick=null;$('#mbox').onsubmit=null;setTimeout(()=>{const f=$('#mbox input')||$('#mclose');if(f)f.focus()},50)}
+function openMenu(html){ROUL=false;mode='menu';clearKeys();$('#mbox').innerHTML=html+`<div class="row"><button class="pri" id="mclose">닫기 (Esc)</button></div>`;$('#menu').classList.add('on');$('#mclose').onclick=closeMenu;$('#mbox').onclick=null;$('#mbox').onsubmit=null;setTimeout(()=>{const f=$('#mbox input')||$('#mclose');if(f)f.focus()},50)}
 function closeMenu(){$('#menu').classList.remove('on');mode='world';clearKeys();hud()}
 const ICOL={w:['#c9955a','#dfe6ee','#8fd3f4','#b9f0c9','#ffb070','#eef0ff','#f2c14e','#ff8fd8','#ffb347','#b57bff'],a:['#cfc2a8','#b98a4a','#9fb0c4','#c0c8d8','#e8d9a8','#a8d8ff','#f4f4ff','#ffe28a','#f2c14e']};
 function icon(kind,i){const O='stroke="#2b1d2e" stroke-width="3" stroke-linejoin="round"';let b='';
@@ -1166,7 +1187,8 @@ function openShop(msg,keep){twFix();if(P&&P.clear)twPull(()=>{if(mode==='menu'&&
  openMenu(`<div class="qhead">${sprite('merchant','x')}<div><h2>${MI===0?'둥근 대장간':'떠돌이 상인'}</h2><p>"어서 와! 코인만 있으면 뭐든 팔지." · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}
  <p class="strong-note" style="font-size:13px;color:var(--dim);margin:2px 0 8px">※ 모든 아이템은 약한 것부터 강한 것 순서로 놓여 있어요. (오른쪽으로 갈수록 강해요)</p>
- ${MI===0?`<div class="row"><button class="pri" id="gofg" style="font-size:20px">⚒ 무기·방어구·펫 강화하기</button></div>`:''}
+ <div class="row" style="gap:8px">${MI===0?`<button class="pri" id="gofg" style="font-size:20px">⚒ 무기·방어구·펫 강화하기</button>`:''}<button class="pri" id="gomk" style="font-size:20px">🏪 플레이어 장터 (친구와 사고팔기)</button></div>
+ ${MI===0?sellHTML():''}
  <h3>🎁 랜덤박스</h3><div class="items"><div class="it boxit">${icon('box')}<div class="nm">수수께끼 랜덤박스</div><div class="up">열면 하나가 나와요: 코인 30~300개, 물약 3개, 경험치, 힘의 반지, 체력의 목걸이, 아주 드물게 <b>다음 단계 무기</b>!</div><div class="p">${BOX} 코인</div><button class="pri" data-b="box" ${P.coin<BOX?'disabled':''}>열어 보기</button></div></div>
  <h3>🐾 펫 (따라다니며 도와줘요)</h3><div class="row"><button class="pri" data-b="pr" style="font-size:19px" ${P.coin<PROLL?'disabled':''}>🎰 펫 룰렛 돌리기 (${PROLL} 코인)</button></div><div class="items">${petCards()}</div>
  <h3>무기</h3><div class="items">${WEAP.map((w,i)=>i&&!w.tf?card(WEAP,i,P.w,'w'):'').join('')}</div>
@@ -1174,15 +1196,26 @@ function openShop(msg,keep){twFix();if(P&&P.clear)twPull(()=>{if(mode==='menu'&&
  <h3>🗼 무한의 탑 전용 무기</h3><p style="font-size:14px;color:var(--dim);margin:0 0 6px">무한의 탑에서 정해진 층까지 올라가야 살 수 있어요. 지금 내 기록: <b style="color:var(--gold)">${twBest()}층</b></p><div class="items">${WEAP.map((w,i)=>w.tf?card(WEAP,i,P.w,'w'):'').join('')}</div>
  <h3>🗼 무한의 탑 전용 방어구</h3><div class="items">${ARM.map((a,i)=>a.tf?card(ARM,i,P.a,'a'):'').join('')}</div>
  <h3>도구와 장신구</h3><div class="items">${TOOLS.map((t,i)=>[t,i]).sort((a,b)=>a[0].c-b[0].c).map(([t,i])=>tool(t,i)).join('')}</div>`);
- if($('#gofg'))$('#gofg').onclick=()=>openForge();
+ if($('#gofg'))$('#gofg').onclick=()=>openForge();if($('#gomk'))$('#gomk').onclick=()=>openMarket();
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const v=b.dataset.b;let m='';
   if(v==='box'){if(P.coin<BOX)return;P.coin-=BOX;b.disabled=true;b.textContent='여는 중…';const card=b.closest('.it');card.classList.add('shake');setTimeout(()=>{const r=openBox();save();hud();openShop(r)},800);return}
+  if(v[0]==='s'){m=sellDo(v.slice(1));save();hud();openShop(m,true);return}
   if(v==='pr'){if(P.coin<PROLL)return;P.coin-=PROLL;save();hud();openPetRoll();return}
   if(v[0]==='p'&&v!=='p'){m=petClick(v)}
   else if(v[0]==='t'){const t=TOOLS[+v.slice(1)];if(P.coin>=t.c&&t.ok()){P.coin-=t.c;t.buy();m=`<b>${t.n}</b>을(를) 샀어요!`}}
   else{const arr=v[0]==='w'?WEAP:ARM,i=+v.slice(1);if(arr[i]&&tfOk(arr[i])&&P.coin>=arr[i].c&&!owns(v[0]).includes(i)){P.coin-=arr[i].c;owns(v[0]).push(i);if(v[0]==='w')P.w=i;else P.a=i;m=`<b>${arr[i].n}</b> 장착!`}}
   save();hud();openShop(m,true)};
 }
+/* 💰 대장간에서 팔기: 산 값의 30%만 돌려받아요 (사고팔기로 코인을 불릴 수 없게) */
+const SELLR=.3,sellP=it=>Math.max(1,Math.floor((it.c|0)*SELLR));
+function sellHTML(){const ws=owns('w').filter(i=>i>0&&i!==P.w&&WEAP[i]),as=owns('a').filter(i=>i>0&&i!==P.a&&ARM[i]);const pp=Math.max(1,Math.floor(POT*SELLR));
+ const c=(k,arr,i)=>`<div class="it">${icon(k,i)}<div class="nm">${arr[i].n}</div><div class="p">💰 ${sellP(arr[i])} 코인에 팔기</div><button data-b="s${k}${i}">팔기</button></div>`;
+ return`<h3>💰 팔기 <span style="font-size:14px;color:var(--dim)">(산 값의 30%를 받아요 · 끼고 있는 장비는 못 팔아요)</span></h3><div class="items">${ws.map(i=>c('w',WEAP,i)).join('')}${as.map(i=>c('a',ARM,i)).join('')}
+ <div class="it">${icon('pot')}<div class="nm">회복 물약</div><div class="p">💰 1개에 ${pp} 코인</div><div style="color:var(--dim)">가진 개수 ${P.pot}개</div><button data-b="spot" ${P.pot>0?'':'disabled'}>1개 팔기</button></div>
+ ${ws.length||as.length?'':'<p style="color:var(--dim)">팔 수 있는 무기·방어구가 없어요. (끼고 있지 않은 것만 팔 수 있어요)</p>'}</div>`}
+function sellDo(v){if(v==='pot'){if(P.pot<=0)return'';const pp=Math.max(1,Math.floor(POT*SELLR));P.pot--;P.coin+=pp;return`회복 물약 1개를 팔아서 코인 ${pp}개를 받았어요.`}
+ const k=v[0],i=+v.slice(1),arr=k==='w'?WEAP:ARM,f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!arr[i]||i===0||i===cur||!owns(k).includes(i))return'';
+ P[f]=P[f].filter(x=>x!==i);const pr=sellP(arr[i]);P.coin+=pr;try{sfx('coin')}catch(e){}return`<b>${arr[i].n}</b>을(를) 팔아서 코인 <b>${pr}</b>개를 받았어요!`}
 function openBox(){const r=Math.random();
  if(r<.04&&ownMax('w')<9){const nw=ownMax('w')+1;owns('w').push(nw);P.w=nw;return`${icon('w',P.w)}<div>🎉 대박! <b>${WEAP[P.w].n}</b>이(가) 나왔어요! 공격력이 ${atk()}가 됐어요.</div>`}
  if(r<.14&&(P.ra|0)<5){P.ra=(P.ra|0)+1;return`${icon('ring')}<div><b>힘의 반지</b>! 공격력 +3 (지금 ${atk()})</div>`}
@@ -1272,7 +1305,7 @@ function openInn(){
 }
 function openWarp(){
  const list=[];for(let i=1;i<=Math.max(1,P.max);i++)list.push(i);
- const town=[['마을 입구',2],['⚒ 둥근 대장간 (무기 강화)',6],['🛏 동그라미 여관',15],['📖 공식 노트',23]];
+ const town=[['마을 입구',2],['⚒ 둥근 대장간 (무기 강화)',6],['🛏 동그라미 여관',15],['📖 공식 노트',23],['👕 반짝 옷가게 (스킨)',32]];
  openMenu(`<h2>🌀 순간이동 (T)</h2><p>가고 싶은 곳을 누르면 바로 이동해요. 언제든 <b>T 키</b>나 화면 오른쪽 <b>T 버튼</b>으로 열 수 있어요.</p><h3>마을</h3><div class="items">${town.map(([n,c])=>`<button data-t="${c}">${n}</button>`).join('')}</div>
  <h3>가 본 곳</h3><div class="items">${list.map(i=>`<button data-g="${i}">${esc(mapName(i))}</button>`).join('')}${P.clear?`<button data-g="${HEAVEN}" class="pri">또다른 세계</button>`:''}</div>
  ${P.clear||(P.floor|0)>0?(()=>{const F=Math.max(1,P.floor|0),q=[...new Set([1,...Array.from({length:Math.floor(F/10)},(_,k)=>(k+1)*10),Math.max(1,F-2),Math.max(1,F-1),F])].filter(x=>x<=F).sort((a,b)=>a-b);
@@ -1392,11 +1425,11 @@ function rtIngest(k,v){if(!v||k===NET.uid)return;const o=NET.mates[k];if(!o)retu
  if(o.lastS){const g=ts-o.lastS;if(g<350)o.gap=(o.gap||100)*.9+g*.1}o.lastS=ts;
  o.buf.push([ts,v.x,v.y,v.f||1]);while(o.buf.length>60)o.buf.shift();o.seen=now;
  if(v.kl){const ids=String(v.kl).split(',').filter(Boolean);if(!o.klInit){ids.forEach(i=>NET.seenK.add(k2(o,i)));o.klInit=true}else for(const id of ids){const key=k2(o,id);if(NET.seenK.has(key))continue;NET.seenK.add(key);NET.pk.push({o,id,at:now+RTDELAY})}}}
-async function rtTick(){if(!NET.team||!P||!M||mode==='title'||(RT.inf|0)>=2){return}if(RT.team!==NET.team||!RT.es){rtStart().catch(()=>{});return}if(!RT.ok)return;
+async function rtTick(){if(!NET.team||!P||!M||mode==='title'||(RT.inf|0)>=3){return}if(RT.team!==NET.team||!RT.es){rtStart().catch(()=>{});return}if(!RT.ok)return;
  const now=Date.now(),me={x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,m:MK(),t:now,kl:NET.kills.map(k=>k.id).join(',')},sig=[me.x,me.y,me.f,me.m,me.kl].join(',');
- if(sig===RT.last&&now-RT.lastT<2000)return;RT.inf=(RT.inf|0)+1;RT.last=sig;RT.lastT=now;
+ if(sig===RT.last&&now-RT.lastT<1000)return;RT.inf=(RT.inf|0)+1;RT.last=sig;RT.lastT=now;
  try{const tok=await fbAuth();await fetch(`${RT.base}/pos/${NET.team}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(me),keepalive:true})}catch(e){RT.last=''}finally{RT.inf=Math.max(0,(RT.inf|0)-1)}}
-setInterval(rtTick,90);
+setInterval(rtTick,60);
 function rtLeave(c,uid){if(RT.base&&c&&uid)fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${uid}.json?auth=${tok}${RT.q}`,{method:'DELETE'})).catch(()=>{});rtStop()}
 
 const MDELAY=3200;
@@ -1405,12 +1438,12 @@ const MK=()=>MI===ENDLESS?ENDLESS*1000+(floorNow|0):MI|0;
 const mkName=k=>k>=ENDLESS*1000?`무한의 탑 ${k-ENDLESS*1000}층`:mapName(k);
 function matePos(o){const b=o.buf;if(!b||!b.length)return null;const now=Date.now(),live=o.rt&&now-o.rt<3000;
  /* 늦게 오는 정도에 맞춰 조금 늦게 재생 → 끊김 없이 */
- let dl=0;if(live){const tg=Math.max(140,Math.min(700,(o.gap||100)*1.6+(o.jit||0)*2+50));if(o.dl==null)o.dl=tg;const sp=Math.min(200,now-(o.dlT||now));o.dlT=now;o.dl+=Math.max(-sp*.03,Math.min(sp*.08,tg-o.dl));dl=o.dl}const tp=live?now-dl:now-(o.off||0)-MDELAY;
+ let dl=0;if(live){const tg=Math.max(80,Math.min(500,(o.gap||70)*1.25+(o.jit||0)*1.5+30));if(o.dl==null)o.dl=tg;const sp=Math.min(200,now-(o.dlT||now));o.dlT=now;o.dl+=Math.max(-sp*.03,Math.min(sp*.08,tg-o.dl));dl=o.dl}const tp=live?now-dl:now-(o.off||0)-MDELAY;
  while(b.length>2&&b[1][0]<=tp)b.shift();
  if(tp<=b[0][0]||b.length===1)return{x:b[0][1],y:b[0][2],f:b[0][3],mv:false};
  const a=b[0],c=b[1];
- if(tp>c[0]){/* 다음 위치가 아직 안 왔으면 조금만 앞질러 예측 */const dt=Math.max(1,c[0]-a[0]),ex=Math.min(160,tp-c[0])/dt;const vx=(c[1]-a[1]),vy=(c[2]-a[2]);
-  return{x:c[1]+vx*Math.min(1,ex),y:c[2],f:c[3],mv:Math.abs(vx)>2}}
+ if(tp>c[0]){/* 다음 위치가 아직 안 왔으면 조금만 앞질러 예측 */const dt=Math.max(1,c[0]-a[0]),ex=Math.min(260,tp-c[0])/dt;const vx=(c[1]-a[1]),vy=(c[2]-a[2]);
+  return{x:c[1]+vx*Math.min(2.2,ex)*(ex>1.4?.85:1),y:c[2]+(Math.abs(c[2]-a[2])<40?(c[2]-a[2])*Math.min(1,ex)*.5:0),f:c[3],mv:Math.abs(vx)>2}}
  const k=(tp-a[0])/Math.max(1,c[0]-a[0]),e=k;return{x:a[1]+(c[1]-a[1])*e,y:a[2]+(c[2]-a[2])*e,f:k<.5?a[3]:c[3],mv:Math.abs(c[1]-a[1])>2}}
 function netKill(i){if(!NET.team)return;const mx=i==='b'?0:Math.round((mons[i]||{}).x||0);const id=`${MK()}.${i}.${mx}.${Date.now().toString(36)}`;NET.kills.push({id});while(NET.kills.length>10)NET.kills.shift();NET.lastSent=''}
 function applyMateKill(o,id){const [mp,i]=id.split('.');if(+mp!==MK()||mode==='title')return;
@@ -1422,7 +1455,7 @@ function teamMult(){const n=NET.team?Math.min(5,teamCount()):1;return{n,hp:1+.4*
 const mateOn=o=>Date.now()-o.seen<25000;
 const mateImg={};
 function mateSprite(o){const key=o.pix?'p'+o.pix.length+o.pix.slice(-24):[o.hero,o.hair,o.cloth,o.job].join('|');if(!mateImg[key]){if(o.pix){const im=new Image();im.src=o.pix;im.pix=true;mateImg[key]=im}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth},o.job))}}return mateImg[key]}
-function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MK()||!mateOn(o))continue;{const q=matePos(o),px=o.dx,py=o.dy;if(q){if(Math.hypot(q.x-o.dx,q.y-o.dy)>420){o.dx=q.x;o.dy=q.y}else{o.dx+=(q.x-o.dx)*Math.min(1,dt*16);o.dy+=(q.y-o.dy)*Math.min(1,dt*16)}o.f=q.f}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}
+function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MK()||!mateOn(o))continue;{const q=matePos(o),px=o.dx,py=o.dy;if(q){if(Math.hypot(q.x-o.dx,q.y-o.dy)>420){o.dx=q.x;o.dy=q.y}else{o.dx+=(q.x-o.dx)*Math.min(1,dt*20);o.dy+=(q.y-o.dy)*Math.min(1,dt*20)}o.f=q.f}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}
   const vx=(o.dx-px)/Math.max(.001,dt),vy=(o.dy-py)/Math.max(.001,dt);o.vx=(o.vx||0)*.7+vx*.3;o.vy=(o.vy||0)*.7+vy*.3;if(Math.abs(o.vx)>25)o.f=o.vx<0?-1:1;o.mvb=Math.abs(o.vx)>25&&Math.abs(o.vy)<60;o.wp=(o.wp||0)+Math.abs(o.vx)*dt*.09}
  const bob=o.mvb?-Math.abs(Math.sin(o.wp))*4:0;
  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(o.dx,o.dy+1,16,4.5,0,0,6.3);ctx.fill();drawSpr(mateSprite(o),o.dx,o.dy+bob,60,o.f||1,.85);{const eq=String(o.eq||'0000');drawGear({a:o.a|0,ra:+eq[0]||0,rh:+eq[1]||0,boots:eq[2]==='1',feather:eq[3]==='1'},o.dx,o.dy,o.f||1,performance.now(),.8);if((o.w|0)>0){const im=gearImg('w',o.w|0);if(im.complete){ctx.save();ctx.globalAlpha=.8;ctx.translate(o.dx+(o.f||1)*17,o.dy-30);ctx.scale(o.f||1,1);ctx.rotate(.45);ctx.drawImage(im,-22,-46,44,44);ctx.restore()}}}if(o.pet&&PIMG[o.pet])drawSpr(PIMG[o.pet],o.dx-(o.f||1)*44,o.dy-34+Math.sin(performance.now()/260)*5,34,o.f||1,.8);label(ctx,`${o.nick} Lv${o.lv}`,o.dx,o.dy-78,'#9fe8ff')}}
@@ -1821,6 +1854,251 @@ function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newso
  <button class="pri" id="noteok" style="font-size:20px">확인</button></div>`;
  document.body.appendChild(ov);clearKeys&&clearKeys();const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
+/* ---------- ⚔️ 플레이어 대결 (1대1, 실시간) ----------
+   키보드로 싸우고, 문제(L)를 맞히면 체력이 회복되고 힘이 세져요.
+   위치는 팀플레이와 같은 실시간 데이터베이스(pos/방코드)를 써요. */
+const DUW=900,DUH=420,DUG=360,DUMAX=5;
+const DU={on:false,code:'',es:null,me:null,op:null,opid:'',n:0,st:'w',cnt:0,keys:{},q:null,qlock:0,fx:[],last:'',lastT:0,inf:0,t0:0,res:'',raf:0,img:null,oimg:null,okey:''};
+const duSan=s=>String(s||'').replace(/[|,]/g,' ').slice(0,12);
+function duCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function openDuel(){if(!P||mode!=='world')return;
+ if(!ONLINE()){openMenu(`<h2>⚔️ 대결</h2><p>대결은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
+ if(!P.nick){openMenu(`<h2>⚔️ 대결</h2><p>대결하려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openDuel()};return}
+ const dr=P.duel||{};
+ openMenu(`<h2>⚔️ 친구와 대결 (V)</h2>
+ <p>친구와 1대1로 싸워요! <b>A·D</b> 움직이기, <b>W·Space</b> 점프, <b>J</b> 공격, <b>L</b> 문제 풀기.<br>문제를 맞히면 <b style="color:#5ad19a">체력이 회복</b>되고 <b style="color:#ff8fa3">힘이 세져요</b>! 레벨과 장비는 상관없이 모두 똑같이 시작해요.</p>
+ <div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><button class="pri" id="dumk" style="font-size:20px">⚔️ 대결 방 만들기</button></div>
+ <form id="dujf" class="row" style="gap:8px;justify-content:center;margin-top:10px"><input id="duc" maxlength="5" placeholder="방 코드 5글자" style="font-size:20px;width:180px;text-transform:uppercase"><button>🚪 들어가기</button></form>
+ <p id="dum" style="min-height:1.3em;color:var(--gold);text-align:center"></p>
+ <p style="font-size:14px;color:var(--dim)">내 대결 기록: ${dr.w|0}승 ${dr.l|0}패 · 이기면 코인 300개와 ⭐ 별 조각 1개, 지면 코인 50개 (상은 하루 ${DUMAX}번까지)</p>`);
+ const inp=$('#duc');inp.onkeydown=e=>e.stopPropagation();
+ $('#dumk').onclick=()=>duStart(duCode(),true);
+ $('#dujf').onsubmit=e=>{e.preventDefault();const c=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5){$('#dum').textContent='방 코드 5글자를 써 주세요.';return}duStart(c,false)}}
+function duLook(){const L=P.look||{base:P.hero,...BASECOL[P.hero]};return[L.base||P.hero||'prince',L.hair||'',L.cloth||'',P.job||'']}
+async function duStart(code,host){$('#menu').classList.remove('on');mode='duel';clearKeys();
+ Object.assign(DU,{on:true,code,host,opid:'',op:null,n:0,st:'w',cnt:0,keys:{},q:null,qlock:0,fx:[],last:'',lastT:0,t0:0,res:'',okey:''});
+ DU.me={x:host?220:680,y:DUG,vx:0,vy:0,f:host?1:-1,hp:100,mh:100,atk:8,aseq:0,acd:0,hurt:0,ok:0};
+ const lk=duLook();DU.lk=lk;rebuildMe();DU.img=IMG.me;
+ let ov=$('#duelov');if(!ov){ov=document.createElement('div');ov.id='duelov';document.body.appendChild(ov)}
+ ov.style.cssText='position:fixed;inset:0;background:#0b0d1ef2;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px';
+ ov.innerHTML=`<div style="display:flex;gap:12px;align-items:center;color:#fff;font-size:18px"><b>⚔️ 대결 방 코드: <span style="color:#f2c14e;font-size:26px;letter-spacing:3px">${code}</span></b><button id="duquit">나가기 (Esc)</button></div>
+ <canvas id="ducv" width="${DUW}" height="${DUH}" style="max-width:96vw;max-height:62vh;border:3px solid #f2c14e;border-radius:14px;background:#1b2147;touch-action:none"></canvas>
+ <div id="duqp" style="width:min(900px,96vw);min-height:120px;background:#1f2340;border:2px solid #3a4280;border-radius:12px;color:#fff;padding:8px 12px"></div>
+ <div id="dutouch" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${[['l','◀'],['r','▶'],['u','⤒ 점프'],['a','⚔️ 공격'],['q','❓ 문제 (L)']].map(([k,t])=>`<button data-k="${k}" style="min-width:70px;font-size:18px">${t}</button>`).join('')}</div>`;
+ $('#duquit').onclick=duQuit;
+ const tb=$('#dutouch');const tk={l:'left',r:'right'};
+ tb.onpointerdown=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;if(tk[k])DU.keys[tk[k]]=1;else if(k==='u')duJump();else if(k==='a')duAtk();else if(k==='q')duAsk()};
+ tb.onpointerup=tb.onpointerleave=tb.onpointercancel=e=>{DU.keys.left=0;DU.keys.right=0};
+ duQPanel();
+ try{const base=await rtFind();if(!base)throw new Error('nodb');const tok=await fbAuth();
+  const es=new EventSource(`${base}/pos/${code}.json?auth=${tok}${RT.q}`);DU.es=es;DU.mirror={};
+  const ing=(k,v)=>{if(k===NET.uid)return;if(v==null){if(k===DU.opid)DU.op&&(DU.op.gone=Date.now());return}duIngest(k,v)};
+  es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);const ps=d.path.split('/').filter(Boolean);if(!ps.length){for(const k in (d.data||{}))ing(k,d.data[k])}else if(ps.length===1)ing(ps[0],d.data);else{const m=DU.mirror[ps[0]]=Object.assign({},DU.mirror[ps[0]]||{},{[ps[1]]:d.data});ing(ps[0],m)}}catch(_){}});
+  es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);const ps=d.path.split('/').filter(Boolean);if(!ps.length){for(const k in d.data)ing(k,d.data[k])}else{const m=DU.mirror[ps[0]]=Object.assign({},DU.mirror[ps[0]]||{},d.data);ing(ps[0],m)}}catch(_){}});
+  es.addEventListener('cancel',()=>{DU.err='서버가 대결을 막았어요.'});
+ }catch(e){DU.err='대결 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.'}
+ cancelAnimationFrame(DU.raf);let lt=performance.now();const fr=t=>{if(!DU.on)return;const dt=Math.min(.05,(t-lt)/1000);lt=t;duStep(dt);duDraw();DU.raf=requestAnimationFrame(fr)};DU.raf=requestAnimationFrame(fr);
+ DU.sendI=setInterval(duSend,80)}
+function duIngest(k,v){if(!DU.opid){if(Object.keys(DU.mirror||{}).filter(x=>x!==NET.uid).length>1&&k!==Object.keys(DU.mirror).find(x=>x!==NET.uid))return;DU.opid=k}if(k!==DU.opid)return;
+ DU.mirror[k]=v;const s=String(v.kl||'').split('|');if(s.length<11)return;
+ const o=DU.op=DU.op||{buf:[],aseq:+s[5]||0};const now=Date.now();o.seen=now;o.gone=0;
+ o.n=+s[0];o.st=s[1];o.hp=+s[2];o.mh=+s[3];o.atk=+s[4];o.nick=s[6];o.ok=+s[11]||0;
+ const lk=[s[7],s[8],s[9],s[10]].join(',');if(lk!==DU.okey){DU.okey=lk;try{DU.oimg=svgImg(lookSvg({base:s[7],hair:s[8],cloth:s[9]},s[10]))}catch(e){DU.oimg=null}}
+ o.buf.push([now,+v.x,+v.y,+v.f||1]);while(o.buf.length>30)o.buf.shift();o.x=+v.x;o.y=+v.y;o.f=+v.f||1;
+ const as=+s[5]||0;if(as>o.aseq){o.aseq=as;o.swing=.25;
+  // 맞았는지는 맞는 쪽에서 판단해요
+  const me=DU.me,dx=(me.x-o.x)*o.f;if(DU.st==='f'&&o.st==='f'&&dx>-10&&dx<95&&Math.abs(me.y-o.y)<70&&me.hp>0){me.hp=Math.max(0,me.hp-o.atk);me.hurt=.3;me.vx=o.f*380;me.vy=-260;DU.fx.push({x:me.x,y:me.y-90,t:'-'+o.atk,c:'#ff6b7f',l:1});try{sfx('hit')}catch(e){}
+   if(me.hp<=0){DU.st='d';DU.last='';duEnd(false)}}}
+ if(DU.st==='f'&&o.st==='d'&&o.n===DU.n&&!DU.res)duEnd(true);
+ if(DU.st==='w'&&o.st==='w'&&o.n===DU.n&&!DU.cnt&&!DU.res){DU.cnt=3.2}}
+function duSend(){if(!DU.on||!DU.es||(DU.inf|0)>=2)return;const me=DU.me,now=Date.now();const lk=DU.lk;
+ const kl=[DU.n,DU.st,Math.round(me.hp),me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok].join('|');
+ const o={x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:now,kl};const sig=[o.x,o.y,o.f,kl].join(',');if(sig===DU.last&&now-DU.lastT<1500)return;DU.last=sig;DU.lastT=now;DU.inf=(DU.inf|0)+1;
+ fbAuth().then(tok=>fetch(`${RT.base}/pos/${DU.code}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(o),keepalive:true})).catch(()=>{DU.last=''}).finally(()=>{DU.inf=Math.max(0,(DU.inf|0)-1)})}
+function duJump(){const me=DU.me;if(me.y>=DUG-.5&&DU.st!=='d'){me.vy=-620;try{sfx('jump')}catch(e){}}}
+function duAtk(){const me=DU.me;if(me.acd>0||DU.st!=='f'||me.hp<=0)return;me.acd=.42;me.aseq++;me.swing=.25;DU.last='';duSend();try{sfx('swing')}catch(e){}
+ const o=DU.op;if(o&&o.st==='f'){const dx=(o.x-me.x)*me.f;if(dx>-10&&dx<95&&Math.abs(o.y-me.y)<70)DU.fx.push({x:o.x,y:o.y-90,t:'💥',c:'#ffd166',l:.6})}}
+function duStep(dt){const me=DU.me,k=DU.keys;
+ if(DU.cnt>0){DU.cnt-=dt;if(DU.cnt<=0){DU.cnt=0;DU.st='f';DU.t0=Date.now();DU.last='';toast('⚔️ 대결 시작!')}}
+ const mv=DU.st!=='d'&&me.hp>0?((k.right?1:0)-(k.left?1:0)):0;if(mv)me.f=mv;
+ if(me.hurt>0)me.hurt-=dt;else me.vx=mv*290;
+ me.vy+=1500*dt;me.x+=me.vx*dt;me.y+=me.vy*dt;if(me.y>DUG){me.y=DUG;me.vy=0}me.x=Math.max(40,Math.min(DUW-40,me.x));if(me.hurt>0)me.vx*=.9;
+ if(me.acd>0)me.acd-=dt;if(me.swing>0)me.swing-=dt;if(DU.qlock>0){DU.qlock-=dt;if(DU.qlock<=0)duQPanel()}
+ const o=DU.op;if(o){if(o.swing>0)o.swing-=dt;const now=Date.now();if(DU.st==='f'&&!DU.res&&(o.gone||now-(o.seen||now)>9000)){DU.st='d';duEnd(true,true)}}
+ for(const f of DU.fx){f.l-=dt;f.y-=40*dt}DU.fx=DU.fx.filter(f=>f.l>0)}
+function duOpPos(){const o=DU.op;if(!o||!o.buf.length)return null;const t=Date.now()-110,b=o.buf;let i=b.length-1;while(i>0&&b[i-1][0]>t)i--;const a=b[Math.max(0,i-1)],c=b[i];if(!a||a===c||c[0]<=t)return{x:c[1],y:c[2],f:c[3]};const r=Math.max(0,Math.min(1,(t-a[0])/(c[0]-a[0])));return{x:a[1]+(c[1]-a[1])*r,y:a[2]+(c[2]-a[2])*r,f:c[3]}}
+function duDraw(){const cv=$('#ducv');if(!cv)return;const c=cv.getContext('2d');
+ const g=c.createLinearGradient(0,0,0,DUH);g.addColorStop(0,'#2a2f6b');g.addColorStop(1,'#151938');c.fillStyle=g;c.fillRect(0,0,DUW,DUH);
+ c.strokeStyle='#ffffff14';c.lineWidth=3;for(let i=0;i<5;i++){c.beginPath();c.arc(DUW/2,DUG+40,60+i*70,Math.PI,0);c.stroke()}
+ c.fillStyle='#3b2f4f';c.fillRect(0,DUG,DUW,DUH-DUG);c.fillStyle='#f2c14e';c.fillRect(0,DUG,DUW,4);
+ const fig=(x,y,f,img,hp,mh,name,col,sw,hurt)=>{c.save();c.translate(x,y);if(hurt>0&&Math.floor(hurt*20)%2)c.globalAlpha=.45;c.fillStyle='#0005';c.beginPath();c.ellipse(0,0,30,7,0,0,7);c.fill();
+  c.scale(f<0?-1:1,1);if(img&&img.complete&&img.naturalWidth)c.drawImage(img,-48,-96,96,96);else{c.fillStyle=col;c.beginPath();c.arc(0,-40,28,0,7);c.fill()}
+  if(sw>0){c.strokeStyle='#fff';c.lineWidth=6;c.globalAlpha=Math.min(1,sw*5);c.beginPath();c.arc(18,-46,58,-1.2,1.1);c.stroke()}c.restore();
+  c.fillStyle='#fff';c.font='bold 16px sans-serif';c.textAlign='center';c.fillText(name,x,y-108)};
+ const o=DU.op,op=duOpPos();
+ if(o&&op&&!o.gone)fig(op.x,op.y,op.f,DU.oimg,o.hp,o.mh,o.nick||'상대',' #ff8fa3',o.swing,0);
+ const me=DU.me;fig(me.x,me.y,me.f,DU.img,me.hp,me.mh,P.nick+' (나)','#6aa8ff',me.swing,me.hurt);
+ const bar=(x,al,hp,mh,atk,name,col,ok)=>{c.textAlign=al;c.fillStyle='#fff';c.font='bold 17px sans-serif';c.fillText(`${name}  ⚔️${atk}  ✅${ok}`,al==='left'?x:x,24);c.fillStyle='#0008';const w=360,bx=al==='left'?x:x-w;c.fillRect(bx,32,w,18);c.fillStyle=col;c.fillRect(bx,32,w*Math.max(0,hp)/Math.max(1,mh),18);c.fillStyle='#fff';c.font='13px sans-serif';c.textAlign='center';c.fillText(`${Math.max(0,Math.round(hp))} / ${mh}`,bx+w/2,46)};
+ bar(16,'left',me.hp,me.mh,me.atk,'나','#5ad19a',me.ok);if(o)bar(DUW-16,'right',o.hp,o.mh,o.atk,o.nick||'상대','#ff6b7f',o.ok);
+ for(const f of DU.fx){c.globalAlpha=Math.min(1,f.l*2);c.fillStyle=f.c;c.font='bold 26px sans-serif';c.textAlign='center';c.fillText(f.t,f.x,f.y);c.globalAlpha=1}
+ c.textAlign='center';c.fillStyle='#fff';
+ const msg=DU.err?DU.err:!o||o.gone?`친구를 기다리는 중… 친구에게 방 코드 ${DU.code}를 알려 주세요`:DU.res?DU.res:DU.cnt>0?String(Math.ceil(DU.cnt)):DU.st==='w'?'상대가 준비하기를 기다려요…':'';
+ if(msg){c.font=DU.cnt>0?'bold 90px sans-serif':'bold 26px sans-serif';c.fillStyle='#000a';if(DU.cnt<=0)c.fillRect(0,DUH/2-70,DUW,56);c.fillStyle=DU.cnt>0?'#f2c14e':'#fff';c.fillText(msg,DUW/2,DU.cnt>0?DUH/2:DUH/2-32)}}
+function duQPanel(){const el=$('#duqp');if(!el)return;
+ if(DU.res){el.innerHTML=`<div style="text-align:center"><p style="font-size:20px;margin:6px">${DU.res}</p><button class="pri" id="duagain" style="font-size:19px">🔁 다시 대결</button> <button id="duq2">나가기</button></div>`;$('#duagain').onclick=duAgain;$('#duq2').onclick=duQuit;return}
+ if(DU.qlock>0){el.innerHTML=`<p style="text-align:center;color:#ff8fa3">${DU.qmsg||''}<br>${Math.ceil(DU.qlock)}초 뒤에 다음 문제를 풀 수 있어요.</p>`;setTimeout(()=>{if(DU.qlock>0)duQPanel()},500);return}
+ if(!DU.q){el.innerHTML=`<p style="text-align:center;margin:10px">❓ <b>L 키</b>나 아래 <b>문제</b> 버튼을 누르면 문제가 나와요. 맞히면 <b style="color:#5ad19a">체력 +25</b>, <b style="color:#ff8fa3">힘 +3</b>! (싸우는 중에도 풀 수 있지만 그동안 맞을 수 있어요)</p>${DU.qmsg?`<p style="text-align:center;color:#5ad19a">${DU.qmsg}</p>`:''}`;return}
+ const q=DU.q;el.innerHTML=`<div style="display:flex;gap:12px;align-items:center"><div style="max-width:140px">${q.f||''}</div><div style="flex:1"><p style="margin:2px 0;font-size:18px">${q.q}</p>${q.pi?`<div style="color:#f2c14e">원주율: ${q.pi}</div>`:''}
+  ${q.ch?`<div class="ch" style="display:flex;gap:6px;flex-wrap:wrap">${q.ch.map((x,i)=>`<button data-i="${i}">${i+1}. ${x}</button>`).join('')}</div>`:`<form id="duaf" class="row" style="gap:6px"><input id="duai" inputmode="decimal" autocomplete="off" placeholder="답" style="width:140px;font-size:18px"> <span>${q.u||''}</span><button class="pri">확인 (Enter)</button></form>`}</div></div>`;
+ if(q.ch)el.querySelector('.ch').onclick=e=>{const b=e.target.closest('button');if(b)duAnswer(q.ch[+b.dataset.i])};
+ else{const ai=$('#duai');ai.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){ai.blur()}};$('#duaf').onsubmit=e=>{e.preventDefault();const v=ai.value.trim();if(v){duAnswer(v);ai.blur()}};setTimeout(()=>ai.focus(),30)}}
+function duAsk(){if(DU.q||DU.qlock>0||DU.res)return;const tier=pick([1,2,2,3]);DU.q=G[pick(TIERS[tier])]();DU.qmsg='';duQPanel()}
+function duAnswer(v){const q=DU.q;if(!q)return;let ok;if(q.ch)ok=v===q.a;else{const n=parseFloat(String(v).replace(/,/g,'').replace(/[^0-9.\-]/g,''));ok=!isNaN(n)&&Math.abs(n-q.a)<0.01}
+ DU.q=null;const me=DU.me;
+ if(ok){me.ok++;me.mh=Math.min(300,me.mh+10);me.hp=Math.min(me.mh,me.hp+25);me.atk=Math.min(60,me.atk+3);DU.qmsg=`정답! 체력 +25 (최대 체력 +10), 힘 +3 → ⚔️ ${me.atk}`;DU.fx.push({x:me.x,y:me.y-100,t:'+25 💪',c:'#5ad19a',l:1.2});try{sfx('gold')}catch(e){};DU.last='';P.ok=(P.ok|0)+1;try{dqHit('qok')}catch(e){}}
+ else{DU.qlock=4;DU.qmsg=`아쉬워요! 정답은 ${q.ch?q.a:fmt(q.a)+' '+(q.u||'')}`;P.ng=(P.ng|0)+1}
+ duQPanel()}
+function duEnd(win,left){if(DU.res)return;const fought=DU.t0&&Date.now()-DU.t0>15000;const today=new Date().toDateString();const d=P.duel=Object.assign({w:0,l:0,day:'',n:0},P.duel||{});if(d.day!==today){d.day=today;d.n=0}
+ let prize='';if(fought&&d.n<DUMAX){d.n++;if(win){P.coin+=300;P.sp=(P.sp|0)+1;prize=' 코인 +300, ⭐ 별 조각 +1!'}else{P.coin+=50;prize=' 코인 +50'}}else if(!fought)prize=' (너무 빨리 끝나서 상은 없어요)';else prize=' (오늘 받을 수 있는 대결 상을 다 받았어요)';
+ if(win)d.w++;else d.l++;save();hud();
+ DU.res=(win?(left?'🏆 상대가 나가서 이겼어요!':'🏆 이겼어요!'):'😵 졌어요… 문제를 더 풀어서 힘을 키워 봐요!')+prize;try{sfx(win?'gold':'hit')}catch(e){}DU.q=null;duQPanel();duSend()}
+function duAgain(){if(!DU.on)return;DU.n++;DU.st='w';DU.res='';DU.cnt=0;DU.qmsg='';DU.q=null;DU.qlock=0;Object.assign(DU.me,{x:DU.host?220:680,f:DU.host?1:-1,y:DUG,vx:0,vy:0,hp:100,mh:100,atk:8,hurt:0,ok:0});DU.last='';duQPanel();
+ const o=DU.op;if(o&&o.st==='w'&&o.n===DU.n)DU.cnt=3.2}
+function duQuit(){if(!DU.on)return;if(DU.st==='f'&&!DU.res){DU.me.hp=0;DU.st='d';DU.last='';duSend();duEnd(false)}
+ DU.on=false;cancelAnimationFrame(DU.raf);clearInterval(DU.sendI);try{DU.es&&DU.es.close()}catch(e){}DU.es=null;
+ const c=DU.code,u=NET.uid;setTimeout(()=>{if(RT.base&&c&&u)fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${u}.json?auth=${tok}${RT.q}`,{method:'DELETE'})).catch(()=>{})},300);
+ const ov=$('#duelov');if(ov)ov.remove();mode='world';clearKeys();hud();save()}
+window.addEventListener('keydown',e=>{if(!DU.on)return;if(e.target&&e.target.tagName==='INPUT')return;const c=e.code,k=DU.keys;
+ if(c==='KeyA'||c==='ArrowLeft')k.left=1;else if(c==='KeyD'||c==='ArrowRight')k.right=1;else if((c==='KeyW'||c==='Space'||c==='ArrowUp')&&!e.repeat)duJump();else if(c==='KeyJ'&&!e.repeat)duAtk();else if(c==='KeyL'&&!e.repeat)duAsk();else if(c==='Escape')duQuit();else if(/^Digit[1-4]$/.test(c)&&DU.q&&DU.q.ch){const i=+c.slice(5)-1;if(DU.q.ch[i]!=null)duAnswer(DU.q.ch[i])}else return;
+ e.preventDefault();e.stopImmediatePropagation()},true);
+window.addEventListener('keyup',e=>{if(!DU.on)return;const c=e.code;if(c==='KeyA'||c==='ArrowLeft')DU.keys.left=0;if(c==='KeyD'||c==='ArrowRight')DU.keys.right=0},true);
+
+
+
+/* ---------- 👕 반짝 옷가게 (코인으로 스킨 사기) ---------- */
+const SKINS=[{id:'sky',n:'하늘 기사',hair:'#2b1d2e',cloth:'#6aa8ff',c:300},{id:'forest',n:'숲의 궁수',hair:'#7a4a26',cloth:'#3e9a5a',c:300},{id:'blossom',n:'벚꽃 요정',hair:'#f27bb5',cloth:'#ffd1e6',c:500},
+ {id:'sea',n:'바다 탐험가',hair:'#46c2b0',cloth:'#1f8ad1',c:500},{id:'fire',n:'불꽃 전사',hair:'#e05263',cloth:'#d1323c',c:700},{id:'shadow',n:'밤의 그림자',hair:'#2b1d2e',cloth:'#2b2f4a',c:900},
+ {id:'moon',n:'달빛 마법사',hair:'#eeeeee',cloth:'#5b3fa8',c:1200},{id:'gold',n:'황금 왕족',hair:'#f0b43c',cloth:'#e8a33a',c:2000},{id:'pi',n:'원주율 π 마스터',hair:'#b57bff',cloth:'#8fd3f4',c:3140}];
+function openClothes(msg){if(!P)return;const L0=P.look||{base:P.hero,...BASECOL[P.hero]};if(!P.look0)P.look0={hair:L0.hair,cloth:L0.cloth};const own=P.skins=P.skins||[];const cur=P.skin||'';
+ const pv=(h,c)=>`<svg viewBox="0 0 120 120" class="spr" style="width:84px;height:84px">${lookSvg({base:L0.base||P.hero,hair:h,cloth:c},P.job)}</svg>`;
+ const card=(s,i)=>{const has=own.includes(s.id),on=cur===s.id;return`<div class="it ${on?'own':''}">${pv(s.hair,s.cloth)}<div class="nm">${s.n}</div><div class="p">${has?'가지고 있어요':s.c+' 코인'}</div>${on?'<div>입는 중</div>':has?`<button data-k="w${i}">입기</button>`:`<button data-k="b${i}" ${P.coin<s.c?'disabled':''}>${P.coin<s.c?`코인 ${s.c-P.coin}개 부족`:'사서 입기'}</button>`}</div>`};
+ openMenu(`<div class="qhead">${meHTML('clsp')}<div><h2>👕 반짝 옷가게</h2><p>"멋진 옷으로 갈아입어 볼래? 한 번 사면 언제든 다시 입을 수 있어!" · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
+ ${msg?`<div class="boxres">${msg}</div>`:''}<p style="font-size:14px;color:var(--dim);margin:2px 0 8px">옷은 모습만 바꿔요 (능력치는 그대로). 팀원과 대결 상대에게도 내 옷이 보여요.</p>
+ <div class="items"><div class="it ${cur?'':'own'}">${pv(P.look0.hair,P.look0.cloth)}<div class="nm">처음 옷</div><div class="p">무료</div>${cur?'<button data-k="w-1">입기</button>':'<div>입는 중</div>'}</div>${SKINS.map(card).join('')}</div>`);
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const v=b.dataset.k,i=+v.slice(1);let m='';
+  if(v[0]==='b'){const s=SKINS[i];if(!s||own.includes(s.id)||P.coin<s.c)return;P.coin-=s.c;own.push(s.id);m=`<b>${s.n}</b> 옷을 샀어요!`;wear(s)}
+  else if(i===-1){P.skin='';P.look=Object.assign({},L0,{hair:P.look0.hair,cloth:P.look0.cloth});m='처음 옷으로 갈아입었어요.'}
+  else{const s=SKINS[i];if(s&&own.includes(s.id)){wear(s);m=`<b>${s.n}</b> 옷으로 갈아입었어요!`}}
+  function wear(s){P.skin=s.id;P.look=Object.assign({},L0,{hair:s.hair,cloth:s.cloth})}
+  try{sfx('coin')}catch(_){}meKey='';rebuildMe();save();hud();try{if(NET.team)teamSync&&teamSync()}catch(_){}openClothes(m)}}
+/* ---------- 📅 출석 보상 (하루 한 번, 7일마다 한 바퀴) ---------- */
+const ATT=[{coin:100,t:'코인 100개'},{pot:3,t:'회복 물약 3개'},{coin:200,t:'코인 200개'},{sp:1,t:'⭐ 별 조각 1개'},{coin:300,t:'코인 300개'},{pot:5,t:'회복 물약 5개'},{coin:500,sp:3,t:'코인 500개 + ⭐ 별 조각 3개'}];
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function attCheck(){try{if(!P||mode!=='world'||!P.tut||$('#noteov')||$('#newsov')||$('#attov')||DU.on)return;const today=dayKey();const a=P.att=P.att||{day:'',n:0};if(a.day===today)return;
+ const y=new Date();y.setDate(y.getDate()-1);const streak=a.day===dayKey(y);a.n=streak?(a.n%7)+1:1;a.day=today;a.tot=(a.tot|0)+1;const R=ATT[a.n-1];
+ const gb=P.guild?Math.min(50,P.gb|0):0,cc=Math.round((R.coin|0)*(1+gb/100));P.coin+=cc;P.pot+=R.pot|0;P.sp=(P.sp|0)+(R.sp|0);save();hud();try{sfx('gold')}catch(e){}
+ const ov=document.createElement('div');ov.id='attov';ov.style.cssText='position:fixed;inset:0;background:#000a;z-index:9998;display:flex;align-items:center;justify-content:center;padding:12px';
+ ov.innerHTML=`<div style="background:#1f2340;border:3px solid #f2c14e;border-radius:18px;max-width:640px;width:100%;padding:18px 20px;color:#fff;text-align:center"><div style="font-size:46px">📅</div><h2 style="margin:4px 0;color:#f2c14e">출석 보상! ${a.n}일째</h2>
+ <p style="font-size:20px;margin:6px 0">오늘의 선물: <b>${R.t}</b>${gb&&R.coin?` <span style="color:#5ad19a">(길드 보너스 +${gb}% → 코인 ${cc}개)</span>`:''}</p><p style="font-size:14px;color:#c9cbe0;margin:0 0 10px">${streak||a.n===1?'날마다 오면 보상이 점점 커져요. 하루를 빠지면 1일째부터 다시 시작해요.':''} (모두 ${a.tot}번 출석)</p>
+ <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">${ATT.map((x,i)=>`<div style="width:78px;padding:6px 2px;border-radius:10px;font-size:12px;background:${i+1<a.n?'#2e6b4a':i+1===a.n?'#f2c14e;color:#2b1d2e':'#ffffff14'}"><b>${i+1}일</b><br>${x.t}${i+1<=a.n?'<br>✅':''}</div>`).join('')}</div>
+ <button class="pri" id="attok" style="margin-top:12px;font-size:20px">받았어요!</button></div>`;
+ document.body.appendChild(ov);$('#attok').onclick=()=>ov.remove()}catch(e){}}
+setInterval(attCheck,2000);
+/* ---------- 🛡 길드 (계속 함께하는 모임) ---------- */
+const GD={id:'',doc:null,ut:''};const GMAX=30,GCOST=1000;
+const myCid=()=>cidOf2(P);
+function gMe(){return{nick:String(P.nick||'').slice(0,12)||'-',lv:Math.max(1,Math.min(10000000,P.lv|0)),cls:String(P.cls||'-').slice(0,12)||'-',t:Date.now()}}
+async function gLoad(id){const d=await fs(`/guilds/${id}`);GD.ut=d.updateTime;return Object.assign(decF(d.fields),{id})}
+async function gPatch(id,obj,ut){const q=Object.keys(obj).map(k=>'updateMask.fieldPaths='+encodeURIComponent(k.includes('.')?k.split('.').map(x=>'`'+x+'`').join('.'):k)).join('&');
+ const body={};for(const k in obj){if(k.includes('.')){const [a,b]=k.split('.');body[a]=body[a]||{};if(obj[k]!==null)body[a][b]=obj[k]}else body[k]=obj[k]}
+ return fs(`/guilds/${id}?${q}${ut?'&currentDocument.updateTime='+encodeURIComponent(ut):''}`,{method:'PATCH',body:JSON.stringify({fields:encF(body)})})}
+async function openGuild(msg){if(!P||mode!=='world'&&mode!=='menu')return;
+ if(!ONLINE()){openMenu(`<h2>🛡 길드</h2><p>길드는 게임 웹사이트에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
+ if(!P.nick){openMenu(`<h2>🛡 길드</h2><p>길드에 들어가려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openGuild()};return}
+ openMenu(`<h2>🛡 길드</h2><p>불러오는 중…</p>`);
+ try{await fbAuth();if(P.guild){let g=null;try{g=await gLoad(P.guild)}catch(e){if(e.code!==404)throw e}
+   if(g&&g.m&&g.m[NET.uid]){return gHome(g,msg)}P.guild='';save()}
+  gList(msg)}catch(e){openMenu(`<h2>🛡 길드</h2><p>${e.code===403?'길드가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':esc(netMsg(e,'길드'))}</p>`)}}
+async function gList(msg){let L=[];try{const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'guilds'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:60}})});L=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{id:x.document.name.split('/').pop()}))}catch(e){}
+ const pw=g=>Object.values(g.m||{}).reduce((a,m)=>a+(m.lv|0),0);L.sort((a,b)=>pw(b)-pw(a));
+ openMenu(`<h2>🛡 길드</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p>길드는 친구들과 <b>계속 함께하는 모임</b>이에요. 길드원끼리 대화하고, 길드 힘(길드원 레벨 합)으로 순위를 겨뤄요. 길드원이 많을수록 모두 <b>출석 보상 코인이 더</b> 늘어나요!</p>
+ <form id="gcf" class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><input id="gcn" maxlength="12" placeholder="새 길드 이름" style="font-size:19px;width:200px"><button class="pri">🛡 길드 만들기 (${GCOST} 코인)</button></form>
+ <p id="gm" style="min-height:1.2em;color:var(--gold);text-align:center"></p>
+ <h3>길드 순위 · 들어갈 길드 고르기</h3><div class="items">${L.length?L.map((g,i)=>{const n=Object.keys(g.m||{}).length;return`<div class="it"><div class="nm">${i<3?['🥇','🥈','🥉'][i]:i+1+'위'} ${esc(g.name)}</div><div>길드장 ${esc(g.on||'')}</div><div>길드원 ${n} / ${GMAX} · 힘 ${pw(g)}</div><button data-j="${esc(g.id)}" ${n>=GMAX?'disabled':''}>${n>=GMAX?'꽉 찼어요':'들어가기'}</button></div>`}).join(''):'<p style="color:var(--dim)">아직 길드가 없어요. 첫 길드를 만들어 보세요!</p>'}</div>`);
+ $('#gcn').onkeydown=e=>e.stopPropagation();
+ $('#gcf').onsubmit=async e=>{e.preventDefault();const nm=$('#gcn').value.trim().slice(0,12);if(!nm){$('#gm').textContent='길드 이름을 써 주세요.';return}if(P.coin<GCOST){$('#gm').textContent=`코인이 ${GCOST-P.coin}개 부족해요.`;return}
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let id='';for(let i=0;i<6;i++)id+=A[Math.floor(Math.random()*A.length)];
+  $('#gm').textContent='만드는 중…';try{await fs(`/guilds?documentId=${id}`,{method:'POST',body:JSON.stringify({fields:encF({name:nm,owner:NET.uid,on:String(P.nick).slice(0,12),m:{[NET.uid]:gMe()},t:Date.now()})})});P.coin-=GCOST;P.guild=id;save();hud();openGuild(`🎉 <b>${esc(nm)}</b> 길드를 만들었어요! 친구들에게 길드 이름을 알려 주세요.`)}catch(er){$('#gm').textContent=er.code===403?'길드가 아직 열리지 않았어요. 나벌키 님께 서버 규칙 붙여 넣기를 부탁해 주세요.':netMsg(er,'길드')}};
+ $('#mbox').querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await gPatch(b.dataset.j,{['m.'+NET.uid]:gMe(),t:Date.now()});P.guild=b.dataset.j;save();openGuild('🎉 길드에 들어왔어요!')}catch(er){b.disabled=false;$('#gm').textContent=er.code===403?'들어갈 수 없어요 (꽉 찼거나 서버 규칙이 아직 없어요).':netMsg(er,'길드')}})}
+async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g.id,{['m.'+me]:gMe(),t:Date.now()})}catch(e){}
+ const M=Object.entries(g.m||{}).sort((a,b)=>(b[1].lv|0)-(a[1].lv|0));const pw=M.reduce((a,[,m])=>a+(m.lv|0),0);
+ P.gb=Math.min(50,M.length*5);save();let chat=[];try{const q=await fs(`/guilds/${g.id}:runQuery`,{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'chat'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:30}})});chat=(q||[]).filter(x=>x.document).map(x=>decF(x.document.fields)).reverse()}catch(e){}
+ const ago=t=>{const m=Math.floor((Date.now()-(t||0))/60000);return m<5?'🟢 방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
+ openMenu(`<h2>🛡 ${esc(g.name)} 길드</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p>길드장 <b>${esc(g.on||'')}</b> · 길드원 ${M.length} / ${GMAX} · 길드 힘 <b style="color:var(--gold)">${pw}</b> · 출석 보상 코인 <b>+${Math.min(50,M.length*5)}%</b></p>
+ <h3>💬 길드 대화</h3><div id="gchat" style="max-height:200px;overflow:auto;background:#0003;border-radius:10px;padding:6px 10px;text-align:left">${chat.length?chat.map(c=>`<div><b style="color:${c.u===me?'#5ad19a':'#f2c14e'}">${esc(c.n)}</b>: ${esc(c.x)}</div>`).join(''):'<p style="color:var(--dim)">아직 대화가 없어요. 인사해 보세요!</p>'}</div>
+ <form id="gsf" class="row" style="gap:6px;margin-top:6px"><input id="gsx" maxlength="100" placeholder="길드원에게 할 말 (나쁜 말은 안 돼요)" style="flex:1"><button class="pri">보내기</button><button type="button" id="grf">새로고침</button></form>
+ <h3>👥 길드원</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${M.map(([u,m])=>`<tr><td>${u===g.owner?'👑 ':''}<b>${esc(m.nick)}</b>${u===me?' (나)':''}</td><td>${esc(m.cls||'')}</td><td>Lv ${m.lv|0}</td><td>${ago(m.t)}</td><td>${own&&u!==me?`<button data-k="${esc(u)}" style="min-height:26px;padding:0 8px">내보내기</button>`:''}</td></tr>`).join('')}</table>
+ <div class="row" style="justify-content:center;margin-top:10px"><button class="red" id="glv">${own&&M.length===1?'길드 없애기':'길드 나가기'}</button></div>`);
+ const gc=$('#gchat');if(gc)gc.scrollTop=gc.scrollHeight;$('#gsx').onkeydown=e=>e.stopPropagation();
+ $('#grf').onclick=()=>openGuild();
+ $('#gsf').onsubmit=async e=>{e.preventDefault();const x=$('#gsx').value.trim().slice(0,100);if(!x)return;$('#gsx').value='';try{await fs(`/guilds/${g.id}/chat`,{method:'POST',body:JSON.stringify({fields:encF({u:me,n:String(P.nick).slice(0,12),x,t:Date.now()})})})}catch(er){}openGuild()};
+ $('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(!confirm('이 길드원을 내보낼까요?'))return;try{await gPatch(g.id,{['m.'+b.dataset.k]:null,t:Date.now()})}catch(er){}openGuild('길드원을 내보냈어요.')});
+ $('#glv').onclick=async()=>{if(!confirm(own&&M.length===1?'길드를 없앨까요? 되돌릴 수 없어요.':'정말 길드에서 나갈까요?'))return;
+  try{if(own&&M.length===1)await fs(`/guilds/${g.id}`,{method:'DELETE'});else if(own){const nx=M.find(([u])=>u!==me);await gPatch(g.id,{owner:nx[0],on:String(nx[1].nick).slice(0,12),['m.'+me]:null,t:Date.now()})}else await gPatch(g.id,{['m.'+me]:null,t:Date.now()})}catch(er){}
+  P.guild='';P.gb=0;save();openGuild('길드에서 나왔어요.')}}
+async function gBonus(){try{if(!P||!P.guild||!ONLINE())return 0;const g=await gLoad(P.guild);return g.m&&g.m[NET.uid]?Math.min(50,Object.keys(g.m).length*5):0}catch(e){return 0}}
+
+/* ---------- 🏪 플레이어 장터 (플레이어끼리 사고팔기) ----------
+   파는 사람이 올리면 그 물건은 가방에서 빠지고, 사는 사람은 한 명만 살 수 있게 서버가 지켜 줘요. */
+const MKT={busy:false};
+const mktName=o=>o.k==='w'?(WEAP[o.i]||{}).n:o.k==='a'?(ARM[o.i]||{}).n:o.k==='pot'?`회복 물약 ${o.q}개`:o.k==='sp'?`⭐ 별 조각 ${o.q}개`:'?';
+async function mktResolve(){if(!P||!ONLINE())return;P.mbuy=P.mbuy||{};P.mpay=P.mpay||{};let ch=false;
+ for(const id of Object.keys(P.mbuy)){const pend=P.mbuy[id];try{const d=await fs(`/market/${id}`);const o=decF(d.fields);if(o.st!=='open'&&o.bu===NET.uid){mktGive(o)}else if(o.st!=='open'){P.coin+=pend.p}else continue}catch(e){if(e.code===404)P.coin+=pend.p;else continue}delete P.mbuy[id];ch=true}
+ try{const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'market'}],where:{fieldFilter:{field:{fieldPath:'su'},op:'EQUAL',value:{stringValue:NET.uid}}},limit:50}})});
+  for(const x of q||[]){if(!x.document)continue;const o=decF(x.document.fields),id=x.document.name.split('/').pop();if(o.sc!==myCid())continue;
+   if(o.st==='sold'){if(!P.mpay[id]){P.mpay[id]=Date.now();P.coin+=o.p|0;P.notes=[...(P.notes||[]),{from:o.bn||'친구',pen:false,what:`장터에 올린 ${mktName(o)} 값으로 코인 ${o.p}개`,msg:'',t:Date.now(),seen:0}].slice(-10);ch=true}
+    try{await fs(`/market/${id}?updateMask.fieldPaths=st`,{method:'PATCH',body:JSON.stringify({fields:encF({st:'paid'})})})}catch(e){}}}}catch(e){}
+ for(const id of Object.keys(P.mpay))if(Date.now()-P.mpay[id]>30*864e5){delete P.mpay[id];ch=true}
+ if(ch){save();hud()}}
+function mktGive(o){if(o.k==='w'){owns('w');if(!P.ow.includes(o.i))P.ow.push(o.i)}else if(o.k==='a'){owns('a');if(!P.oa.includes(o.i))P.oa.push(o.i)}else if(o.k==='pot')P.pot+=o.q|0;else if(o.k==='sp')P.sp=(P.sp|0)+(o.q|0)}
+async function openMarket(msg,tab){if(!P)return;if(!ONLINE()){openMenu(`<h2>🏪 플레이어 장터</h2><p>장터는 게임 웹사이트에서 인터넷에 연결되어 있을 때만 열려요.</p>`);return}
+ if(!P.nick){openMenu(`<h2>🏪 플레이어 장터</h2><p>장터를 쓰려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openMarket()};return}
+ openMenu('<h2>🏪 플레이어 장터</h2><p>불러오는 중…</p>');let L=[];
+ try{await fbAuth();await mktResolve();const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'market'}],where:{fieldFilter:{field:{fieldPath:'st'},op:'EQUAL',value:{stringValue:'open'}}},limit:100}})});
+  L=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{id:x.document.name.split('/').pop(),ut:x.document.updateTime})).sort((a,b)=>(b.t|0)-(a.t|0))}
+ catch(e){openMenu(`<h2>🏪 플레이어 장터</h2><p>${e.code===403?'장터가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':esc(netMsg(e,'장터'))}</p>`);return}
+ const mine=L.filter(o=>o.su===NET.uid),others=L.filter(o=>o.su!==NET.uid);
+ const ic=o=>o.k==='w'||o.k==='a'?icon(o.k,o.i):o.k==='pot'?icon('pot'):'<div style="font-size:40px">⭐</div>';
+ const ws=owns('w').filter(i=>i>0&&i!==P.w&&WEAP[i]),as=owns('a').filter(i=>i>0&&i!==P.a&&ARM[i]);
+ openMenu(`<h2>🏪 플레이어 장터</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p style="margin-top:0">다른 친구가 올린 물건을 코인으로 사거나, 내 물건을 올려서 팔아요. 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p>
+ <h3>🛒 사기</h3><div class="items">${others.length?others.map(o=>`<div class="it">${ic(o)}<div class="nm">${esc(mktName(o))}</div><div>파는 사람 ${esc(o.sn)}</div><div class="p">${o.p} 코인</div><button data-b="${esc(o.id)}" ${P.coin<o.p?'disabled':''}>${P.coin<o.p?`코인 ${o.p-P.coin}개 부족`:'사기'}</button></div>`).join(''):'<p style="color:var(--dim)">지금 올라온 물건이 없어요.</p>'}</div>
+ <h3>📦 팔려고 올리기</h3><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;justify-content:center">
+  <label style="display:flex;flex-direction:column;font-size:14px">물건<select id="mkk">${ws.map(i=>`<option value="w${i}">${esc(WEAP[i].n)}</option>`).join('')}${as.map(i=>`<option value="a${i}">${esc(ARM[i].n)}</option>`).join('')}${P.pot>0?'<option value="pot">회복 물약</option>':''}${(P.sp|0)>0?'<option value="sp">⭐ 별 조각</option>':''}</select></label>
+  <label style="display:flex;flex-direction:column;font-size:14px">개수 (물약·별 조각)<input id="mkq" type="number" min="1" max="99" value="1" style="width:90px"></label>
+  <label style="display:flex;flex-direction:column;font-size:14px">값 (코인)<input id="mkp" type="number" min="1" max="1000000" value="100" style="width:120px"></label><button class="pri" id="mkgo">올리기</button></div>
+ <p style="font-size:13px;color:var(--dim);text-align:center">※ 올리면 가방에서 빠져요. 끼고 있는 장비는 못 올려요. 팔리면 코인이 저절로 들어와요. 한 사람이 5개까지 올릴 수 있어요.</p>
+ <h3>🧾 내가 올린 물건</h3><div class="items">${mine.length?mine.map(o=>`<div class="it">${ic(o)}<div class="nm">${esc(mktName(o))}</div><div class="p">${o.p} 코인</div><button data-c="${esc(o.id)}">내리기 (돌려받기)</button></div>`).join(''):'<p style="color:var(--dim)">올린 물건이 없어요.</p>'}</div>`);
+ $('#mbox').querySelectorAll('input').forEach(i=>i.onkeydown=e=>e.stopPropagation());
+ const byId=id=>L.find(o=>o.id===id);
+ $('#mbox').querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{const o=byId(b.dataset.b);if(!o||P.coin<o.p||MKT.busy)return;MKT.busy=true;b.disabled=true;
+  P.coin-=o.p;P.mbuy=P.mbuy||{};P.mbuy[o.id]={p:o.p,t:Date.now()};save();hud();let m='';
+  try{await fs(`/market/${o.id}?updateMask.fieldPaths=st&updateMask.fieldPaths=bu&updateMask.fieldPaths=bn`,{method:'PATCH',body:JSON.stringify({fields:encF({st:'sold',bu:NET.uid,bn:String(P.nick).slice(0,12)})})});
+   mktGive(o);delete P.mbuy[o.id];m=`🎉 <b>${esc(mktName(o))}</b>을(를) 샀어요! 가방을 열어 보세요.`}
+  catch(e){await mktResolve();m=P.mbuy[o.id]?'인터넷이 불안정해요. 잠시 뒤 장터를 다시 열면 정리돼요.':'아쉬워요! 다른 친구가 먼저 샀거나 내려간 물건이에요. 코인은 돌려받았어요.'}
+  save();hud();MKT.busy=false;openMarket(m)});
+ $('#mbox').querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const o=byId(b.dataset.c);if(!o||MKT.busy)return;MKT.busy=true;b.disabled=true;let m='';
+  try{await fs(`/market/${o.id}?updateMask.fieldPaths=st`,{method:'PATCH',body:JSON.stringify({fields:encF({st:'gone'})})});mktGive(o);m=`<b>${esc(mktName(o))}</b>을(를) 내리고 돌려받았어요.`}
+  catch(e){await mktResolve();m='이미 팔렸을 수 있어요. 팔렸다면 코인이 들어와 있어요.'}save();hud();MKT.busy=false;openMarket(m)});
+ $('#mkgo').onclick=async()=>{if(MKT.busy)return;const v=$('#mkk').value;if(!v){return}if(mine.length>=5){openMarket('한 사람이 5개까지만 올릴 수 있어요.');return}
+  const p=Math.max(1,Math.min(1000000,Math.floor(+$('#mkp').value||0)));let q=Math.max(1,Math.min(99,Math.floor(+$('#mkq').value||1)));let o;
+  if(v==='pot'){q=Math.min(q,P.pot);if(q<1)return;o={k:'pot',i:0,q}}else if(v==='sp'){q=Math.min(q,P.sp|0);if(q<1)return;o={k:'sp',i:0,q}}else{const k=v[0],i=+v.slice(1);if(i===0||i===(k==='w'?P.w:P.a)||!owns(k).includes(i))return;o={k,i,q:1}}
+  MKT.busy=true;const bk=JSON.stringify({ow:P.ow,oa:P.oa,pot:P.pot,sp:P.sp});
+  if(o.k==='w')P.ow=P.ow.filter(x=>x!==o.i);else if(o.k==='a')P.oa=P.oa.filter(x=>x!==o.i);else if(o.k==='pot')P.pot-=o.q;else P.sp-=o.q;save();hud();let m='';
+  try{await fs('/market',{method:'POST',body:JSON.stringify({fields:encF({su:NET.uid,sc:myCid(),sn:String(P.nick).slice(0,12),k:o.k,i:o.i,q:o.q,p,st:'open',t:Date.now()})})});P.mk=1;m=`<b>${esc(mktName(o))}</b>을(를) ${p}코인에 올렸어요!`}
+  catch(e){Object.assign(P,JSON.parse(bk));m=e.code===403?'장터가 아직 열리지 않았어요. 나벌키 님께 서버 규칙 붙여 넣기를 부탁해 주세요. (물건은 돌려받았어요)':netMsg(e,'장터')+' (물건은 돌려받았어요)'}
+  save();hud();MKT.busy=false;openMarket(m)}}
+
+setInterval(()=>{if(P&&ONLINE()&&mode==='world'&&(P.mbuy&&Object.keys(P.mbuy).length||P.mk))mktResolve().catch(()=>{})},45000);
 /* ---------- 친구에게 선물 (플레이어끼리) ---------- */
 const cidOf2=x=>String(x&&x.id||'').replace(/[^A-Za-z0-9]/g,'').slice(0,24);
 const GLIM={coin:1000000,pot:99,sp:1000};
@@ -1879,6 +2157,7 @@ function openGift(st){if(!P)return;
   catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
+ {id:'n20261222b',d:'12월 22일',t:'대결 · 길드 · 장터 · 옷가게 · 출석 보상!',L:['⚔️ <b>친구와 대결</b> (화면 위 ⚔️ 대결 / V 키): 방 코드로 1대1! A·D 움직이기, W 점프, J 공격, <b>L 문제</b>를 맞히면 체력이 회복되고 힘이 세져요. 이기면 코인 300개와 ⭐ 1개!','🛡 <b>길드</b> (🛡 길드 / Y 키): 길드를 만들거나 들어가서 길드 대화를 하고, 길드 힘 순위를 겨뤄요. 길드원이 많을수록 출석 보상 코인이 늘어나요.','🏪 <b>플레이어 장터</b> (상점 안): 친구가 올린 무기·방어구·물약·별 조각을 코인으로 사고, 내 물건도 올려서 팔아요.','💰 대장간에서 안 쓰는 무기·방어구·물약을 <b>팔 수 있어요</b> (산 값의 30%).','👕 마을에 <b>반짝 옷가게</b>가 생겼어요! 코인으로 멋진 옷(스킨)을 사서 입어요. 팀원에게도 보여요.','📅 <b>출석 보상</b>: 날마다 들어오면 선물! 7일 동안 점점 커져요.','🎡 룰렛이 더 신나졌고, 팀플레이에서 친구 움직임이 덜 늦게 보여요.']},
  {id:'n20261222a',d:'12월 22일',t:'마왕 부르기 종 · 유성우가 더 아파요',L:['🔔 <b>마왕 부르기 종</b>이 생겼어요! 상점에서 5000코인에 살 수 있어요 (마왕을 한 번 물리친 뒤부터). 화면 위 <b>🔔 종 쓰기</b>를 누르면 마왕을 기다리는 시간이 바로 끝나요. 1개에 1번 쓸 수 있어요.','🌠 무한의 탑 <b>유성우 층</b>의 유성이 1.5배 더 아파요. 빨간 표시를 꼭 피하세요!']},
  {id:'n20261218a',d:'12월 18일',t:'친구에게 선물하기',L:['🎁 이제 <b>친구끼리 선물</b>을 주고받을 수 있어요! 화면 위 <b>🎁 선물</b> 버튼이나 <b>G 키</b>를 누르고, 친구 별명을 찾아서 코인·물약·별 조각·무기·방어구를 보내요.','내가 가진 것에서 빠져서 친구에게 가요. 친구는 게임을 켜 두었으면 20초 안에, 아니면 다음에 켤 때 받아요.']},
  {id:'n20261217f',d:'12월 17일',t:'벌칙: 깬 기록 없애기',L:['⏪ 나벌키 님이 벌칙으로 <b>깬 기록을 없앨 수 있어요</b>. 그러면 정해진 곳부터 다시 깨야 하고, 마왕도 다시 물리쳐야 해요.']},
@@ -1957,13 +2236,15 @@ addEventListener('keydown',e=>{
   else if(c==='KeyB')openBag();
   else if(c==='KeyO')openQuest();
   else if(c==='KeyG')openGift();
+  else if(c==='KeyV')openDuel();
+  else if(c==='KeyY')openGuild();
   else if(c==='KeyQ')openStudy();
   else if(c==='KeyU')special();
  }else if(mode==='quiz'&&Q){
   if(c==='Escape'&&Q.state==='ask')closeQuiz();
   else if(Q.state==='ask'&&Q.q.ch&&/^Digit[1-4]$/.test(c)){const i=+c.slice(5)-1;if(Q.q.ch[i])answer(Q.q.ch[i])}
   else if(c==='Enter'&&Q.state==='fb'&&$('#nxt')&&document.activeElement!==$('#nxt')){e.preventDefault();$('#nxt').click()}
- }else if(mode==='menu'){if(c==='Escape'||(c==='KeyB'&&$('#mclose')&&/B\)/.test($('#mclose').textContent)))closeMenu()}
+ }else if(mode==='menu'){if(ROUL){if((c==='Enter'||c==='Space')&&$('#wgo')&&!$('#wgo').disabled){e.preventDefault();$('#wgo').click()}}else if(c==='Escape'||(c==='KeyB'&&$('#mclose')&&/B\)/.test($('#mclose').textContent)))closeMenu()}
 });
 addEventListener('keyup',e=>{const c=codeOf(e);if(MOVE[c])K[MOVE[c]]=0;if(MOVE[e.code])K[MOVE[e.code]]=0});
 document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;
@@ -1976,7 +2257,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1222035543';
+const BUILD='b1222040937';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
