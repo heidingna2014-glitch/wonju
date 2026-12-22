@@ -993,7 +993,18 @@ function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&a
 <span class="stat">${WEAP[P.w].n}${P.wup?' <b>+'+P.wup+'</b>':''} · ${ARM[P.a].n} · 물약 ${P.pot}${P.pet&&PETS[P.pet]?' · 🐾 '+PETS[P.pet].n:''}</span>
 ${kingLeft()>0?`<span class="stat" id="kclock" style="color:#ff8fa0">⏰ 마왕까지 ${hms(kingLeft())}</span>${(P.kbell|0)>0?`<button id="bellbtn" style="min-height:30px;padding:2px 10px" title="마왕 부르기 종 쓰기">🔔 종 쓰기 (${P.kbell|0})</button>`:''}`:P.clear?'<span class="stat" style="color:#ff5470">👿 마왕 등장 중!</span>':''}${(()=>{dqInit();const d=P.dq.list.filter(q=>q.done).length;return`<button id="questbtn" style="min-height:30px;padding:2px 10px" title="오늘의 미션·별 강화·업적 (O)">📜 미션 ${d}/3 · ⭐${P.sp|0}${P.star?' · ★'+P.star:''}</button><button id="giftbtn" style="min-height:30px;padding:2px 10px" title="친구에게 선물 (G)">🎁 선물</button>`})()}<button id="mutebtn" title="소리 켜기/끄기" style="min-height:30px;padding:2px 10px">${MUTE?'🔇':'🔊'}</button>${NET.team?`<button id="teambtn" style="min-height:30px;padding:2px 10px">팀 ${NET.team} · ${teamCount()}명${teamCount()>1?' · 몬스터 ×'+teamMult().hp.toFixed(1):''}</button>`:''}${P.exp>=need()?'<button class="pri" id="lvbtn">레벨업 시험 보기 (L)</button>':''}`}
 $('#hud').addEventListener('click',e=>{if(e.target.id==='mutebtn'){MUTE=!MUTE;try{localStorage.setItem('wonju-mute',MUTE?'1':'0')}catch(_){}e.target.blur();hud();if(!MUTE)sfx('coin');return}if(e.target.id==='lvbtn')openQuiz();else if(e.target.id==='questbtn'&&mode==='world'){e.target.blur();openQuest()}else if(e.target.id==='teambtn'&&mode==='world')openTeam();else if(e.target.id==='giftbtn'&&mode==='world'){e.target.blur();openGift()}else if(e.target.id==='bellbtn'&&mode==='world'){e.target.blur();useBell()}});
-function useBell(){if(!P||(P.kbell|0)<=0)return;if(kingLeft()<=0){toast('마왕이 이미 기다리고 있어요! 종을 아껴 두세요.');return}P.kbell--;P.kingT=0;save();hud();try{sfx('gold')}catch(e){}toast('🔔 종을 울렸다! 마왕이 깨어났어요. 마왕성 왕좌로 가세요! (순간이동 T)')}
+function useBell(){if(!P||(P.kbell|0)<=0||mode!=='world')return;const L=kingLeft();
+ if(L<=0){toast('마왕이 이미 기다리고 있어요! 종은 아껴 두세요.');return}
+ openMenu(`<div style="text-align:center">${icon('bell')}<h2 style="margin:4px 0">🔔 마왕 부르기 종</h2>
+ <p>마왕이 깨어나려면 <b style="color:#ff8fa0">${hms(L)}</b> 남았어요.<br>종 <b>1개</b>를 울려서 지금 바로 깨울까요? (가진 종 ${P.kbell|0}개 → ${(P.kbell|0)-1}개)</p>
+ <div class="row" style="justify-content:center;gap:10px"><button class="pri" id="bellgo" style="font-size:21px">🔔 종 울리기</button></div></div>`);
+ $('#bellgo').onclick=()=>{if((P.kbell|0)<=0||kingLeft()<=0){closeMenu();return}P.kbell--;P.kingT=0;save();try{sfx('gold');setTimeout(()=>sfx('gold'),180);setTimeout(()=>sfx('gold'),360)}catch(e){}
+  shake(12);for(let k=0;k<3;k++)setTimeout(()=>{try{burst(H.x,H.y-40,k%2?'#f2c14e':'#ff5470',26)}catch(e){}},k*160);
+  openMenu(`<div style="text-align:center"><div style="font-size:64px;line-height:1">🔔👿</div><h2 style="margin:6px 0;color:#ff8fa0">데엥~ 데엥~! 마왕이 깨어났어요!</h2>
+  <p>마왕은 <b>마왕성 왕좌</b>에서 기다리고 있어요. 남은 종: <b>${P.kbell|0}개</b></p>
+  <div class="row" style="justify-content:center;gap:10px"><button class="pri" id="bellwarp" style="font-size:20px">👿 마왕성 왕좌로 바로 가기</button></div></div>`);
+  $('#mclose').textContent='나중에 가기 (Esc)';
+  $('#bellwarp').onclick=()=>{$('#menu').classList.remove('on');mode='world';clearKeys();enter(KING,'<',true);toast('마왕성 왕좌에 왔어요! 마왕을 물리치세요!')};hud()}}
 
 /* ---------- 레벨업 시험 ---------- */
 let Q=null;
@@ -1965,7 +1976,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1222035018';
+const BUILD='b1222035543';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
