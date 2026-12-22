@@ -1294,12 +1294,16 @@ const enc=v=>typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanVa
 const encF=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==null).map(([k,v])=>[k,enc(v)]));
 const dec=v=>'stringValue'in v?v.stringValue:'integerValue'in v?+v.integerValue:'doubleValue'in v?v.doubleValue:'booleanValue'in v?v.booleanValue:'mapValue'in v?decF(v.mapValue.fields||{}):'timestampValue'in v?v.timestampValue:null;
 const decF=f=>Object.fromEntries(Object.entries(f||{}).map(([k,v])=>[k,dec(v)]));
+const jwtMail=t=>{try{let b=String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';return JSON.parse(decodeURIComponent(escape(atob(b)))).email||''}catch(e){return''}};
+const reloginErr=()=>{const e=new Error('RELOGIN');e.relogin=true;e.code=401;return e};
 async function fbAuth(){
  if(NET.tok&&Date.now()<NET.exp-60000)return NET.tok;
  let rt=null;try{rt=localStorage.getItem('wonju-fb-rt')}catch(e){}
  const keep=(tok,uid,exp,r)=>{NET.tok=tok;NET.uid=uid;NET.exp=Date.now()+(+exp||3600)*1000;try{localStorage.setItem('wonju-fb-rt',r)}catch(e){}return tok};
  if(rt){try{const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)}).then(x=>x.json());
-  if(r.id_token)return keep(r.id_token,r.user_id,r.expires_in,r.refresh_token)}catch(e){}}
+  if(r.id_token){if(ACCT.id&&jwtMail(r.id_token)!==idMail(ACCT.id)){try{localStorage.removeItem('wonju-fb-rt')}catch(_){}throw reloginErr()}return keep(r.id_token,r.user_id,r.expires_in,r.refresh_token)}
+  if(ACCT.id&&r.error){try{localStorage.removeItem('wonju-fb-rt')}catch(_){}throw reloginErr()}}catch(e){if(ACCT.id)throw e}}
+ if(ACCT.id)throw reloginErr();
  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'}).then(x=>x.json());
  if(!r.idToken)throw new Error(r.error&&r.error.message||'auth');
  return keep(r.idToken,r.localId,r.expiresIn,r.refreshToken);
@@ -1591,6 +1595,7 @@ function setTok(tok,uid,exp,r){NET.tok=tok;NET.uid=uid;NET.exp=Date.now()+(+exp|
 async function authCall(m,body){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok||j.error){const e=new Error((j.error&&j.error.message)||('HTTP '+r.status));e.code=r.status;throw e}return j}
 function acctMsg(e){const t=acctMsg0(e),c=String(e&&e.message||'').split(/[ :]/)[0].replace(/[^A-Za-z0-9_]/g,'').slice(0,40);return c?t+` <span style="font-size:12px;opacity:.7">(오류 코드: ${c})</span>`:t}
 function acctMsg0(e){const m=String(e&&e.message||'');
+ if(e&&e.relogin)return'로그인이 풀렸어요. [로그아웃]을 누른 뒤 아이디로 다시 로그인해 주세요.';
  if(/EMAIL_EXISTS/.test(m))return'이미 있는 아이디예요. 다른 아이디를 써 주세요.';
  if(/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(m))return'아이디나 비밀번호가 틀렸어요.';
  if(/OPERATION_NOT_ALLOWED|ADMIN_ONLY|PASSWORD_LOGIN_DISABLED/.test(m))return'아직 아이디 로그인이 꺼져 있어요. 나벌키 님께 알려 주세요.';
@@ -1651,11 +1656,19 @@ function tvMatch(r,q){const ws=String(q||'').toLowerCase().split(/\s+/).filter(B
  const ch=choOf(hay);return ws.every(w=>/^\d+$/.test(w)?(String(r.lv)===w||cn.includes(w)||String(r.floor)===w):hay.includes(w)||(/^[ㄱ-ㅎ]+$/.test(w)&&ch.includes(w)))}
 /* 캐릭터 하나의 공격력·방어력·체력·펫 (게임과 같은 계산) */
 function statOf(c){const keep=P;try{P=Object.assign(NEW(),c);const a=atk0(),d=def(),h=maxhp();const pets=(P.pets||[]).filter(k=>PETS[k]).map(k=>({k,n:PETS[k].n,l:petLv(k)+1,on:P.pet===k}));return{atkV:a,defV:d,hpV:h,petL:pets,wN:(WEAP[P.w]||{}).n||'',aN:(ARM[P.a]||{}).n||'',wup:P.wup|0,aup:P.aup|0,star:P.star|0}}catch(e){return{}}finally{P=keep}}
+function tvRelogin(back,sortBy,q){const T0=$('#trow');
+ T0.innerHTML=`<div style="text-align:center;max-width:520px;margin:0 auto"><h2>🔑 관리자 로그인 다시 하기</h2><p>로그인 정보가 오래되어서 서버가 관리자인지 알아보지 못했어요. <b>관리자 비밀번호</b>만 다시 넣어 주세요.</p>
+ <form id="tvrf" class="row" style="gap:8px;justify-content:center"><input id="tvpw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호" style="font-size:20px;width:230px"><button class="pri">로그인</button></form><p id="tvrm" style="min-height:1.4em;color:#ff8fa3"></p><button id="tvb">돌아가기</button></div>`;
+ $('#tvb').onclick=back;const pw=$('#tvpw');pw.onkeydown=e=>e.stopPropagation();setTimeout(()=>pw.focus(),50);
+ $('#tvrf').onsubmit=async e=>{e.preventDefault();if(!pw.value)return;$('#tvrm').textContent='로그인하는 중…';
+  try{const j=await authCall('signInWithPassword',{email:idMail(TEACHER),password:pw.value,returnSecureToken:true});setTok(j.idToken,j.localId,j.expiresIn,j.refreshToken);ACCT.id=TEACHER;pw.value='';
+   try{await fs('/saves?pageSize=1')}catch(e2){$('#tvrm').innerHTML=e2.code===403?'로그인은 됐지만 서버 규칙이 관리자를 막고 있어요. Firebase 콘솔에서 서버 규칙을 새로 붙여 넣고 [게시]해 주세요.':esc(netMsg(e2,'학생 기록'));return}
+   teacherView(back,sortBy,q,true)}catch(e2){$('#tvrm').innerHTML=acctMsg(e2)}}}
 let TVROWS=null;async function teacherView(back,sortBy='lv',q='',fresh=true){try{await teacherView0(back,sortBy,q,fresh)}catch(e){console.error(e);const T0=$('#trow');T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">학생 기록을 보여 주다가 문제가 생겼어요.<br><span style="font-size:13px;opacity:.8">(오류: ${esc(String(e&&e.message||e).slice(0,120))})</span></p><button id="tvr2" class="pri">다시 해 보기</button> <button id="tvb2">돌아가기</button></div>`;$('#tvr2').onclick=()=>teacherView(back,sortBy,'',true);$('#tvb2').onclick=back}}
 async function teacherView0(back,sortBy='lv',q='',fresh=true){
  const T0=$('#trow');let docs=[],tok='';if(fresh||!TVROWS){T0.innerHTML='<p style="text-align:center">학생 기록을 불러오는 중…</p>';
  try{for(let pg=0;pg<10;pg++){const j=await fs(`/saves?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);docs=docs.concat(j.documents||[]);tok=j.nextPageToken;if(!tok)break}}
- catch(e){TVROWS=null;T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'서버가 관리자 보기를 거절했어요. ① [돌아가기] → [로그아웃] → 관리자 아이디로 다시 로그인한 뒤 해 보세요. ② 그래도 안 되면 새 서버 규칙을 붙여 넣고 [게시]해 주세요. <span style="font-size:13px;opacity:.8">(오류 코드: 403)</span>':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
+ catch(e){TVROWS=null;if(e.relogin||e.code===403||/PERMISSION/.test(e.message)){tvRelogin(back,sortBy,q);return}T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'서버가 관리자 보기를 거절했어요. ① [돌아가기] → [로그아웃] → 관리자 아이디로 다시 로그인한 뒤 해 보세요. ② 그래도 안 되면 새 서버 규칙을 붙여 넣고 [게시]해 주세요. <span style="font-size:13px;opacity:.8">(오류 코드: 403)</span>':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
  const rows0=[],pend={};for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;if(j&&j.patch&&!j.cur){pend[d.name.split('/').pop()]=j.patch;continue}const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id='acct'in a?(a.acct||'(아이디 없음)'):'(예전 저장)',uid=d.name.split('/').pop();
   [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,job:c.job||'',st:c.st||+o.t||0,...statOf(c)})})}catch(e){}}
  /* 서버 저장이 없는 학생도 랭킹 기록으로 보여 주기 */
@@ -1949,7 +1962,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1218114442';
+const BUILD='b1222034630';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
