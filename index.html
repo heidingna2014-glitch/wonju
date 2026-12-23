@@ -1894,7 +1894,7 @@ function openDuel(){if(!P||mode!=='world')return;
  if(!P.nick){openMenu(`<h2>⚔️ 대결</h2><p>대결하려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openDuel()};return}
  const dr=P.duel||{};
  openMenu(`<h2>⚔️ 대결 투기장 (V)</h2>
- <p><b>A·D</b> 움직이기, <b>W·Space</b> 점프(발판 위로 올라갈 수 있어요), <b>J</b> 공격, <b>L</b> 문제 풀기.<br>문제를 맞히면 <b style="color:#5ad19a">체력이 회복</b>되고 <b style="color:#ff8fa3">힘이 세져요</b>! 레벨·장비·옷과 상관없이 모두 똑같이 시작해요.</p>
+ <p><b>A·D</b> 움직이기, <b>W·Space</b> 점프(발판 위로 올라갈 수 있어요), <b>J</b> 공격, <b>U</b> 필살기(공격력 ×2, 넓게, 3.5초마다), <b>L</b> 문제 풀기.<br>문제를 맞히면 <b style="color:#5ad19a">체력이 회복</b>되고 <b style="color:#ff8fa3">힘이 세져요</b>! 레벨·장비·옷과 상관없이 모두 똑같이 시작해요.</p>
  <div class="boxres" style="text-align:left">💰 <b>지면 뺏겨요!</b> 진 쪽은 가진 <b>코인·경험치·체력의 10%</b>를 이긴 쪽에게 뺏겨요. (팀 대결이면 이긴 팀이 나눠 가져요. 15초 넘게 싸운 대결만, 하루 ${DUMAX}번까지)</div>
  <h3>🎲 랜덤 입장 (모르는 친구와 바로 만나기)</h3>
  <div class="row" style="gap:10px;justify-content:center;flex-wrap:wrap"><button class="pri" id="dur1" style="font-size:20px">🎲 랜덤 1대1</button><button class="pri" id="dur2" style="font-size:20px">🎲 랜덤 팀 대결 (2대2)</button></div>
@@ -1909,13 +1909,17 @@ function openDuel(){if(!P||mode!=='world')return;
  $('#dur1').onclick=()=>duRandom(1);$('#dur2').onclick=()=>duRandom(2);
  $('#dujf').onsubmit=e=>{e.preventDefault();const c=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5||c===DULOBBY){$('#dum').textContent='방 코드 5글자를 써 주세요.';return}duStart(c,false,0)}}
 /* 🎲 랜덤 입장: 기다리는 방이 있으면 들어가고, 없으면 내가 방을 만들고 기다려요 */
-async function duLobby(){const base=await rtFind();if(!base)throw new Error('nodb');const tok=await fbAuth();const r=await fetch(`${base}/pos/${DULOBBY}.json?auth=${tok}${RT.q}`);if(!r.ok)throw new Error('lobby');const d=await r.json()||{};const now=Date.now(),out=[];
+/* 컴퓨터마다 시계가 달라도 괜찮도록, 서버 시간과의 차이를 재요 */
+async function duClock(){if(DU.offT&&Date.now()-DU.offT<60000)return DU.off|0;const base=await rtFind();if(!base)throw new Error('nodb');const tok=await fbAuth();const t0=Date.now();
+ const r=await fetch(`${base}/pos/${DULOBBY}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify({x:0,y:0,m:'probe',t:{'.sv':'timestamp'}})});const d=await r.json();const t1=Date.now();if(d&&+d.t){DU.off=+d.t-(t0+t1)/2;DU.offT=t1}return DU.off|0}
+const duNow=()=>Date.now()+(DU.off|0);
+async function duLobby(){const base=await rtFind();if(!base)throw new Error('nodb');await duClock();const tok=await fbAuth();const r=await fetch(`${base}/pos/${DULOBBY}.json?auth=${tok}${RT.q}`);if(!r.ok)throw new Error('lobby');const d=await r.json()||{};const now=duNow(),out=[];
  for(const u in d){if(u===NET.uid)continue;const v=d[u]||{},s=String(v.kl||'').split('|');if(s.length<4||now-(+v.t||0)>12000)continue;out.push({uid:u,mode:+s[0],code:s[1],n:+s[2],cap:+s[3],t:+v.t})}return out}
 async function duRandom(md){const m=$('#dum');if(m)m.textContent='기다리는 친구를 찾는 중…';
  try{const L=(await duLobby()).filter(x=>x.mode===md&&x.n<x.cap&&/^[A-Z0-9]{5}$/.test(x.code)).sort((a,b)=>b.n-a.n||a.t-b.t);
   if(L.length){duStart(L[0].code,false,md,true);return}duStart(duCode(),true,md,true)}
  catch(e){if(m)m.textContent='대결 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.'}}
-function duLobbyPut(del){if(!RT.base)return;const c=DU.code,md=DU.mode;fbAuth().then(tok=>fetch(`${RT.base}/pos/${DULOBBY}/${NET.uid}.json?auth=${tok}${RT.q}`,del?{method:'DELETE'}:{method:'PUT',body:JSON.stringify({x:0,y:0,f:1,m:'wait',t:Date.now(),kl:`${md}|${c}|${duAlive().length}|${duCap()}`})})).catch(()=>{})}
+function duLobbyPut(del){if(!RT.base)return;const c=DU.code,md=DU.mode;fbAuth().then(tok=>fetch(`${RT.base}/pos/${DULOBBY}/${NET.uid}.json?auth=${tok}${RT.q}`,del?{method:'DELETE'}:{method:'PUT',body:JSON.stringify({x:0,y:0,f:1,m:'wait',t:{'.sv':'timestamp'},kl:`${md}|${c}|${duAlive().length}|${duCap()}`})})).catch(()=>{})}
 async function duLobbyTick(){if(!DU.on||!DU.rnd)return;const full=duAlive().length>=duCap();
  if(full||DU.st!=='w'||DU.res){if(DU.inLobby){DU.inLobby=false;duLobbyPut(true)}return}
  DU.inLobby=true;duLobbyPut(false);
@@ -1923,7 +1927,7 @@ async function duLobbyTick(){if(!DU.on||!DU.rnd)return;const full=duAlive().leng
  if(duAlive().length===1){try{const L=(await duLobby()).filter(x=>x.mode===DU.mode&&x.n<x.cap&&x.code!==DU.code&&(x.n>1||x.uid<NET.uid));if(L.length&&DU.on&&duAlive().length===1&&DU.st==='w'){const go=L.sort((a,b)=>b.n-a.n)[0];duQuit(true);duStart(go.code,false,DU.mode,true)}}catch(e){}}}
 function duLook(){const L=P.look||{base:P.hero,...BASECOL[P.hero]};return[L.base||P.hero||'prince',L.hair||'',L.cloth||'',P.job||'',L.acc||'']}
 function duSpawn(){const me=DU.me,ids=[NET.uid,...Object.keys(DU.ps)].filter(u=>u===NET.uid||DU.ps[u].team===DU.team).sort((a,b)=>((a===NET.uid?DU.j:DU.ps[a].j)||0)-((b===NET.uid?DU.j:DU.ps[b].j)||0));const i=Math.max(0,ids.indexOf(NET.uid));
- const A=DU.team!=='B';Object.assign(me,{x:A?150+i*90:750-i*90,f:A?1:-1,y:DUG,vx:0,vy:0,hp:100,mh:100,atk:8,hurt:0,ok:0,acd:0})}
+ const A=DU.team!=='B';Object.assign(me,{x:A?150+i*90:750-i*90,f:A?1:-1,y:DUG,vx:0,vy:0,hp:100,mh:100,atk:8,hurt:0,ok:0,acd:0,scd:0})}
 async function duStart(code,host,md,rnd){$('#menu').classList.remove('on');mode='duel';clearKeys();
  Object.assign(DU,{on:true,code,host,ps:{},n:0,st:'w',cnt:0,keys:{},q:null,qlock:0,fx:[],last:'',lastT:0,t0:0,res:'',mode:md||1,modeKnown:!!md,team:host?'A':'',j:Date.now(),lt:'',claimed:{},loot:null,rnd:!!rnd,inLobby:false,err:'',ready:false});
  DU.me={x:150,y:DUG,vx:0,vy:0,f:1,hp:100,mh:100,atk:8,aseq:0,acd:0,hurt:0,ok:0};
@@ -1933,13 +1937,13 @@ async function duStart(code,host,md,rnd){$('#menu').classList.remove('on');mode=
  ov.innerHTML=`<div style="display:flex;gap:12px;align-items:center;color:#fff;font-size:18px;flex-wrap:wrap;justify-content:center"><b id="duhead"></b><button id="duteam" style="display:none">🔄 팀 바꾸기</button><button id="duquit">나가기 (Esc)</button></div>
  <canvas id="ducv" width="${DUW}" height="${DUH}" style="max-width:96vw;max-height:62vh;border:3px solid #f2c14e;border-radius:14px;background:#1b2147;touch-action:none"></canvas>
  <div id="duqp" style="width:min(900px,96vw);min-height:120px;background:#1f2340;border:2px solid #3a4280;border-radius:12px;color:#fff;padding:8px 12px"></div>
- <div id="dutouch" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${[['l','◀'],['r','▶'],['u','⤒ 점프'],['a','⚔️ 공격'],['q','❓ 문제 (L)']].map(([k,t])=>`<button data-k="${k}" style="min-width:70px;font-size:18px">${t}</button>`).join('')}</div>`;
+ <div id="dutouch" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${[['l','◀'],['r','▶'],['u','⤒ 점프'],['a','⚔️ 공격 (J)'],['s','🔥 필살기 (U)'],['q','❓ 문제 (L)']].map(([k,t])=>`<button data-k="${k}" style="min-width:70px;font-size:18px">${t}</button>`).join('')}</div>`;
  $('#duquit').onclick=()=>duQuit();$('#duteam').onclick=()=>{if(DU.st!=='w'||DU.cnt>0)return;DU.team=DU.team==='A'?'B':'A';duSpawn();DU.last='';duSend()};
  const tb=$('#dutouch');const tk={l:'left',r:'right'};
- tb.onpointerdown=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;if(tk[k])DU.keys[tk[k]]=1;else if(k==='u')duJump();else if(k==='a')duAtk();else if(k==='q')duAsk()};
+ tb.onpointerdown=e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const k=b.dataset.k;if(tk[k])DU.keys[tk[k]]=1;else if(k==='u')duJump();else if(k==='a')duAtk();else if(k==='s')duSpecial();else if(k==='q')duAsk()};
  tb.onpointerup=tb.onpointerleave=tb.onpointercancel=e=>{DU.keys.left=0;DU.keys.right=0};
  duHead();duQPanel();
- try{const base=await rtFind();if(!base)throw new Error('nodb');const tok=await fbAuth();
+ try{const base=await rtFind();if(!base)throw new Error('nodb');try{await duClock()}catch(_){}const tok=await fbAuth();
   const es=new EventSource(`${base}/pos/${code}.json?auth=${tok}${RT.q}`);DU.es=es;DU.mirror={};
   const ing=(k,v)=>{if(k===NET.uid)return;if(v==null){const o=DU.ps[k];if(o)o.gone=Date.now();return}duIngest(k,v)};
   es.addEventListener('put',e=>{try{const d=JSON.parse(e.data);const ps=d.path.split('/').filter(Boolean);if(!ps.length){for(const k in (d.data||{}))ing(k,d.data[k]);if(!DU.ready)duFirst()}else if(ps.length===1)ing(ps[0],d.data);else{const m=DU.mirror[ps[0]]=Object.assign({},DU.mirror[ps[0]]||{},{[ps[1]]:d.data});ing(ps[0],m)}}catch(_){}});
@@ -1957,7 +1961,7 @@ function duFirst(){DU.ready=true;const others=Object.values(DU.ps).filter(o=>!o.
  duSpawn();duHead();DU.last='';duSend()}
 function duHead(){const h=$('#duhead');if(!h)return;const tm=DU.mode===2;h.innerHTML=`⚔️ ${tm?'팀 대결 2대2':'1대1 대결'}${DU.rnd?' · 🎲 랜덤':''} · 방 코드 <span style="color:#f2c14e;font-size:24px;letter-spacing:3px">${DU.code}</span>${tm&&DU.team?` · 내 팀 <span style="color:${DU.team==='A'?'#6aa8ff':'#ff8fa3'}">${DU.team==='A'?'🔵 파랑':'🔴 빨강'}</span>`:''}`;const tb=$('#duteam');if(tb)tb.style.display=tm&&DU.st==='w'&&!DU.cnt?'':'none'}
 function duIngest(k,v){const s=String(v.kl||'').split('|');if(s.length<11)return;
- const now=Date.now();if(!DU.ps[k]&&Math.abs(now-(+v.t||0))>60000)return;let o=DU.ps[k];if(!o){o=DU.ps[k]={buf:[],aseq:+s[5]||0,key:''}}DU.mirror[k]=v;o.seen=now;o.gone=0;
+ const now=Date.now();if(!DU.ps[k]&&DU.offT&&Math.abs(duNow()-(+v.t||0))>60000)return;let o=DU.ps[k];if(!o){o=DU.ps[k]={buf:[],aseq:+s[5]||0,sseq:+s[19]||0,key:''}}DU.mirror[k]=v;o.seen=now;o.gone=0;
  o.n=+s[0];o.st=s[1];o.hp=+s[2];o.mh=+s[3];o.atk=+s[4];o.nick=s[6];o.ok=+s[11]||0;o.mode=+s[13]||1;o.team=s[14]||'';o.lt=s[15]||'';o.j=+s[16]||0;o.w=+s[17]||0;o.a=+s[18]||0;
  const lk=[s[7],s[8],s[9],s[10],s[12]||''].join(',');if(lk!==o.key){o.key=lk;try{o.img=svgImg(lookSvg({base:s[7],hair:s[8],cloth:s[9],acc:s[12]||''},s[10]))}catch(e){o.img=null}}
  o.buf.push([now,+v.x,+v.y,+v.f||1]);while(o.buf.length>30)o.buf.shift();o.x=+v.x;o.y=+v.y;o.f=+v.f||1;
@@ -1965,17 +1969,22 @@ function duIngest(k,v){const s=String(v.kl||'').split('|');if(s.length<11)return
   // 맞았는지는 맞는 쪽에서 판단해요 (같은 팀은 안 맞아요)
   const me=DU.me,dx=(me.x-o.x)*o.f;if(DU.st==='f'&&o.st==='f'&&o.team!==DU.team&&dx>-10&&dx<95&&Math.abs(me.y-o.y)<70&&me.hp>0){me.hp=Math.max(0,me.hp-o.atk);me.hurt=.3;me.vx=o.f*380;me.vy=-260;DU.fx.push({x:me.x,y:me.y-90,t:'-'+o.atk,c:'#ff6b7f',l:1});try{sfx('hit')}catch(e){}
    if(me.hp<=0){DU.st='d';DU.last='';DU.fx.push({x:me.x,y:me.y-120,t:'💫 쓰러졌어요',c:'#fff',l:1.6});duSend()}}}
+ const ss=+s[19]||0;if(ss>(o.sseq|0)){o.sseq=ss;o.spT=.5;
+  const me=DU.me,dx=(me.x-o.x)*o.f;if(DU.st==='f'&&o.st==='f'&&o.team!==DU.team&&dx>-30&&dx<170&&Math.abs(me.y-o.y)<110&&me.hp>0){const dm=o.atk*2;me.hp=Math.max(0,me.hp-dm);me.hurt=.45;me.vx=o.f*560;me.vy=-380;DU.fx.push({x:me.x,y:me.y-90,t:'🔥-'+dm,c:'#ff9f43',l:1.2});try{sfx('hit')}catch(e){}
+   if(me.hp<=0){DU.st='d';DU.last='';DU.fx.push({x:me.x,y:me.y-120,t:'💫 쓰러졌어요',c:'#fff',l:1.6});duSend()}}}
  if(DU.res&&DU.win)duClaim()}
 function duAlive(){const now=Date.now();return[NET.uid,...Object.keys(DU.ps).filter(u=>{const o=DU.ps[u];return!o.gone&&now-(o.seen||0)<9000})]}
 function duSend(){if(!DU.on||!DU.es||(DU.inf|0)>=2||!DU.ready)return;const me=DU.me,now=Date.now();const lk=DU.lk;
- const kl=[DU.n,DU.st,Math.round(me.hp),me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok,duSan(lk[4]),DU.mode,DU.team,DU.lt,DU.j,P.w|0,P.a|0].join('|');
- const o={x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:now,kl};const sig=[o.x,o.y,o.f,kl].join(',');if(sig===DU.last&&now-DU.lastT<1500)return;DU.last=sig;DU.lastT=now;DU.inf=(DU.inf|0)+1;
+ const kl=[DU.n,DU.st,Math.round(me.hp),me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok,duSan(lk[4]),DU.mode,DU.team,DU.lt,DU.j,P.w|0,P.a|0,me.sseq|0].join('|');
+ const o={x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:{'.sv':'timestamp'},kl};const sig=[o.x,o.y,o.f,kl].join(',');if(sig===DU.last&&now-DU.lastT<1500)return;DU.last=sig;DU.lastT=now;DU.inf=(DU.inf|0)+1;
  fbAuth().then(tok=>fetch(`${RT.base}/pos/${DU.code}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(o),keepalive:true})).catch(()=>{DU.last=''}).finally(()=>{DU.inf=Math.max(0,(DU.inf|0)-1)})}
 const duOnGround=me=>me.y>=DUG-.5||DUPLAT.some(p=>Math.abs(me.y-p.y)<.5&&me.x>p.x-8&&me.x<p.x+p.w+8);
 function duJump(){const me=DU.me;if(duOnGround(me)&&DU.st!=='d'&&me.hp>0){me.vy=-680;try{sfx('jump')}catch(e){}}}
 function duAtk(){const me=DU.me;if(me.acd>0||DU.st!=='f'||me.hp<=0)return;me.acd=.42;me.aseq++;me.swing=.25;DU.last='';duSend();try{sfx('swing')}catch(e){}
  for(const o of Object.values(DU.ps)){if(o.st!=='f'||o.team===DU.team||o.gone)continue;const dx=(o.x-me.x)*me.f;if(dx>-10&&dx<95&&Math.abs(o.y-me.y)<70)DU.fx.push({x:o.x,y:o.y-90,t:'💥',c:'#ffd166',l:.6})}}
-function duStep(dt){const me=DU.me,k=DU.keys,now=Date.now();
+function duSpecial(){const me=DU.me;if((me.scd||0)>0||DU.st!=='f'||me.hp<=0)return;me.scd=3.5;me.sseq=(me.sseq|0)+1;me.spT=.5;DU.last='';duSend();try{sfx('swing')}catch(e){}
+ for(const o of Object.values(DU.ps)){if(o.st!=='f'||o.team===DU.team||o.gone)continue;const dx=(o.x-me.x)*me.f;if(dx>-30&&dx<170&&Math.abs(o.y-me.y)<110)DU.fx.push({x:o.x,y:o.y-90,t:'🔥',c:'#ff9f43',l:.7})}}
+function duStep(dt){const me=DU.me,k=DU.keys,now=Date.now();if(me.scd>0)me.scd-=dt;if(me.spT>0)me.spT-=dt;for(const o of Object.values(DU.ps))if(o.spT>0)o.spT-=dt;
  const al=duAlive(),cap=duCap();
  // 팀 인원이 안 맞으면, 늦게 들어온 사람이 팀을 옮겨요
  if(DU.ready&&DU.st==='w'&&!DU.cnt&&!DU.res&&DU.mode===2){const mine=al.filter(u=>(u===NET.uid?DU.team:DU.ps[u].team)===DU.team);if(mine.length>cap/2){const last=mine.sort((a,b)=>((a===NET.uid?DU.j:DU.ps[a].j)||0)-((b===NET.uid?DU.j:DU.ps[b].j)||0)).pop();if(last===NET.uid){DU.team=DU.team==='A'?'B':'A';duSpawn();duHead();DU.last=''}}}
@@ -2020,7 +2029,7 @@ function duDraw(){const cv=$('#ducv');if(!cv)return;const c=cv.getContext('2d');
  const fig=(x,y,f,img,name,col,sw,hurt,dead,w,a,hp,mh)=>{c.save();c.translate(x,y);if(dead)c.globalAlpha=.35;else if(hurt>0&&Math.floor(hurt*20)%2)c.globalAlpha=.45;c.fillStyle='#0005';c.beginPath();c.ellipse(0,0,30,7,0,0,7);c.fill();
   c.scale(f<0?-1:1,1);
   if(a>=1){const im=gearImg('a',Math.min(a,2));if(im.complete)c.drawImage(im,-38,-62,30,30)}
-  if(img&&img.complete&&img.naturalWidth)c.drawImage(img,-48,-96,96,96);else{c.fillStyle=col;c.beginPath();c.arc(0,-40,28,0,7);c.fill()}
+  if(!(img&&img.complete&&img.naturalWidth)){if(!DU.fb)DU.fb=svgImg(lookSvg({base:'prince',...BASECOL.prince},''));img=DU.fb}if(img&&img.complete&&img.naturalWidth)c.drawImage(img,-48,-96,96,96);else{c.fillStyle=col;c.beginPath();c.arc(0,-40,28,0,7);c.fill()}
   if(a>=3){const im=gearImg('a',a);if(im.complete)c.drawImage(im,-9,-46,18,18)}
   {const ang=sw>0?-1.9+(1-sw/.25)*3.2:.5;c.save();c.translate(22,-40);c.rotate(ang);if(w>0){const im=gearImg('w',w);if(im.complete)c.drawImage(im,-24,-50,48,48)}else{c.fillStyle='#c9955a';c.fillRect(-3,-40,6,40)}c.restore()}
   if(sw>0){c.strokeStyle='#fff';c.lineWidth=6;c.globalAlpha=Math.min(1,sw*5);c.beginPath();c.arc(18,-46,58,-1.2,1.1);c.stroke()}c.restore();
@@ -2028,6 +2037,8 @@ function duDraw(){const cv=$('#ducv');if(!cv)return;const c=cv.getContext('2d');
   c.fillStyle='#0008';c.fillRect(x-30,y-104,60,7);c.fillStyle=dead?'#777':'#5ad19a';c.fillRect(x-30,y-104,60*Math.max(0,hp)/Math.max(1,mh),7)};
  const tc=tm=>DU.mode===2?(tm==='A'?'#8fc0ff':'#ffa3b5'):null;
  for(const [u,o] of Object.entries(DU.ps)){if(o.gone)continue;const p=duPos(o);if(!p)continue;fig(p.x,p.y,p.f,o.img,o.nick||'상대',tc(o.team)||(o.team===DU.team?'#8fc0ff':'#ffa3b5'),o.swing,0,o.st==='d'&&o.n===DU.n,o.w,o.a,o.hp,o.mh)}
+ const spx=(x,y,f,t)=>{c.save();c.globalAlpha=Math.min(1,t*3);const gr=c.createRadialGradient(x+f*80,y-50,10,x+f*80,y-50,95);gr.addColorStop(0,'#fff3a0');gr.addColorStop(.5,'#ff9f43cc');gr.addColorStop(1,'#ff6b0000');c.fillStyle=gr;c.beginPath();c.arc(x+f*80,y-50,95,0,7);c.fill();c.restore()};
+ for(const o of Object.values(DU.ps)){if(o.spT>0&&!o.gone){const p=duPos(o);if(p)spx(p.x,p.y,p.f,o.spT)}}if(DU.me.spT>0)spx(DU.me.x,DU.me.y,DU.me.f,DU.me.spT);
  const me=DU.me;fig(me.x,me.y,me.f,DU.img,P.nick+' (나)',tc(DU.team)||'#fff',me.swing,me.hurt,DU.st==='d',P.w|0,P.a|0,me.hp,me.mh);
  // 위쪽 체력 막대
  const bar=(x,al,hp,mh,atk,name,col,ok,y)=>{c.textAlign=al;c.fillStyle='#fff';c.font='bold 15px sans-serif';c.fillText(`${name}  ⚔️${atk}  ✅${ok}`,x,y);c.fillStyle='#0008';const w=300,bx=al==='left'?x:x-w;c.fillRect(bx,y+5,w,13);c.fillStyle=col;c.fillRect(bx,y+5,w*Math.max(0,hp)/Math.max(1,mh),13);c.fillStyle='#fff';c.font='11px sans-serif';c.textAlign='center';c.fillText(`${Math.max(0,Math.round(hp))} / ${mh}`,bx+w/2,y+16)};
@@ -2071,12 +2082,12 @@ function duAgain(){if(!DU.on)return;DU.n++;DU.st='w';DU.res='';DU.win=false;DU.l
 function duQuit(silent){if(!DU.on)return;if(DU.st==='f'&&!DU.res){DU.me.hp=0;DU.st='d';DU.last='';duEnd(false)}
  DU.on=false;cancelAnimationFrame(DU.raf);clearInterval(DU.sendI);clearInterval(DU.lobI);if(DU.inLobby||DU.rnd)duLobbyPut(true);DU.inLobby=false;
  // 나가기 전에 마지막 상태(뺏긴 양)를 한 번 더 보내요
- const c=DU.code,u=NET.uid;if(RT.base&&c&&u){const me=DU.me,lk=DU.lk;const kl=[DU.n,'d',0,me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok,duSan(lk[4]),DU.mode,DU.team,DU.lt,DU.j,P.w|0,P.a|0].join('|');
-  fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${u}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify({x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:Date.now(),kl})}).then(()=>new Promise(r=>setTimeout(r,1500))).then(()=>fetch(`${RT.base}/pos/${c}/${u}.json?auth=${tok}${RT.q}`,{method:'DELETE'}))).catch(()=>{})}
+ const c=DU.code,u=NET.uid;if(RT.base&&c&&u){const me=DU.me,lk=DU.lk;const kl=[DU.n,'d',0,me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok,duSan(lk[4]),DU.mode,DU.team,DU.lt,DU.j,P.w|0,P.a|0,me.sseq|0].join('|');
+  fbAuth().then(tok=>fetch(`${RT.base}/pos/${c}/${u}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify({x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:{'.sv':'timestamp'},kl})}).then(()=>new Promise(r=>setTimeout(r,1500))).then(()=>fetch(`${RT.base}/pos/${c}/${u}.json?auth=${tok}${RT.q}`,{method:'DELETE'}))).catch(()=>{})}
  try{DU.es&&DU.es.close()}catch(e){}DU.es=null;
  if(silent)return;const ov=$('#duelov');if(ov)ov.remove();mode='world';clearKeys();hud();save()}
 window.addEventListener('keydown',e=>{if(!DU.on)return;if(e.target&&e.target.tagName==='INPUT')return;const c=e.code,k=DU.keys;
- if(c==='KeyA'||c==='ArrowLeft')k.left=1;else if(c==='KeyD'||c==='ArrowRight')k.right=1;else if((c==='KeyW'||c==='Space'||c==='ArrowUp')&&!e.repeat)duJump();else if(c==='KeyJ'&&!e.repeat)duAtk();else if(c==='KeyL'&&!e.repeat)duAsk();else if(c==='Escape')duQuit();else if(/^Digit[1-4]$/.test(c)&&DU.q&&DU.q.ch){const i=+c.slice(5)-1;if(DU.q.ch[i]!=null)duAnswer(DU.q.ch[i])}else return;
+ if(c==='KeyA'||c==='ArrowLeft')k.left=1;else if(c==='KeyD'||c==='ArrowRight')k.right=1;else if((c==='KeyW'||c==='Space'||c==='ArrowUp')&&!e.repeat)duJump();else if(c==='KeyJ'&&!e.repeat)duAtk();else if(c==='KeyU'&&!e.repeat)duSpecial();else if(c==='KeyL'&&!e.repeat)duAsk();else if(c==='Escape')duQuit();else if(/^Digit[1-4]$/.test(c)&&DU.q&&DU.q.ch){const i=+c.slice(5)-1;if(DU.q.ch[i]!=null)duAnswer(DU.q.ch[i])}else return;
  e.preventDefault();e.stopImmediatePropagation()},true);
 window.addEventListener('keyup',e=>{if(!DU.on)return;const c=e.code;if(c==='KeyA'||c==='ArrowLeft')DU.keys.left=0;if(c==='KeyD'||c==='ArrowRight')DU.keys.right=0},true);
 
@@ -2286,7 +2297,7 @@ function openGift(st){if(!P)return;
   catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
- {id:'n20261223c',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.']},
+ {id:'n20261223d',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.','🔥 대결에서도 <b>J 공격, U 필살기</b>를 써요. 필살기는 공격력 2배로 넓게 쳐요.','👀 컴퓨터 시계가 달라도 대결 상대가 잘 보이게 고쳤어요.']},
  {id:'n20261223b',d:'12월 23일',t:'상점 가격이 바뀌고, 상점에 팔 수 있어요',L:['💰 무기·방어구 <b>가격이 올랐어요</b>. 싼 것은 조금, 좋은 것은 아주 많이 올랐어요.','🛡 길드장은 <b>길드 이름을 바꿀</b> 수 있어요.','🏪 <b>길드 상점</b>이 생겼어요! 길드 전용 옷, 힘 물약, 별 조각을 팔아요.','👕 <b>비싼 옷일수록 더 세져요!</b> (공격력·방어력 증가, 대결은 제외)','🛒 대장간 위쪽 <b>사기 / 팔기</b> 버튼으로 바꿔 가며 쓸 수 있어요.','🎨 <b>직접 그린 캐릭터</b>도 옷가게 옷을 입을 수 있어요!','🏷 이제 <b>모든 상점</b>에서 안 쓰는 무기·방어구·물약을 <b>샀던 값 그대로</b> 팔 수 있어요. (끼고 있는 장비는 못 팔아요)','🏪 플레이어 장터는 문을 닫았어요. 장터에 올려 두었던 물건은 저절로 돌려받아요.']},
  {id:'n20261223a',d:'12월 23일',t:'옷가게 옷이 모두 달라졌어요',L:['👕 반짝 옷가게의 옷마다 <b>모양이 달라요</b>! 날개 투구, 초록 두건, 벚꽃 화관, 선원 모자, 불꽃 머리, 그림자 복면, 마법사 모자, 황금 왕관, π 후광까지. 팀원과 대결 상대에게도 그대로 보여요.']},
  {id:'n20261222b',d:'12월 22일',t:'대결 · 길드 · 장터 · 옷가게 · 출석 보상!',L:['⚔️ <b>친구와 대결</b> (화면 위 ⚔️ 대결 / V 키): 방 코드로 1대1! A·D 움직이기, W 점프, J 공격, <b>L 문제</b>를 맞히면 체력이 회복되고 힘이 세져요. 이기면 코인 300개와 ⭐ 1개!','🛡 <b>길드</b> (🛡 길드 / Y 키): 길드를 만들거나 들어가서 길드 대화를 하고, 길드 힘 순위를 겨뤄요. 길드원이 많을수록 출석 보상 코인이 늘어나요.','👕 마을에 <b>반짝 옷가게</b>가 생겼어요! 코인으로 멋진 옷(스킨)을 사서 입어요. 팀원에게도 보여요.','📅 <b>출석 보상</b>: 날마다 들어오면 선물! 7일 동안 점점 커져요.','🎡 룰렛이 더 신나졌고, 팀플레이에서 친구 움직임이 덜 늦게 보여요.']},
@@ -2389,7 +2400,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1223014413';
+const BUILD='b1223022906';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
