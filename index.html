@@ -1958,7 +1958,7 @@ async function duLobbyTick(){if(!DU.on||!DU.rnd)return;const full=duAlive().leng
  if(duAlive().length===1){try{const L=(await duLobby()).filter(x=>x.mode===DU.mode&&x.n<x.cap&&x.code!==DU.code&&(x.n>1||x.uid<NET.uid));if(L.length&&DU.on&&duAlive().length===1&&DU.st==='w'){const go=L.sort((a,b)=>b.n-a.n)[0];duQuit(true);duStart(go.code,false,DU.mode,true)}}catch(e){}}}
 /* 대결 연결이 안 될 때: 왜 안 되는지 코드와 함께 알려 줘요 */
 function duWhy(e,where){const c=e&&e.relogin?'A1':e&&e.message==='nodb'?(RT.err==='rules'?'D2':RT.err==='net'?'D3':'D1'+(RT.err&&RT.err.startsWith('http')?'-'+RT.err.slice(4):'')):e&&e.message==='lobby'?'L'+(e.st||''):'N'+(e&&e.code||'');
- const t=c==='A1'?'로그인이 풀렸어요. 아래에 비밀번호를 다시 넣어 주세요.':c==='D2'?'서버 규칙이 대결을 막았어요.':c==='D3'?'인터넷 연결이 불안정해서 대결 서버에 닿지 못했어요. 잠시 뒤 다시 해 보세요.':c.startsWith('D1')?'대결 서버를 찾지 못했어요. 잠시 뒤 다시 해 보세요.':c.startsWith('L')?'랜덤 입장 목록을 읽지 못했어요. 잠시 뒤 다시 해 보세요.':'대결 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.';
+ const t=c==='A1'?'로그인이 풀렸어요. 아래에 비밀번호를 다시 넣어 주세요.':c==='D2'?'서버 규칙이 대결을 막았어요.':c==='D3'?'인터넷 연결이 불안정해서 대결 서버에 닿지 못했어요. 잠시 뒤 다시 해 보세요.':c==='D1-404'?'실시간 데이터베이스가 아직 만들어지지 않았어요. 나벌키 님이 Firebase 콘솔에서 만들어야 해요.':c.startsWith('D1')?'대결 서버를 찾지 못했어요. 잠시 뒤 다시 해 보세요.':c.startsWith('L')?'랜덤 입장 목록을 읽지 못했어요. 잠시 뒤 다시 해 보세요.':'대결 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.';
  return{c,t:`${t} (오류 코드: ${c}${where?'-'+where:''})`,relogin:c==='A1'}}
 function duRelogin(el,after){if(!el)return;if(!ACCT.id){el.innerHTML+='<p>[로그아웃]을 누른 뒤 다시 들어와 주세요.</p>';return}
  el.innerHTML+=`<form id="durl" class="row" style="gap:6px;justify-content:center;margin-top:6px"><input id="durpw" type="password" autocomplete="current-password" placeholder="내 비밀번호" style="font-size:18px;width:200px"><button class="pri">🔑 다시 로그인</button></form><p id="durm" style="text-align:center;color:#ff8fa3;min-height:1.2em"></p>`;
@@ -2478,7 +2478,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1223034047';
+const BUILD='b1223034124';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
