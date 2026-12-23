@@ -309,6 +309,8 @@ const CLOTHS=['#3f6fd1','#f27bb5','#3e9a5a','#e8a33a','#8e44ad','#d1323c','#2b2f
 const SK='stroke="#2b1d2e" stroke-width="3" stroke-linejoin="round"';
 const tabard=(c,em)=>`<path d="M45 62 Q45 58 51 58 L69 58 Q75 58 75 62 L77 98 L43 98Z" fill="${c}" ${SK}/><rect x="43" y="82" width="34" height="6" fill="#2b1d2e55"/>${em||''}`;
 const SKINACC={
+ gdragon:tabard('#2f8f4e','<circle cx="60" cy="72" r="7" fill="#ffde59" '+SK+'/><ellipse cx="60" cy="72" rx="2" ry="6" fill="#2b1d2e"/>')+`<path d="M32 40 Q30 12 60 12 Q90 12 88 40 L80 40 Q80 22 60 22 Q40 22 40 40Z" fill="#2f8f4e" ${SK}/><path d="M38 20 Q26 6 30 -6 Q38 6 46 14Z" fill="#f2c14e" ${SK}/><path d="M82 20 Q94 6 90 -6 Q82 6 74 14Z" fill="#f2c14e" ${SK}/>`,
+ ghero:tabard('#fff4d6','<path d="M60 62 L63 69 L71 70 L65 75 L67 83 L60 79 L53 83 L55 75 L49 70 L57 69Z" fill="#f2c14e" '+SK+'/>')+`<path d="M30 52 Q6 40 4 20 Q20 34 34 40Z" fill="#fff" ${SK}/><path d="M90 52 Q114 40 116 20 Q100 34 86 40Z" fill="#fff" ${SK}/><path d="M36 22 L40 4 L50 14 L60 0 L70 14 L80 4 L84 22Z" fill="#f2c14e" ${SK}/><circle cx="60" cy="10" r="4" fill="#5ad19a"/>`,
  guild:tabard('#1aa39a','<path d="M60 62 L70 66 Q70 78 60 84 Q50 78 50 66Z" fill="#ffde59" '+SK+'/><path d="M60 67 L60 79 M55 72 L65 72" stroke="#1aa39a" stroke-width="3"/>')+`<path d="M32 40 Q30 10 60 10 Q90 10 88 40 L80 40 Q80 20 60 20 Q40 20 40 40Z" fill="#c9d2dc" ${SK}/><path d="M60 2 Q66 -6 74 0 Q66 0 62 8Z" fill="#e05263" ${SK}/>`,
  sky:tabard('#6aa8ff','<path d="M60 64 L66 72 L60 80 L54 72Z" fill="#fff" '+SK+'/>')+`<path d="M34 34 Q22 26 20 14 Q30 20 38 26Z" fill="#fff" ${SK}/><path d="M86 34 Q98 26 100 14 Q90 20 82 26Z" fill="#fff" ${SK}/><path d="M38 30 Q60 14 82 30 L82 36 Q60 26 38 36Z" fill="#c0c8d8" ${SK}/>`,
  forest:tabard('#3e9a5a','<path d="M60 64 Q70 70 60 82 Q50 70 60 64Z" fill="#9be27a" '+SK+'/>')+`<path d="M32 44 Q30 8 60 8 Q90 8 88 44 Q84 22 60 22 Q36 22 32 44Z" fill="#3e9a5a" ${SK}/><path d="M60 8 Q74 0 82 6 Q72 10 60 8Z" fill="#9be27a" ${SK}/><path d="M96 70 L104 104" stroke="#8a5a34" stroke-width="4"/><path d="M92 64 Q110 86 96 108" fill="none" stroke="#8a5a34" stroke-width="3"/>`,
@@ -371,8 +373,9 @@ const saveChars=a=>{try{a&&a.length?localStorage.setItem(CKEY,JSON.stringify(a))
 function charSwap(i){const L=loadChars(),cur=load(),pick0=L[i];if(!pick0)return;L.splice(i,1);if(cur)L.unshift(cur);saveChars(L);try{localStorage.setItem(KEY,JSON.stringify(pick0))}catch(e){}P=null;if(typeof ACCT!=='undefined')ACCT.last=''}
 function charArchive(){const cur=load();if(!cur)return true;const L=loadChars();if(L.length+1>=CMAX)return false;L.unshift(cur);saveChars(L);try{localStorage.removeItem(KEY)}catch(e){}P=null;return true}
 const HN=()=>P.hero==='princess'?'공주':'왕자';
-const maxhp=()=>Math.round((40+(P.lv-1)*18+(P.rh|0)*15+twrSum('hp'))*starMul());
-const atk0b=()=>10+(P.lv-1)*5+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk')+(P.batk|0);const skinOf=()=>P&&P.skin&&typeof SKINS!=='undefined'?SKINS.find(s=>s.id===P.skin):null,skA=s=>s?Math.round(s.c/60):0,skD=s=>s?Math.round(s.c/150):0,gbOn=k=>P&&P.gbf&&P.gbf[k]>Date.now();
+const gLvB=()=>P&&P.guild&&(P.glv|0)>1?(P.glv-1)*.05:0;
+const maxhp=()=>Math.round((40+(P.lv-1)*18+(P.rh|0)*15+twrSum('hp')+(P.ghp|0)*20)*starMul()*(1+gLvB()));
+const atk0b=()=>10+(P.lv-1)*5+(P.gatk|0)*5+WEAP[P.w].atk+(P.ra|0)*3+upAtk(P.wup|0)+twrSum('atk')+(P.batk|0);const skinOf=()=>P&&P.skin&&typeof SKINS!=='undefined'?SKINS.find(s=>s.id===P.skin):null,skA=s=>s?(s.pa??Math.round(s.c/60)):0,skD=s=>s?(s.pd??Math.round(s.c/150)):0,gbOn=k=>P&&P.gbf&&P.gbf[k]>Date.now();
 const atk0=()=>Math.max(1,Math.round(atk0b()*starMul()*(1+skA(skinOf())/100)*(gbOn('a')?1.25:1)));
 const strkPct=()=>Math.min(60,6*(P.streak|0));
 const atk=()=>{const a=atk0();return MI===ENDLESS?Math.round(a*(1+strkPct()/100)):a};
@@ -545,7 +548,7 @@ function burst(x,y,col,n=10){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=8
 function hurt(d,fromX){if(H.inv>0||mode!=="world")return;d=Math.max(1,Math.round(d*.72)-def());if(P.pet==='turtle')d=Math.max(1,Math.round(d*(.8-.04*petLv('turtle'))));P.hp-=d;H.inv=1.1;H.kb=.22;H.kbv=(H.x<fromX?-1:1)*260;H.vy=-360;H.climb=false;H.on=null;pop(H.x,H.y-70,'-'+d,'#ff6b7f',1.3);sfx('hurt');shake(8);COMBO.n=0;COMBO.t=0;H.redT=.25;burst(H.x,H.y-30,'#ff6b7f',8);hud();if(P.hp<=0){P.hp=0;die()}}
 function die(){const lost=Math.floor(P.coin*.2);P.coin-=lost;P.hp=maxhp();
  toast(`쓰러졌다… 코인 ${lost}개를 잃고 입구에서 다시 시작해요. 레벨을 올리고 장비를 갖춰요!`);enter(MI,MI===0||MI===HEAVEN?null:'<');H.inv=2;save()}
-function gainExp(e){P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast(matchMedia('(pointer:coarse)').matches?'경험치가 가득 찼어요! 위의 노란 알림을 눌러 레벨업 시험을 보세요.':'경험치가 가득 찼어요! L 키나 노란 알림을 눌러 레벨업 시험을 보세요.')}}
+function gainExp(e){e=Math.round(e*(1+gLvB()));P.exp=Math.min(need(),P.exp+e);if(P.exp>=need()&&!H.toldLv){H.toldLv=true;toast(matchMedia('(pointer:coarse)').matches?'경험치가 가득 찼어요! 위의 노란 알림을 눌러 레벨업 시험을 보세요.':'경험치가 가득 찼어요! L 키나 노란 알림을 눌러 레벨업 시험을 보세요.')}}
 function hitMon(m,d,crit){m.hp-=d;m.hurt=.2;m.kb=.15;m.kbv=(H.x<m.x?1:-1)*(crit?320:220);m.sq=.35;pop(m.x+(Math.random()-.5)*20,m.y-64,(crit?'크리티컬! ':'')+d,crit?'#ffde59':'#fff',crit?1.6:1.15);sfx(crit?'crit':'hit');shake(crit?6:3);HITSTOP=Math.max(HITSTOP,crit?.07:.035);comboHit(m.x,m.y);burst(m.x,m.y-26,crit?'#f2c14e':'#fff',crit?14:7);
  if(m.hp<=0){m.dead=true;m.rt=14;P.kills++;dqHit('kill');if(MI===ENDLESS){P.tk=(P.tk|0)+1;dqHit('tkill');if(m.elite)dqHit('elite')}if(!m.small)netKill(mons.indexOf(m));twSplit(m);P.coin+=m.coin;sfx(m.gold?'gold':'kill');shake(m.gold?10:5);for(let i=0;i<14;i++)parts.push({x:m.x,y:m.y-26,vx:(Math.random()-.5)*420,vy:-200-Math.random()*300,life:.7,col:m.gold?'#ffde59':['#fff','#ffb3c1','#b5f5ff'][i%3],r:3+Math.random()*4});if(m.gold){toast(`황금 ${m.n}을(를) 잡았다! 코인 +${m.coin}`)}gainExp(m.exp);pop(m.x,m.y-90,`EXP +${m.exp}  코인 +${m.coin}`,'#f2c14e');burst(m.x,m.y-26,'#f2c14e',16);
   if(Math.random()<.12){P.pot++;pop(m.x,m.y-114,'물약 +1','#5ad19a')}hud()}}
@@ -2094,7 +2097,7 @@ window.addEventListener('keyup',e=>{if(!DU.on)return;const c=e.code;if(c==='KeyA
 
 
 /* ---------- 👕 반짝 옷가게 (코인으로 스킨 사기) ---------- */
-const SKINS=[{id:'guild',n:'길드 수호 기사',hair:'#20323a',cloth:'#1aa39a',c:2500,g:1},{id:'sky',n:'하늘 기사',hair:'#2b1d2e',cloth:'#6aa8ff',c:300},{id:'forest',n:'숲의 궁수',hair:'#7a4a26',cloth:'#3e9a5a',c:300},{id:'blossom',n:'벚꽃 요정',hair:'#f27bb5',cloth:'#ffd1e6',c:500},
+const SKINS=[{id:'guild',n:'길드 수호 기사',hair:'#20323a',cloth:'#1aa39a',c:2500,g:1,pa:60,pd:25},{id:'gdragon',n:'길드 용의 기사',hair:'#1d3b22',cloth:'#2f8f4e',c:9000,g:1,pa:100,pd:45},{id:'ghero',n:'길드 전설 영웅',hair:'#3a2a10',cloth:'#fff4d6',c:25000,g:1,pa:160,pd:75},{id:'sky',n:'하늘 기사',hair:'#2b1d2e',cloth:'#6aa8ff',c:300},{id:'forest',n:'숲의 궁수',hair:'#7a4a26',cloth:'#3e9a5a',c:300},{id:'blossom',n:'벚꽃 요정',hair:'#f27bb5',cloth:'#ffd1e6',c:500},
  {id:'sea',n:'바다 탐험가',hair:'#46c2b0',cloth:'#1f8ad1',c:500},{id:'fire',n:'불꽃 전사',hair:'#e05263',cloth:'#d1323c',c:700},{id:'shadow',n:'밤의 그림자',hair:'#2b1d2e',cloth:'#2b2f4a',c:900},
  {id:'moon',n:'달빛 마법사',hair:'#eeeeee',cloth:'#5b3fa8',c:1200},{id:'gold',n:'황금 왕족',hair:'#f0b43c',cloth:'#e8a33a',c:2000},{id:'pi',n:'원주율 π 마스터',hair:'#b57bff',cloth:'#8fd3f4',c:3140}];
 function openClothes(msg){if(!P)return;const L0=P.look||{base:P.hero,...BASECOL[P.hero]};if(!P.look0)P.look0={hair:L0.hair,cloth:L0.cloth};const own=P.skins=P.skins||[];const cur=P.skin||'';
@@ -2110,18 +2113,31 @@ function openClothes(msg){if(!P)return;const L0=P.look||{base:P.hero,...BASECOL[
   function wear(s){P.skin=s.id;P.look=Object.assign({},L0,{hair:s.hair,cloth:s.cloth,acc:s.id})}
   try{sfx('coin')}catch(_){}meKey='';rebuildMe();save();hud();try{if(NET.team)teamSync&&teamSync()}catch(_){}openClothes(m)}}
 /* ---------- 🏪 길드 상점 (길드원만) ---------- */
+const GLC=5000,GLMAX=20,gCost=lv=>lv*GLC;
+const gHas=id=>(P.skins||[]).includes(id);
+const gDay=(k,mx)=>{P.gday=P.gday||{};const d=P.gday[k];return!(d&&d.d===dayKey()&&d.n>=mx)},gDayHit=k=>{P.gday=P.gday||{};const d=P.gday[k];if(!d||d.d!==dayKey())P.gday[k]={d:dayKey(),n:0};P.gday[k].n++};
 const GSHOP=[
- {k:'skin',ic:'🛡',n:'길드 수호 기사 옷',d:'길드원만 살 수 있는 옷! 공격력 +42% · 방어력 +17',c:2500,ok:()=>!(P.skins||[]).includes('guild'),no:'이미 가지고 있어요',buy:()=>{(P.skins=P.skins||[]).push('guild')}},
- {k:'ba',ic:'⚔️',n:'길드 용기의 물약',d:'10분 동안 공격력 +25%',c:400,ok:()=>true,buy:()=>{P.gbf=P.gbf||{};P.gbf.a=Math.max(Date.now(),P.gbf.a|0)+600000}},
- {k:'bd',ic:'🛡',n:'길드 수호의 물약',d:'10분 동안 방어력 +30%',c:300,ok:()=>true,buy:()=>{P.gbf=P.gbf||{};P.gbf.d=Math.max(Date.now(),P.gbf.d|0)+600000}},
- {k:'pot',ic:'🧪',n:'길드 물약 상자',d:'회복 물약 10개 (1개 10코인꼴)',c:100,ok:()=>true,buy:()=>{P.pot+=10}},
- {k:'sp',ic:'⭐',n:'별 조각',d:'별 강화에 쓰는 별 조각 1개 (하루 3개까지)',c:1500,ok:()=>!(P.gsp&&P.gsp.d===dayKey()&&P.gsp.n>=3),no:'오늘은 다 샀어요',buy:()=>{if(!P.gsp||P.gsp.d!==dayKey())P.gsp={d:dayKey(),n:0};P.gsp.n++;P.sp=(P.sp|0)+1}}];
-function openGShop(g,msg){if(!P)return;const left=k=>gbOn(k)?Math.ceil((P.gbf[k]-Date.now())/60000)+'분 남음':'';
- openMenu(`<h2>🏪 ${esc(g.name)} 길드 상점</h2><p>길드원만 쓸 수 있는 특별한 상점이에요. 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p>${msg?`<div class="boxres">${msg}</div>`:''}
- <div class="items">${GSHOP.map((t,i)=>`<div class="it">${t.k==='skin'?`<span style="display:inline-block;width:96px;height:96px">${P.pix?`<span style="position:relative;display:inline-block;width:96px;height:96px"><img src="${P.pix}" class="pixel" style="width:100%;height:100%;image-rendering:pixelated"><svg viewBox="0 0 120 120" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${SKINACC.guild}</svg></span>`:`<svg viewBox="0 0 120 120" style="width:96px;height:96px;overflow:visible">${lookSvg({base:(P.look&&P.look.base)||P.hero,hair:'#20323a',cloth:'#1aa39a',acc:'guild'},P.job)}</svg>`}</span>`:`<div style="font-size:44px">${t.ic}</div>`}<div class="nm">${t.n}</div><div class="up">${t.d}</div>${t.k==='ba'&&left('a')?`<div style="color:#7fffd4">${left('a')}</div>`:''}${t.k==='bd'&&left('d')?`<div style="color:#7fffd4">${left('d')}</div>`:''}<div class="p">${t.c} 코인</div><button data-g="${i}" ${!t.ok()||P.coin<t.c?'disabled':''}>${!t.ok()?t.no:P.coin<t.c?`코인 ${t.c-P.coin}개 부족`:'사기'}</button></div>`).join('')}</div>
+ {k:'skin',sk:'guild',lv:1,ic:'🛡',n:'길드 수호 기사 옷',d:'길드 전용 옷! 공격력 +60% · 방어력 +25 (옷가게 최고 옷보다 세요)',c:2500,ok:()=>!gHas('guild'),no:'이미 가지고 있어요',buy:()=>{(P.skins=P.skins||[]).push('guild')}},
+ {k:'ba',lv:1,ic:'⚔️',n:'길드 용기의 물약',d:'15분 동안 공격력 +50%',c:400,ok:()=>true,buy:()=>{P.gbf=P.gbf||{};P.gbf.a=Math.max(Date.now(),P.gbf.a|0)+900000}},
+ {k:'bd',lv:1,ic:'🛡',n:'길드 수호의 물약',d:'15분 동안 방어력 +50%',c:300,ok:()=>true,buy:()=>{P.gbf=P.gbf||{};P.gbf.d=Math.max(Date.now(),P.gbf.d|0)+900000}},
+ {k:'pot',lv:1,ic:'🧪',n:'길드 물약 상자',d:'회복 물약 20개 (1개 7코인꼴, 대장간보다 훨씬 싸요)',c:150,ok:()=>true,buy:()=>{P.pot+=20}},
+ {k:'sp',lv:1,ic:'⭐',n:'별 조각',d:'별 조각 1개 (하루 3개까지)',c:1500,ok:()=>gDay('sp',3),no:'오늘은 다 샀어요',buy:()=>{gDayHit('sp');P.sp=(P.sp|0)+1}},
+ {k:'xp',lv:2,ic:'📜',n:'경험치 두루마리',d:'경험치가 바로 절반만큼 차요 (하루 3번)',c:1200,ok:()=>gDay('xp',3),no:'오늘은 다 샀어요',buy:()=>{gDayHit('xp');P.exp=Math.min(need(),(P.exp|0)+Math.ceil(need()/2))}},
+ {k:'heal',lv:2,ic:'💖',n:'길드 생명의 샘물',d:'체력이 가득 차고 회복 물약 5개도 받아요',c:200,ok:()=>true,buy:()=>{P.hp=maxhp();P.pot+=5}},
+ {k:'skin',sk:'gdragon',lv:3,ic:'🐉',n:'길드 용의 기사 옷',d:'공격력 +100% · 방어력 +45',c:9000,ok:()=>!gHas('gdragon'),no:'이미 가지고 있어요',buy:()=>{(P.skins=P.skins||[]).push('gdragon')}},
+ {k:'wup',lv:4,ic:'⚒',n:'무기 강화권',d:'무기 강화 단계 +1 (실패 없음, 하루 1번)',c:5000,ok:()=>gDay('wup',1),no:'오늘은 다 샀어요',buy:()=>{gDayHit('wup');P.wup=(P.wup|0)+1}},
+ {k:'aup',lv:4,ic:'🛠',n:'방어구 강화권',d:'방어구 강화 단계 +1 (실패 없음, 하루 1번)',c:4000,ok:()=>gDay('aup',1),no:'오늘은 다 샀어요',buy:()=>{gDayHit('aup');P.aup=(P.aup|0)+1}},
+ {k:'gatk',lv:5,ic:'💪',n:'힘의 비약',d:'공격력이 영원히 +5 (최대 20번)',c:8000,ok:()=>(P.gatk|0)<20,no:'최대로 마셨어요',buy:()=>{P.gatk=(P.gatk|0)+1}},
+ {k:'ghp',lv:5,ic:'❤️',n:'생명의 비약',d:'최대 체력이 영원히 +20 (최대 20번)',c:6000,ok:()=>(P.ghp|0)<20,no:'최대로 마셨어요',buy:()=>{P.ghp=(P.ghp|0)+1;P.hp=maxhp()}},
+ {k:'skin',sk:'ghero',lv:6,ic:'🌟',n:'길드 전설 영웅 옷',d:'공격력 +160% · 방어력 +75 (게임에서 가장 센 옷)',c:25000,ok:()=>!gHas('ghero'),no:'이미 가지고 있어요',buy:()=>{(P.skins=P.skins||[]).push('ghero')}},
+ {k:'sp5',lv:8,ic:'🌠',n:'별 조각 꾸러미',d:'별 조각 5개 (하루 1번)',c:6000,ok:()=>gDay('sp5',1),no:'오늘은 다 샀어요',buy:()=>{gDayHit('sp5');P.sp=(P.sp|0)+5}},
+ {k:'lvup',lv:10,ic:'👑',n:'왕관의 축복',d:'레벨 +1 (하루 1번)',c:30000,ok:()=>gDay('lvup',1),no:'오늘은 다 샀어요',buy:()=>{gDayHit('lvup');P.lv++;P.hp=maxhp()}}];
+function openGShop(g,msg){if(!P)return;const GL=g.lv|0||1;const left=k=>gbOn(k)?Math.ceil((P.gbf[k]-Date.now())/60000)+'분 남음':'';
+ openMenu(`<h2>🏪 ${esc(g.name)} 길드 상점 <span style="font-size:16px;color:#7fffd4">길드 레벨 ${GL}</span></h2><p>길드원만 쓸 수 있는, 다른 상점보다 좋은 물건들이에요. <b>길드 레벨이 오르면 새 물건이 열려요!</b> 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p>${msg?`<div class="boxres">${msg}</div>`:''}
+ <div class="items">${GSHOP.map((t,i)=>{const lock=t.lv>GL;return`<div class="it" style="${lock?'opacity:.55':''}">${t.k==='skin'?`<span style="display:inline-block;width:96px;height:96px">${P.pix?`<span style="position:relative;display:inline-block;width:96px;height:96px"><img src="${P.pix}" class="pixel" style="width:100%;height:100%;image-rendering:pixelated"><svg viewBox="0 0 120 120" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${SKINACC[t.sk]}</svg></span>`:(()=>{const sk=SKINS.find(x=>x.id===t.sk);return`<svg viewBox="0 0 120 120" style="width:96px;height:96px;overflow:visible">${lookSvg({base:(P.look&&P.look.base)||P.hero,hair:sk.hair,cloth:sk.cloth,acc:t.sk},P.job)}</svg>`})()}</span>`:`<div style="font-size:44px">${t.ic}</div>`}<div class="nm">${t.n}</div><div class="up">${t.d}</div>${t.k==='ba'&&left('a')?`<div style="color:#7fffd4">${left('a')}</div>`:''}${t.k==='bd'&&left('d')?`<div style="color:#7fffd4">${left('d')}</div>`:''}<div class="p">${t.c} 코인</div>${lock?`<button disabled>🔒 길드 레벨 ${t.lv}에 열려요</button>`:`<button data-g="${i}" ${!t.ok()||P.coin<t.c?'disabled':''}>${!t.ok()?t.no:P.coin<t.c?`코인 ${t.c-P.coin}개 부족`:'사기'}</button>`}</div>`}).join('')}</div>
  <p style="font-size:14px;color:var(--dim)">길드 옷은 사면 👕 옷가게에서 언제든 입을 수 있어요.</p><div class="row" style="justify-content:center"><button id="gsb">← 길드로 돌아가기</button></div>`);
  $('#gsb').onclick=()=>openGuild();
- $('#mbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const t=GSHOP[+b.dataset.g];if(!t||!t.ok()||P.coin<t.c||!P.guild)return;P.coin-=t.c;t.buy();try{sfx('coin')}catch(_){}save();hud();openGShop(g,`<b>${t.n}</b>을(를) 샀어요!${t.k==='skin'?' 👕 옷가게에서 입어 보세요.':''}`)}}
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-g]');if(!b||b.disabled)return;const t=GSHOP[+b.dataset.g];if(!t||t.lv>GL||!t.ok()||P.coin<t.c||!P.guild)return;P.coin-=t.c;t.buy();try{sfx('coin')}catch(_){}save();hud();openGShop(g,`<b>${t.n}</b>을(를) 샀어요!${t.k==='skin'?' 👕 옷가게에서 입어 보세요.':''}`)}}
 /* ---------- 📅 출석 보상 (하루 한 번, 7일마다 한 바퀴) ---------- */
 const ATT=[{coin:100,t:'코인 100개'},{pot:3,t:'회복 물약 3개'},{coin:200,t:'코인 200개'},{sp:1,t:'⭐ 별 조각 1개'},{coin:300,t:'코인 300개'},{pot:5,t:'회복 물약 5개'},{coin:500,sp:3,t:'코인 500개 + ⭐ 별 조각 3개'}];
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
@@ -2166,21 +2182,39 @@ async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g
  P.gb=Math.min(50,M.length*5);save();let chat=[];try{const q=await fs(`/guilds/${g.id}:runQuery`,{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'chat'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:30}})});chat=(q||[]).filter(x=>x.document).map(x=>decF(x.document.fields)).reverse()}catch(e){}
  const ago=t=>{const m=Math.floor((Date.now()-(t||0))/60000);return m<5?'🟢 방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'};
  openMenu(`<h2>🛡 ${esc(g.name)} 길드</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p>길드장 <b>${esc(g.on||'')}</b> · 길드원 ${M.length} / ${GMAX} · 길드 힘 <b style="color:var(--gold)">${pw}</b> · 출석 보상 코인 <b>+${Math.min(50,M.length*5)}%</b></p>
+ <div class="boxres" style="text-align:left">⭐ <b>길드 레벨 ${g.lv|0||1}</b>${(g.lv|0||1)>=GLMAX?' (최고 레벨!)':` · 다음 레벨까지 금고 <b style="color:var(--gold)">${g.bank|0} / ${gCost(g.lv|0||1)}</b> 코인`}<br>
+ <span style="font-size:14px">길드원 모두: 최대 체력 +${((g.lv|0||1)-1)*5}%, 얻는 경험치 +${((g.lv|0||1)-1)*5}% · 레벨이 오를 때마다 길드원 모두 <b>레벨 +1, 체력 가득, 경험치 보너스</b>!</span>
+ ${(g.lv|0||1)<GLMAX?`<form id="gdf" class="row" style="gap:6px;margin-top:6px"><input id="gdn" type="number" min="1" max="100000" placeholder="넣을 코인" style="width:140px;font-size:18px"><button class="pri">💰 길드 금고에 넣기</button>${[100,500,1000].map(v=>`<button type="button" data-dn="${v}">${v}</button>`).join('')}</form>`:''}</div>
  <h3>💬 길드 대화</h3><div id="gchat" style="max-height:200px;overflow:auto;background:#0003;border-radius:10px;padding:6px 10px;text-align:left">${chat.length?chat.map(c=>`<div><b style="color:${c.u===me?'#5ad19a':'#f2c14e'}">${esc(c.n)}</b>: ${esc(c.x)}</div>`).join(''):'<p style="color:var(--dim)">아직 대화가 없어요. 인사해 보세요!</p>'}</div>
  <form id="gsf" class="row" style="gap:6px;margin-top:6px"><input id="gsx" maxlength="100" placeholder="길드원에게 할 말 (나쁜 말은 안 돼요)" style="flex:1"><button class="pri">보내기</button><button type="button" id="grf">새로고침</button></form>
- <h3>👥 길드원</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${M.map(([u,m])=>`<tr><td>${u===g.owner?'👑 ':''}<b>${esc(m.nick)}</b>${u===me?' (나)':''}</td><td>${esc(m.cls||'')}</td><td>Lv ${m.lv|0}</td><td>${ago(m.t)}</td><td>${own&&u!==me?`<button data-k="${esc(u)}" style="min-height:26px;padding:0 8px">내보내기</button>`:''}</td></tr>`).join('')}</table>
+ <h3>👥 길드원</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${M.map(([u,m])=>`<tr><td>${u===g.owner?'👑 ':''}<b>${esc(m.nick)}</b>${u===me?' (나)':''}</td><td>${esc(m.cls||'')}</td><td>Lv ${m.lv|0}</td><td>${ago(m.t)}</td><td>${u!==me?`<button data-gift="${esc(m.nick)}" style="min-height:26px;padding:0 8px">🎁 선물</button>`:''}</td><td>${own&&u!==me?`<button data-k="${esc(u)}" style="min-height:26px;padding:0 8px">내보내기</button>`:''}</td></tr>`).join('')}</table>
  ${own?`<h3>✏️ 길드 이름 바꾸기 (길드장만)</h3><form id="grnf" class="row" style="gap:6px;justify-content:center"><input id="grn" maxlength="12" value="${esc(g.name)}" style="font-size:18px;width:200px"><button class="pri">이름 바꾸기</button></form>`:''}
  <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="gshop" style="font-size:20px">🏪 길드 상점</button></div>
  <div class="row" style="justify-content:center;margin-top:10px"><button class="red" id="glv">${own&&M.length===1?'길드 없애기':'길드 나가기'}</button></div>`);
  const gc=$('#gchat');if(gc)gc.scrollTop=gc.scrollHeight;$('#gsx').onkeydown=e=>e.stopPropagation();
- $('#grf').onclick=()=>openGuild();$('#gshop').onclick=()=>openGShop(g);
+ $('#grf').onclick=()=>openGuild();$('#gshop').onclick=()=>openGShop(g);gLvSync(g);
+ $('#mbox').querySelectorAll('[data-gift]').forEach(b=>b.onclick=()=>openGift({q:b.dataset.gift}));
+ if($('#gdf')){const di=$('#gdn');di.onkeydown=e=>e.stopPropagation();$('#gdf').querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{di.value=b.dataset.dn});
+  $('#gdf').onsubmit=async e=>{e.preventDefault();const v=Math.floor(+di.value||0);if(v<1)return;if(v>P.coin){openGuild(`코인이 모자라요. (가진 코인 ${P.coin})`);return}if(v>100000){openGuild('한 번에 100000코인까지 넣을 수 있어요.');return}
+   try{await gDonate(g.id,v);P.coin-=v;P.gdon=(P.gdon|0)+v;save();hud();let m=`💰 길드 금고에 코인 <b>${v}</b>개를 넣었어요!`;
+    try{const g2=await gLoad(g.id);if((g2.bank|0)>=gCost(g2.lv|0||1)&&(g2.lv|0||1)<GLMAX){await gLevelUp(g2);m+=`<br>🎉 <b>길드 레벨이 ${(g2.lv|0||1)+1}이 됐어요!</b>`}}catch(_){}
+    openGuild(m)}catch(er){openGuild(er.code===403?'금고에 넣을 수 없어요. 나벌키 님이 새 서버 규칙을 붙여 넣어야 해요.':netMsg(er,'길드'))}}}
  if($('#grnf')){$('#grn').onkeydown=e=>e.stopPropagation();$('#grnf').onsubmit=async e=>{e.preventDefault();const nm=$('#grn').value.trim().slice(0,12);if(!nm||nm===g.name)return;
   try{await gPatch(g.id,{name:nm,t:Date.now()});openGuild(`길드 이름을 <b>${esc(nm)}</b>(으)로 바꿨어요!`)}catch(er){openGuild(er.code===403?'이름을 바꿀 수 없어요. 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(er,'길드'))}}}
  $('#gsf').onsubmit=async e=>{e.preventDefault();const x=$('#gsx').value.trim().slice(0,100);if(!x)return;$('#gsx').value='';try{await fs(`/guilds/${g.id}/chat`,{method:'POST',body:JSON.stringify({fields:encF({u:me,n:String(P.nick).slice(0,12),x,t:Date.now()})})})}catch(er){}openGuild()};
  $('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(!confirm('이 길드원을 내보낼까요?'))return;try{await gPatch(g.id,{['m.'+b.dataset.k]:null,t:Date.now()})}catch(er){}openGuild('길드원을 내보냈어요.')});
  $('#glv').onclick=async()=>{if(!confirm(own&&M.length===1?'길드를 없앨까요? 되돌릴 수 없어요.':'정말 길드에서 나갈까요?'))return;
   try{if(own&&M.length===1)await fs(`/guilds/${g.id}`,{method:'DELETE'});else if(own){const nx=M.find(([u])=>u!==me);await gPatch(g.id,{owner:nx[0],on:String(nx[1].nick).slice(0,12),['m.'+me]:null,t:Date.now()})}else await gPatch(g.id,{['m.'+me]:null,t:Date.now()})}catch(er){}
-  P.guild='';P.gb=0;save();openGuild('길드에서 나왔어요.')}}
+  P.guild='';P.gb=0;P.glv=0;P.glvs=null;save();openGuild('길드에서 나왔어요.')}}
+/* 💰 길드 금고: 서버가 직접 더해 줘서(increment) 여러 명이 동시에 넣어도 안 틀려요 */
+async function gTx(id,tr){await fs(':commit',{method:'POST',body:JSON.stringify({writes:[{transform:{document:`${FSN}/guilds/${id}`,fieldTransforms:tr},currentDocument:{exists:true}}]})})}
+async function gDonate(id,v){await gTx(id,[{fieldPath:'bank',increment:{integerValue:String(v)}}])}
+async function gLevelUp(g){const L=g.lv|0||1;await gTx(g.id,[{fieldPath:'bank',increment:{integerValue:String(-gCost(L))}},{fieldPath:'lv',increment:{integerValue:'1'}}].map((x,i)=>i===1&&!g.lv?{fieldPath:'lv',increment:{integerValue:'2'}}:x))}
+/* 길드 레벨이 오른 걸 알면: 레벨 +1, 체력 가득, 경험치 보너스 */
+function gLvSync(g){if(!P||!g||!P.guild||!(g.m&&g.m[NET.uid]))return;const L=g.lv|0||1;if(P.glvs==null||P.glvg!==g.id){P.glvs=L;P.glvg=g.id;P.glv=L;save();return}
+ P.glv=L;if(L>P.glvs){const n=L-P.glvs;P.glvs=L;P.lv+=n;P.hp=maxhp();P.exp=Math.min(need(),(P.exp|0)+Math.ceil(need()*.3));save();hud();try{sfx('gold')}catch(e){}
+  toast(`🛡 길드 레벨 ${L} 달성! 레벨 +${n}, 체력 가득, 경험치 보너스!`)}else save()}
+let gLvT=0;setInterval(async()=>{try{if(!P||!P.guild||!ONLINE()||mode!=='world'||Date.now()-gLvT<60000)return;gLvT=Date.now();const g=await gLoad(P.guild);gLvSync(g)}catch(e){}},5000);
 async function gBonus(){try{if(!P||!P.guild||!ONLINE())return 0;const g=await gLoad(P.guild);return g.m&&g.m[NET.uid]?Math.min(50,Object.keys(g.m).length*5):0}catch(e){return 0}}
 
 /* ---------- 🏪 플레이어 장터 (플레이어끼리 사고팔기) ----------
@@ -2297,6 +2331,7 @@ function openGift(st){if(!P)return;
   catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
+ {id:'n20261223e',d:'12월 23일',t:'길드가 더 좋아졌어요!',L:['⭐ <b>길드 레벨</b>: 길드원이 다 같이 코인을 조금씩 <b>길드 금고</b>에 모으면 길드 레벨이 올라요.','🎉 길드 레벨이 오를 때마다 길드원 모두 <b>레벨 +1, 체력 가득, 경험치 보너스</b>! 레벨이 높을수록 최대 체력과 얻는 경험치도 늘어요.','🏪 <b>길드 상점</b>이 더 좋아지고 물건이 15가지로 늘었어요. 길드 레벨이 오르면 새 물건이 열려요. (용의 기사 옷, 강화권, 힘의 비약, 전설 영웅 옷, 왕관의 축복…)','🎁 길드원 목록에서 <b>선물</b> 버튼으로 길드원에게 아이템을 줄 수 있어요.']},
  {id:'n20261223d',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.','🔥 대결에서도 <b>J 공격, U 필살기</b>를 써요. 필살기는 공격력 2배로 넓게 쳐요.','👀 컴퓨터 시계가 달라도 대결 상대가 잘 보이게 고쳤어요.']},
  {id:'n20261223b',d:'12월 23일',t:'상점 가격이 바뀌고, 상점에 팔 수 있어요',L:['💰 무기·방어구 <b>가격이 올랐어요</b>. 싼 것은 조금, 좋은 것은 아주 많이 올랐어요.','🛡 길드장은 <b>길드 이름을 바꿀</b> 수 있어요.','🏪 <b>길드 상점</b>이 생겼어요! 길드 전용 옷, 힘 물약, 별 조각을 팔아요.','👕 <b>비싼 옷일수록 더 세져요!</b> (공격력·방어력 증가, 대결은 제외)','🛒 대장간 위쪽 <b>사기 / 팔기</b> 버튼으로 바꿔 가며 쓸 수 있어요.','🎨 <b>직접 그린 캐릭터</b>도 옷가게 옷을 입을 수 있어요!','🏷 이제 <b>모든 상점</b>에서 안 쓰는 무기·방어구·물약을 <b>샀던 값 그대로</b> 팔 수 있어요. (끼고 있는 장비는 못 팔아요)','🏪 플레이어 장터는 문을 닫았어요. 장터에 올려 두었던 물건은 저절로 돌려받아요.']},
  {id:'n20261223a',d:'12월 23일',t:'옷가게 옷이 모두 달라졌어요',L:['👕 반짝 옷가게의 옷마다 <b>모양이 달라요</b>! 날개 투구, 초록 두건, 벚꽃 화관, 선원 모자, 불꽃 머리, 그림자 복면, 마법사 모자, 황금 왕관, π 후광까지. 팀원과 대결 상대에게도 그대로 보여요.']},
@@ -2400,7 +2435,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1223022906';
+const BUILD='b1223023305';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
