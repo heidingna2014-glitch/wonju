@@ -1001,6 +1001,7 @@ function draw(now){
   if(m.dash>0){ctx.globalAlpha=.3;drawSpr(IMG[m.k],m.x-m.dir*18,m.y+fy,54,-m.dir,.3);ctx.globalAlpha=1}
   if(m.hp<m.max||m.elite)hpbar(m.x,m.y-(m.elite===2?96:m.elite?78:62)+fy,m.elite?64:44,m.hp/m.max)}
  {const tn=performance.now();drawMates(Math.min(.05,(tn-(draw.mt||tn))/1000));draw.mt=tn}
+  try{drawFriendMarks(camX)}catch(e){}
  if(P){
   H.bob=H.gr&&(K.left||K.right)?-Math.abs(Math.sin(H.walk*14))*4:0;
   const a=H.inv>0&&Math.floor(now/100)%2?.35:1;ctx.globalAlpha=a;
@@ -1480,6 +1481,33 @@ function applyMateKill(o,id){const [mp,i]=id.split('.');if(+mp!==MK()||mode==='t
 function teamMult(){const n=NET.team?Math.min(5,teamCount()):1;return{n,hp:1+.4*(n-1),atk:1+.15*(n-1)}}
 
 const mateOn=o=>Date.now()-o.seen<25000;
+/* ---------- 📍 길드원 · 팀원 위치 보기 (게임 속 위치만) ----------
+   길드원은 실시간 데이터베이스 pos/G+길드번호4글자 에 내 맵과 자리를 3초마다 적어요. */
+const GP={list:{},t:0,sent:0,code:''};
+const gpCode=()=>P&&P.guild?('G'+String(P.guild).slice(0,4)).toUpperCase():'';
+const fwName=m=>{m=+m||0;if(m>=ENDLESS*1000)return`무한의 탑 ${m-ENDLESS*1000}층`;try{return mapName(m)}catch(e){return'?'}};
+async function gpTick(){try{if(!P||!ONLINE()||!NET.uid)return;const c=gpCode();
+ if(GP.code&&GP.code!==c){const old=GP.code;GP.code='';GP.list={};if(RT.base)fbAuth().then(tok=>fetch(`${RT.base}/pos/${old}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'DELETE'})).catch(()=>{})}
+ if(!c||mode!=='world')return;GP.code=c;const base=await rtFind();if(!base)return;const tok=await fbAuth();const now=Date.now();
+ if(now-GP.sent>2900){GP.sent=now;fetch(`${base}/pos/${c}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify({x:Math.round(H.x),y:Math.round(H.y),f:H.face||1,m:MK(),t:{'.sv':'timestamp'},kl:[String(P.nick||'').replace(/\|/g,' ').slice(0,12),P.lv|0].join('|')})}).catch(()=>{})}
+ const r=await fetch(`${base}/pos/${c}.json?auth=${tok}${RT.q}`);if(!r.ok)return;const d=await r.json()||{};try{await duClock()}catch(_){}const sn=duNow(),L={};
+ for(const u in d){if(u===NET.uid)continue;const v=d[u]||{};if(sn-(+v.t||0)>20000)continue;const k=String(v.kl||'').split('|');L[u]={nick:k[0]||'?',lv:+k[1]||0,m:+v.m||0,x:+v.x||0,y:+v.y||0}}GP.list=L;GP.t=now}catch(e){}}
+setInterval(gpTick,3000);
+/* 누가 어디 있는지 모아요: 팀원 + 길드원 (같은 사람은 한 번만) */
+function friendsWhere(){const out=[],seen=new Set();
+ if(NET.team)for(const [u,o] of Object.entries(NET.mates||{})){if(!mateOn(o))continue;seen.add(u);out.push({u,nick:o.nick||'?',lv:o.lv|0,m:o.map,x:o.dx??o.x,y:o.dy??o.y,k:'team'})}
+ if(Date.now()-GP.t<15000)for(const [u,o] of Object.entries(GP.list)){if(seen.has(u))continue;out.push({u,nick:o.nick,lv:o.lv,m:o.m,x:o.x,y:o.y,k:'guild'})}
+ return out}
+function drawFriendMarks(camX){if(!P||mode!=='world')return;const F=friendsWhere();if(!F.length)return;const here=MK(),t=performance.now();
+ for(const f of F){if(f.m!==here||f.x==null)continue;const col=f.k==='team'?'#9fe8ff':'#7fffd4',tag=f.k==='team'?'👥':'🛡';const sx=f.x-camX;
+  if(sx>-20&&sx<VW+20){if(f.k==='guild'){ctx.save();ctx.globalAlpha=.55+Math.sin(t/300)*.15;ctx.fillStyle=col;ctx.beginPath();ctx.arc(f.x,f.y-30,16,0,7);ctx.fill();ctx.globalAlpha=1;ctx.restore();label(ctx,`${tag} ${f.nick}`,f.x,f.y-58,col)}}
+  else{const right=sx>=VW,ax=right?camX+VW-26:camX+26,ay=Math.max(CAMY+90,Math.min(CAMY+VH-50,f.y-30));ctx.save();ctx.fillStyle=col;ctx.strokeStyle='#2b1d2e';ctx.lineWidth=2;ctx.beginPath();const d=right?1:-1;ctx.moveTo(ax+d*16,ay);ctx.lineTo(ax-d*6,ay-12);ctx.lineTo(ax-d*6,ay+12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+   label(ctx,`${tag} ${f.nick} ${Math.round(Math.abs(sx-VW/2)/TS)}칸`,right?ax-60:ax+60,ay-18,col)}}
+ // 오른쪽 위 목록: 다른 맵에 있는 친구도 보여요
+ const rows=F.slice(0,6);ctx.save();ctx.setTransform(SC,0,0,SC,0,0);const w=250,h=22+rows.length*20,x0=VW-w-10,y0=86;ctx.fillStyle='#0b0d1ecc';ctx.beginPath();ctx.roundRect(x0,y0,w,h,10);ctx.fill();
+ ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.fillStyle='#f2c14e';ctx.fillText('📍 친구 위치',x0+10,y0+16);ctx.font='12px sans-serif';
+ rows.forEach((f,i)=>{ctx.fillStyle=f.m===here?'#5ad19a':'#fff';ctx.fillText(`${f.k==='team'?'👥':'🛡'} ${f.nick} · ${f.m===here?'같은 곳!':fwName(f.m)}`.slice(0,30),x0+10,y0+36+i*20)});ctx.restore()}
+
 const mateImg={};
 function mateSprite(o){if(o.pix)return skinPix(o.pix,o.acc||'');const key=o.pix?'p'+o.pix.length+o.pix.slice(-24)+(o.acc||''):[o.hero,o.hair,o.cloth,o.job,o.acc||''].join('|');if(!mateImg[key]){if(o.pix){mateImg[key]=skinPix(o.pix,o.acc||'')}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth,acc:o.acc||''},o.job))}}return mateImg[key]}
 function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MK()||!mateOn(o))continue;{const q=matePos(o),px=o.dx,py=o.dy;if(q){if(Math.hypot(q.x-o.dx,q.y-o.dy)>420){o.dx=q.x;o.dy=q.y}else{o.dx+=(q.x-o.dx)*Math.min(1,dt*20);o.dy+=(q.y-o.dy)*Math.min(1,dt*20)}o.f=q.f}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}
@@ -2347,6 +2375,7 @@ function openGift(st){if(!P)return;
 const NEWS=[
  {id:'n20261223e',d:'12월 23일',t:'길드가 더 좋아졌어요!',L:['⭐ <b>길드 레벨</b>: 길드원이 다 같이 코인을 조금씩 <b>길드 금고</b>에 모으면 길드 레벨이 올라요.','🎉 길드 레벨이 오를 때마다 길드원 모두 <b>레벨 +1, 체력 가득, 경험치 보너스</b>! 레벨이 높을수록 최대 체력과 얻는 경험치도 늘어요.','🏪 <b>길드 상점</b>이 더 좋아지고 물건이 15가지로 늘었어요. 길드 레벨이 오르면 새 물건이 열려요. (용의 기사 옷, 강화권, 힘의 비약, 전설 영웅 옷, 왕관의 축복…)','🎁 길드원 목록에서 <b>선물</b> 버튼으로 길드원에게 아이템을 줄 수 있어요.']},
  {id:'n20261223d',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.','🔥 대결에서도 <b>J 공격, U 필살기</b>를 써요. 필살기는 공격력 2배로 넓게 쳐요.','👀 컴퓨터 시계가 달라도 대결 상대가 잘 보이게 고쳤어요.','🔌 대결 서버 연결이 잘 안 되던 문제를 고쳤어요. 끊기면 저절로 다시 연결하고, 안 되면 오류 코드를 보여 줘요.']},
+ {id:'n20261223f',d:'12월 23일',t:'친구 위치가 보여요',L:['📍 화면 오른쪽 위에 <b>길드원과 팀원이 지금 어느 맵에 있는지</b> 보여요.','➡️ 같은 맵에 있으면 화살표가 친구 쪽을 가리키고, 몇 칸 떨어져 있는지 알려 줘요. (게임 속 위치만 보여요)']},
  {id:'n20261223b',d:'12월 23일',t:'상점 가격이 바뀌고, 상점에 팔 수 있어요',L:['💰 무기·방어구 <b>가격이 올랐어요</b>. 싼 것은 조금, 좋은 것은 아주 많이 올랐어요.','🛡 길드장은 <b>길드 이름을 바꿀</b> 수 있어요.','🏪 <b>길드 상점</b>이 생겼어요! 길드 전용 옷, 힘 물약, 별 조각을 팔아요.','👕 <b>비싼 옷일수록 더 세져요!</b> (공격력·방어력 증가, 대결은 제외)','🛒 대장간 위쪽 <b>사기 / 팔기</b> 버튼으로 바꿔 가며 쓸 수 있어요.','🎨 <b>직접 그린 캐릭터</b>도 옷가게 옷을 입을 수 있어요!','🏷 이제 <b>모든 상점</b>에서 안 쓰는 무기·방어구·물약을 <b>샀던 값 그대로</b> 팔 수 있어요. (끼고 있는 장비는 못 팔아요)','🏪 플레이어 장터는 문을 닫았어요. 장터에 올려 두었던 물건은 저절로 돌려받아요.']},
  {id:'n20261223a',d:'12월 23일',t:'옷가게 옷이 모두 달라졌어요',L:['👕 반짝 옷가게의 옷마다 <b>모양이 달라요</b>! 날개 투구, 초록 두건, 벚꽃 화관, 선원 모자, 불꽃 머리, 그림자 복면, 마법사 모자, 황금 왕관, π 후광까지. 팀원과 대결 상대에게도 그대로 보여요.']},
  {id:'n20261222b',d:'12월 22일',t:'대결 · 길드 · 장터 · 옷가게 · 출석 보상!',L:['⚔️ <b>친구와 대결</b> (화면 위 ⚔️ 대결 / V 키): 방 코드로 1대1! A·D 움직이기, W 점프, J 공격, <b>L 문제</b>를 맞히면 체력이 회복되고 힘이 세져요. 이기면 코인 300개와 ⭐ 1개!','🛡 <b>길드</b> (🛡 길드 / Y 키): 길드를 만들거나 들어가서 길드 대화를 하고, 길드 힘 순위를 겨뤄요. 길드원이 많을수록 출석 보상 코인이 늘어나요.','👕 마을에 <b>반짝 옷가게</b>가 생겼어요! 코인으로 멋진 옷(스킨)을 사서 입어요. 팀원에게도 보여요.','📅 <b>출석 보상</b>: 날마다 들어오면 선물! 7일 동안 점점 커져요.','🎡 룰렛이 더 신나졌고, 팀플레이에서 친구 움직임이 덜 늦게 보여요.']},
@@ -2449,7 +2478,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1223033622';
+const BUILD='b1223034047';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
