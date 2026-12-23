@@ -305,7 +305,20 @@ for(const k in SPR){const im=new Image();im.src='data:image/svg+xml;charset=utf-
 const BASECOL={prince:{hair:'#7a4a26',cloth:'#3f6fd1'},princess:{hair:'#f0b43c',cloth:'#f27bb5'}};
 const HAIRS=['#7a4a26','#2b1d2e','#f0b43c','#e05263','#6aa8ff','#46c2b0','#b57bff','#eeeeee'];
 const CLOTHS=['#3f6fd1','#f27bb5','#3e9a5a','#e8a33a','#8e44ad','#d1323c','#2b2f4a','#f4f0ff'];
-function lookSvg(L,job){let t=SPR[L.base];const b=BASECOL[L.base];t=t.split(b.hair).join(L.hair).split(b.cloth).join(L.cloth);if(L.base==='princess')t=t.split('#d9559a').join(L.cloth).split('#ff9fcd').join(L.cloth);return t+(job?OV[job]:'')}
+/* 옷가게 옷마다 다른 모양 (직업 옷 위에 덧입혀요) */
+const SK='stroke="#2b1d2e" stroke-width="3" stroke-linejoin="round"';
+const tabard=(c,em)=>`<path d="M45 62 Q45 58 51 58 L69 58 Q75 58 75 62 L77 98 L43 98Z" fill="${c}" ${SK}/><rect x="43" y="82" width="34" height="6" fill="#2b1d2e55"/>${em||''}`;
+const SKINACC={
+ sky:tabard('#6aa8ff','<path d="M60 64 L66 72 L60 80 L54 72Z" fill="#fff" '+SK+'/>')+`<path d="M34 34 Q22 26 20 14 Q30 20 38 26Z" fill="#fff" ${SK}/><path d="M86 34 Q98 26 100 14 Q90 20 82 26Z" fill="#fff" ${SK}/><path d="M38 30 Q60 14 82 30 L82 36 Q60 26 38 36Z" fill="#c0c8d8" ${SK}/>`,
+ forest:tabard('#3e9a5a','<path d="M60 64 Q70 70 60 82 Q50 70 60 64Z" fill="#9be27a" '+SK+'/>')+`<path d="M32 44 Q30 8 60 8 Q90 8 88 44 Q84 22 60 22 Q36 22 32 44Z" fill="#3e9a5a" ${SK}/><path d="M60 8 Q74 0 82 6 Q72 10 60 8Z" fill="#9be27a" ${SK}/><path d="M96 70 L104 104" stroke="#8a5a34" stroke-width="4"/><path d="M92 64 Q110 86 96 108" fill="none" stroke="#8a5a34" stroke-width="3"/>`,
+ blossom:tabard('#ffd1e6','<circle cx="60" cy="72" r="5" fill="#f27bb5" '+SK+'/>')+[30,45,60,75,90].map((x,i)=>`<g transform="translate(${x} ${i%2?16:20})">${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-5" rx="3.6" ry="5.5" fill="#ffb3d1" transform="rotate(${a})"/>`).join('')}<circle r="2.6" fill="#ffde59"/></g>`).join('')+`<ellipse cx="22" cy="70" rx="6" ry="11" fill="#ffffffaa" ${SK} transform="rotate(-20 22 70)"/><ellipse cx="98" cy="70" rx="6" ry="11" fill="#ffffffaa" ${SK} transform="rotate(20 98 70)"/>`,
+ sea:tabard('#1f8ad1','<path d="M60 64 L60 80 M54 76 Q60 84 66 76 M55 68 L65 68" stroke="#fff" stroke-width="3" fill="none"/>')+`<path d="M34 24 Q60 10 86 24 L84 32 L36 32Z" fill="#fff" ${SK}/><rect x="34" y="30" width="52" height="6" rx="3" fill="#1f8ad1" ${SK}/><path d="M50 58 L60 70 L70 58" fill="#1f8ad1" ${SK}/>`,
+ fire:tabard('#d1323c','<path d="M60 64 Q68 72 62 82 Q60 76 56 80 Q52 72 60 64Z" fill="#ffb347" '+SK+'/>')+`<path d="M36 30 L38 8 L46 20 L52 2 L60 16 L68 2 L74 20 L82 8 L84 30 Q60 20 36 30Z" fill="#ff7a3d" ${SK}/><path d="M46 24 L52 12 L58 22 L66 12 L72 24Z" fill="#ffde59"/>`,
+ shadow:tabard('#2b2f4a','<path d="M60 63 L63 70 L70 72 L63 74 L60 81 L57 74 L50 72 L57 70Z" fill="#b57bff"/>')+`<path d="M33 42 Q31 9 60 9 Q89 9 87 42 Q80 26 60 26 Q40 26 33 42Z" fill="#2b2f4a" ${SK}/><path d="M38 48 Q60 44 82 48 L80 60 Q60 66 40 60Z" fill="#2b2f4a" ${SK}/><path d="M86 30 L104 22 L100 34Z" fill="#2b2f4a" ${SK}/>`,
+ moon:tabard('#5b3fa8','<path d="M64 66 A8 8 0 1 0 64 80 A6 6 0 1 1 64 66Z" fill="#ffde59"/>')+`<path d="M30 30 Q60 22 90 30 L60 -10Z" fill="#5b3fa8" ${SK}/><ellipse cx="60" cy="30" rx="34" ry="6" fill="#4a3290" ${SK}/><circle cx="62" cy="10" r="3" fill="#ffde59"/><circle cx="54" cy="20" r="2" fill="#ffde59"/><path d="M98 50 L98 108" stroke="#8a5a34" stroke-width="4"/><circle cx="98" cy="48" r="6" fill="#8fd3f4" ${SK}/>`,
+ gold:tabard('#e8a33a','<circle cx="60" cy="72" r="6" fill="#e05263" '+SK+'/>')+`<path d="M36 22 L38 -2 L48 12 L60 -6 L72 12 L82 -2 L84 22Z" fill="#f2c14e" ${SK}/><circle cx="60" cy="6" r="4" fill="#6aa8ff"/><circle cx="46" cy="14" r="3" fill="#e05263"/><circle cx="74" cy="14" r="3" fill="#5ad19a"/><path d="M44 60 Q60 70 76 60" fill="none" stroke="#f2c14e" stroke-width="4"/>`,
+ pi:tabard('#8fd3f4','<text x="60" y="80" font-size="18" text-anchor="middle" fill="#5b3fa8" font-weight="bold">π</text>')+`<ellipse cx="60" cy="6" rx="22" ry="5" fill="none" stroke="#ffde59" stroke-width="4"/><circle cx="28" cy="40" r="5" fill="#b57bff" ${SK}/><circle cx="92" cy="40" r="5" fill="#b57bff" ${SK}/><text x="16" y="96" font-size="11" fill="#ffde59">3.14</text>`};
+function lookSvg(L,job){let t=SPR[L.base];const b=BASECOL[L.base];t=t.split(b.hair).join(L.hair).split(b.cloth).join(L.cloth);if(L.base==='princess')t=t.split('#d9559a').join(L.cloth).split('#ff9fcd').join(L.cloth);return t+(job?OV[job]:'')+(L.acc&&SKINACC[L.acc]?SKINACC[L.acc]:'')}
 function svgImg(t){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${t}</svg>`);return im}
 let meKey='';
 function rebuildMe(){if(!P)return;const L=P.look||{base:P.hero,...BASECOL[P.hero]},k=JSON.stringify([L,P.job,P.pix?P.pix.length:0]);if(k===meKey)return;meKey=k;
@@ -1367,7 +1380,7 @@ async function pullRanks(){let out=[],tok='';for(let pg=0;pg<5;pg++){const r=awa
  for(const d of j.documents||[]){const o=decF(d.fields);o.id=d.name.split('/').pop();out.push(o)}tok=j.nextPageToken;if(!tok)break}return out}
 /* 팀 */
 const TC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MK(),x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:'',rd:true,pet:P&&P.pet||'',w:P?P.w:0,a:P?P.a:0,eq:P?[(P.ra|0),(P.rh|0),P.boots?1:0,P.feather?1:0].join('')+'.'+(P.wup|0):'',tr:trailStr(),kl:NET.kills.map(k=>k.id).join(',')}}
+function myMember(){return{nick:cut(P&&P.nick||prof().nick,12)||'용사',hero:P?P.hero:'prince',job:P&&P.job||'',map:MK(),x:Math.round(H.x),y:Math.round(H.y),f:H.face<0?-1:1,lv:P?Math.min(300,P.lv):1,ts:Date.now(),acc:P&&P.look&&P.look.acc||'',hair:P&&P.look?P.look.hair:'',cloth:P&&P.look?P.look.cloth:'',pix:P&&P.pix&&P.pix.length<=6000?P.pix:'',rd:true,pet:P&&P.pet||'',w:P?P.w:0,a:P?P.a:0,eq:P?[(P.ra|0),(P.rh|0),P.boots?1:0,P.feather?1:0].join('')+'.'+(P.wup|0):'',tr:trailStr(),kl:NET.kills.map(k=>k.id).join(',')}}
 const memberMask=uid=>'updateMask.fieldPaths='+encodeURIComponent('members.`'+uid+'`');
 async function teamCreate(){await fbAuth();for(let t=0;t<5;t++){let c='';for(let i=0;i<5;i++)c+=TC[Math.random()*TC.length|0];
  try{await fs(`/teams/${c}?currentDocument.exists=false`,{method:'PATCH',body:JSON.stringify({fields:{owner:enc(NET.uid),started:enc(false),members:{mapValue:{fields:{[NET.uid]:enc(myMember())}}}}})});return c}catch(e){if(e.code!==400&&e.code!==409&&!/FAILED_PRECONDITION|ALREADY/.test(e.message))throw e}}throw new Error('code')}
@@ -1454,7 +1467,7 @@ function teamMult(){const n=NET.team?Math.min(5,teamCount()):1;return{n,hp:1+.4*
 
 const mateOn=o=>Date.now()-o.seen<25000;
 const mateImg={};
-function mateSprite(o){const key=o.pix?'p'+o.pix.length+o.pix.slice(-24):[o.hero,o.hair,o.cloth,o.job].join('|');if(!mateImg[key]){if(o.pix){const im=new Image();im.src=o.pix;im.pix=true;mateImg[key]=im}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth},o.job))}}return mateImg[key]}
+function mateSprite(o){const key=o.pix?'p'+o.pix.length+o.pix.slice(-24):[o.hero,o.hair,o.cloth,o.job,o.acc||''].join('|');if(!mateImg[key]){if(o.pix){const im=new Image();im.src=o.pix;im.pix=true;mateImg[key]=im}else{const B=BASECOL[o.hero]?o.hero:'prince';mateImg[key]=svgImg(lookSvg({base:B,hair:o.hair||BASECOL[B].hair,cloth:o.cloth||BASECOL[B].cloth,acc:o.acc||''},o.job))}}return mateImg[key]}
 function drawMates(dt){if(!NET.team)return;for(const o of Object.values(NET.mates)){if(o.map!==MK()||!mateOn(o))continue;{const q=matePos(o),px=o.dx,py=o.dy;if(q){if(Math.hypot(q.x-o.dx,q.y-o.dy)>420){o.dx=q.x;o.dy=q.y}else{o.dx+=(q.x-o.dx)*Math.min(1,dt*20);o.dy+=(q.y-o.dy)*Math.min(1,dt*20)}o.f=q.f}else{o.dx+=(o.x-o.dx)*Math.min(1,dt*5);o.dy+=(o.y-o.dy)*Math.min(1,dt*5)}
   const vx=(o.dx-px)/Math.max(.001,dt),vy=(o.dy-py)/Math.max(.001,dt);o.vx=(o.vx||0)*.7+vx*.3;o.vy=(o.vy||0)*.7+vy*.3;if(Math.abs(o.vx)>25)o.f=o.vx<0?-1:1;o.mvb=Math.abs(o.vx)>25&&Math.abs(o.vy)<60;o.wp=(o.wp||0)+Math.abs(o.vx)*dt*.09}
  const bob=o.mvb?-Math.abs(Math.sin(o.wp))*4:0;
@@ -1874,7 +1887,7 @@ function openDuel(){if(!P||mode!=='world')return;
  const inp=$('#duc');inp.onkeydown=e=>e.stopPropagation();
  $('#dumk').onclick=()=>duStart(duCode(),true);
  $('#dujf').onsubmit=e=>{e.preventDefault();const c=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5){$('#dum').textContent='방 코드 5글자를 써 주세요.';return}duStart(c,false)}}
-function duLook(){const L=P.look||{base:P.hero,...BASECOL[P.hero]};return[L.base||P.hero||'prince',L.hair||'',L.cloth||'',P.job||'']}
+function duLook(){const L=P.look||{base:P.hero,...BASECOL[P.hero]};return[L.base||P.hero||'prince',L.hair||'',L.cloth||'',P.job||'',L.acc||'']}
 async function duStart(code,host){$('#menu').classList.remove('on');mode='duel';clearKeys();
  Object.assign(DU,{on:true,code,host,opid:'',op:null,n:0,st:'w',cnt:0,keys:{},q:null,qlock:0,fx:[],last:'',lastT:0,t0:0,res:'',okey:''});
  DU.me={x:host?220:680,y:DUG,vx:0,vy:0,f:host?1:-1,hp:100,mh:100,atk:8,aseq:0,acd:0,hurt:0,ok:0};
@@ -1903,7 +1916,7 @@ function duIngest(k,v){if(!DU.opid){if(Object.keys(DU.mirror||{}).filter(x=>x!==
  DU.mirror[k]=v;const s=String(v.kl||'').split('|');if(s.length<11)return;
  const o=DU.op=DU.op||{buf:[],aseq:+s[5]||0};const now=Date.now();o.seen=now;o.gone=0;
  o.n=+s[0];o.st=s[1];o.hp=+s[2];o.mh=+s[3];o.atk=+s[4];o.nick=s[6];o.ok=+s[11]||0;
- const lk=[s[7],s[8],s[9],s[10]].join(',');if(lk!==DU.okey){DU.okey=lk;try{DU.oimg=svgImg(lookSvg({base:s[7],hair:s[8],cloth:s[9]},s[10]))}catch(e){DU.oimg=null}}
+ const lk=[s[7],s[8],s[9],s[10],s[12]||''].join(',');if(lk!==DU.okey){DU.okey=lk;try{DU.oimg=svgImg(lookSvg({base:s[7],hair:s[8],cloth:s[9],acc:s[12]||''},s[10]))}catch(e){DU.oimg=null}}
  o.buf.push([now,+v.x,+v.y,+v.f||1]);while(o.buf.length>30)o.buf.shift();o.x=+v.x;o.y=+v.y;o.f=+v.f||1;
  const as=+s[5]||0;if(as>o.aseq){o.aseq=as;o.swing=.25;
   // 맞았는지는 맞는 쪽에서 판단해요
@@ -1912,7 +1925,7 @@ function duIngest(k,v){if(!DU.opid){if(Object.keys(DU.mirror||{}).filter(x=>x!==
  if(DU.st==='f'&&o.st==='d'&&o.n===DU.n&&!DU.res)duEnd(true);
  if(DU.st==='w'&&o.st==='w'&&o.n===DU.n&&!DU.cnt&&!DU.res){DU.cnt=3.2}}
 function duSend(){if(!DU.on||!DU.es||(DU.inf|0)>=2)return;const me=DU.me,now=Date.now();const lk=DU.lk;
- const kl=[DU.n,DU.st,Math.round(me.hp),me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok].join('|');
+ const kl=[DU.n,DU.st,Math.round(me.hp),me.mh,me.atk,me.aseq,duSan(P.nick),duSan(lk[0]),duSan(lk[1]),duSan(lk[2]),duSan(lk[3]),me.ok,duSan(lk[4])].join('|');
  const o={x:Math.round(me.x),y:Math.round(me.y),f:me.f,m:'duel',t:now,kl};const sig=[o.x,o.y,o.f,kl].join(',');if(sig===DU.last&&now-DU.lastT<1500)return;DU.last=sig;DU.lastT=now;DU.inf=(DU.inf|0)+1;
  fbAuth().then(tok=>fetch(`${RT.base}/pos/${DU.code}/${NET.uid}.json?auth=${tok}${RT.q}`,{method:'PUT',body:JSON.stringify(o),keepalive:true})).catch(()=>{DU.last=''}).finally(()=>{DU.inf=Math.max(0,(DU.inf|0)-1)})}
 function duJump(){const me=DU.me;if(me.y>=DUG-.5&&DU.st!=='d'){me.vy=-620;try{sfx('jump')}catch(e){}}}
@@ -1980,16 +1993,16 @@ const SKINS=[{id:'sky',n:'하늘 기사',hair:'#2b1d2e',cloth:'#6aa8ff',c:300},{
  {id:'sea',n:'바다 탐험가',hair:'#46c2b0',cloth:'#1f8ad1',c:500},{id:'fire',n:'불꽃 전사',hair:'#e05263',cloth:'#d1323c',c:700},{id:'shadow',n:'밤의 그림자',hair:'#2b1d2e',cloth:'#2b2f4a',c:900},
  {id:'moon',n:'달빛 마법사',hair:'#eeeeee',cloth:'#5b3fa8',c:1200},{id:'gold',n:'황금 왕족',hair:'#f0b43c',cloth:'#e8a33a',c:2000},{id:'pi',n:'원주율 π 마스터',hair:'#b57bff',cloth:'#8fd3f4',c:3140}];
 function openClothes(msg){if(!P)return;const L0=P.look||{base:P.hero,...BASECOL[P.hero]};if(!P.look0)P.look0={hair:L0.hair,cloth:L0.cloth};const own=P.skins=P.skins||[];const cur=P.skin||'';
- const pv=(h,c)=>`<svg viewBox="0 0 120 120" class="spr" style="width:84px;height:84px">${lookSvg({base:L0.base||P.hero,hair:h,cloth:c},P.job)}</svg>`;
- const card=(s,i)=>{const has=own.includes(s.id),on=cur===s.id;return`<div class="it ${on?'own':''}">${pv(s.hair,s.cloth)}<div class="nm">${s.n}</div><div class="p">${has?'가지고 있어요':s.c+' 코인'}</div>${on?'<div>입는 중</div>':has?`<button data-k="w${i}">입기</button>`:`<button data-k="b${i}" ${P.coin<s.c?'disabled':''}>${P.coin<s.c?`코인 ${s.c-P.coin}개 부족`:'사서 입기'}</button>`}</div>`};
+ const pv=(h,c,a)=>`<svg viewBox="0 0 120 120" class="spr" style="width:96px;height:96px;overflow:visible">${lookSvg({base:L0.base||P.hero,hair:h,cloth:c,acc:a||''},P.job)}</svg>`;
+ const card=(s,i)=>{const has=own.includes(s.id),on=cur===s.id;return`<div class="it ${on?'own':''}">${pv(s.hair,s.cloth,s.id)}<div class="nm">${s.n}</div><div class="p">${has?'가지고 있어요':s.c+' 코인'}</div>${on?'<div>입는 중</div>':has?`<button data-k="w${i}">입기</button>`:`<button data-k="b${i}" ${P.coin<s.c?'disabled':''}>${P.coin<s.c?`코인 ${s.c-P.coin}개 부족`:'사서 입기'}</button>`}</div>`};
  openMenu(`<div class="qhead">${meHTML('clsp')}<div><h2>👕 반짝 옷가게</h2><p>"멋진 옷으로 갈아입어 볼래? 한 번 사면 언제든 다시 입을 수 있어!" · 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p></div></div>
  ${msg?`<div class="boxres">${msg}</div>`:''}<p style="font-size:14px;color:var(--dim);margin:2px 0 8px">옷은 모습만 바꿔요 (능력치는 그대로). 팀원과 대결 상대에게도 내 옷이 보여요.</p>
  <div class="items"><div class="it ${cur?'':'own'}">${pv(P.look0.hair,P.look0.cloth)}<div class="nm">처음 옷</div><div class="p">무료</div>${cur?'<button data-k="w-1">입기</button>':'<div>입는 중</div>'}</div>${SKINS.map(card).join('')}</div>`);
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;const v=b.dataset.k,i=+v.slice(1);let m='';
   if(v[0]==='b'){const s=SKINS[i];if(!s||own.includes(s.id)||P.coin<s.c)return;P.coin-=s.c;own.push(s.id);m=`<b>${s.n}</b> 옷을 샀어요!`;wear(s)}
-  else if(i===-1){P.skin='';P.look=Object.assign({},L0,{hair:P.look0.hair,cloth:P.look0.cloth});m='처음 옷으로 갈아입었어요.'}
+  else if(i===-1){P.skin='';P.look=Object.assign({},L0,{hair:P.look0.hair,cloth:P.look0.cloth,acc:''});m='처음 옷으로 갈아입었어요.'}
   else{const s=SKINS[i];if(s&&own.includes(s.id)){wear(s);m=`<b>${s.n}</b> 옷으로 갈아입었어요!`}}
-  function wear(s){P.skin=s.id;P.look=Object.assign({},L0,{hair:s.hair,cloth:s.cloth})}
+  function wear(s){P.skin=s.id;P.look=Object.assign({},L0,{hair:s.hair,cloth:s.cloth,acc:s.id})}
   try{sfx('coin')}catch(_){}meKey='';rebuildMe();save();hud();try{if(NET.team)teamSync&&teamSync()}catch(_){}openClothes(m)}}
 /* ---------- 📅 출석 보상 (하루 한 번, 7일마다 한 바퀴) ---------- */
 const ATT=[{coin:100,t:'코인 100개'},{pot:3,t:'회복 물약 3개'},{coin:200,t:'코인 200개'},{sp:1,t:'⭐ 별 조각 1개'},{coin:300,t:'코인 300개'},{pot:5,t:'회복 물약 5개'},{coin:500,sp:3,t:'코인 500개 + ⭐ 별 조각 3개'}];
@@ -2157,6 +2170,7 @@ function openGift(st){if(!P)return;
   catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
+ {id:'n20261223a',d:'12월 23일',t:'옷가게 옷이 모두 달라졌어요',L:['👕 반짝 옷가게의 옷마다 <b>모양이 달라요</b>! 날개 투구, 초록 두건, 벚꽃 화관, 선원 모자, 불꽃 머리, 그림자 복면, 마법사 모자, 황금 왕관, π 후광까지. 팀원과 대결 상대에게도 그대로 보여요.']},
  {id:'n20261222b',d:'12월 22일',t:'대결 · 길드 · 장터 · 옷가게 · 출석 보상!',L:['⚔️ <b>친구와 대결</b> (화면 위 ⚔️ 대결 / V 키): 방 코드로 1대1! A·D 움직이기, W 점프, J 공격, <b>L 문제</b>를 맞히면 체력이 회복되고 힘이 세져요. 이기면 코인 300개와 ⭐ 1개!','🛡 <b>길드</b> (🛡 길드 / Y 키): 길드를 만들거나 들어가서 길드 대화를 하고, 길드 힘 순위를 겨뤄요. 길드원이 많을수록 출석 보상 코인이 늘어나요.','🏪 <b>플레이어 장터</b> (상점 안): 친구가 올린 무기·방어구·물약·별 조각을 코인으로 사고, 내 물건도 올려서 팔아요.','💰 대장간에서 안 쓰는 무기·방어구·물약을 <b>팔 수 있어요</b> (산 값의 30%).','👕 마을에 <b>반짝 옷가게</b>가 생겼어요! 코인으로 멋진 옷(스킨)을 사서 입어요. 팀원에게도 보여요.','📅 <b>출석 보상</b>: 날마다 들어오면 선물! 7일 동안 점점 커져요.','🎡 룰렛이 더 신나졌고, 팀플레이에서 친구 움직임이 덜 늦게 보여요.']},
  {id:'n20261222a',d:'12월 22일',t:'마왕 부르기 종 · 유성우가 더 아파요',L:['🔔 <b>마왕 부르기 종</b>이 생겼어요! 상점에서 5000코인에 살 수 있어요 (마왕을 한 번 물리친 뒤부터). 화면 위 <b>🔔 종 쓰기</b>를 누르면 마왕을 기다리는 시간이 바로 끝나요. 1개에 1번 쓸 수 있어요.','🌠 무한의 탑 <b>유성우 층</b>의 유성이 1.5배 더 아파요. 빨간 표시를 꼭 피하세요!']},
  {id:'n20261218a',d:'12월 18일',t:'친구에게 선물하기',L:['🎁 이제 <b>친구끼리 선물</b>을 주고받을 수 있어요! 화면 위 <b>🎁 선물</b> 버튼이나 <b>G 키</b>를 누르고, 친구 별명을 찾아서 코인·물약·별 조각·무기·방어구를 보내요.','내가 가진 것에서 빠져서 친구에게 가요. 친구는 게임을 켜 두었으면 20초 안에, 아니면 다음에 켤 때 받아요.']},
@@ -2257,7 +2271,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1222040937';
+const BUILD='b1223012742';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
