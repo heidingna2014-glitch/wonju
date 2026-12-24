@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
 <style>
+html,body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 :root{color-scheme:dark;--bg:#12142b;--panel:#1d2142;--panel2:#262b55;--ink:#f3eee2;--dim:#b9b6c9;--gold:#f2c14e;--red:#e05263;--hp:#5ad19a;--exp:#6aa8ff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
@@ -301,7 +302,7 @@ const OV={
 };
 for(const h of['prince','princess'])for(const j in OV)SPR[h+'_'+j]=SPR[h]+OV[j];
 const IMG={};
-for(const k in SPR){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${SPR[k]}</svg>`);IMG[k]=im}
+for(const k in SPR){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 120 120">${SPR[k]}</svg>`);IMG[k]=im}
 const BASECOL={prince:{hair:'#7a4a26',cloth:'#3f6fd1'},princess:{hair:'#f0b43c',cloth:'#f27bb5'}};
 const HAIRS=['#7a4a26','#2b1d2e','#f0b43c','#e05263','#6aa8ff','#46c2b0','#b57bff','#eeeeee'];
 const CLOTHS=['#3f6fd1','#f27bb5','#3e9a5a','#e8a33a','#8e44ad','#d1323c','#2b2f4a','#f4f0ff'];
@@ -323,7 +324,7 @@ const SKINACC={
  gold:tabard('#e8a33a','<circle cx="60" cy="72" r="6" fill="#e05263" '+SK+'/>')+`<path d="M36 22 L38 -2 L48 12 L60 -6 L72 12 L82 -2 L84 22Z" fill="#f2c14e" ${SK}/><circle cx="60" cy="6" r="4" fill="#6aa8ff"/><circle cx="46" cy="14" r="3" fill="#e05263"/><circle cx="74" cy="14" r="3" fill="#5ad19a"/><path d="M44 60 Q60 70 76 60" fill="none" stroke="#f2c14e" stroke-width="4"/>`,
  pi:tabard('#8fd3f4','<text x="60" y="80" font-size="18" text-anchor="middle" fill="#5b3fa8" font-weight="bold">π</text>')+`<ellipse cx="60" cy="6" rx="22" ry="5" fill="none" stroke="#ffde59" stroke-width="4"/><circle cx="28" cy="40" r="5" fill="#b57bff" ${SK}/><circle cx="92" cy="40" r="5" fill="#b57bff" ${SK}/><text x="16" y="96" font-size="11" fill="#ffde59">3.14</text>`};
 function lookSvg(L,job){let t=SPR[L.base];const b=BASECOL[L.base];t=t.split(b.hair).join(L.hair).split(b.cloth).join(L.cloth);if(L.base==='princess')t=t.split('#d9559a').join(L.cloth).split('#ff9fcd').join(L.cloth);return t+(job?OV[job]:'')+(L.acc&&SKINACC[L.acc]?SKINACC[L.acc]:'')}
-function svgImg(t){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${t}</svg>`);return im}
+function svgImg(t){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 120 120">${t}</svg>`);return im}
 let meKey='';
 /* 직접 그린 캐릭터 위에 옷가게 옷을 덧입혀요 */
 const SKC={};function skinPix(src,acc){const key=src.length+src.slice(-32)+'|'+acc;if(SKC[key])return SKC[key];const base=new Image();base.src=src;base.pix=true;if(!acc||!SKINACC[acc])return base;
@@ -499,7 +500,7 @@ const T=(r,c)=>(c<0||c>=M.W)?'#':(r<0||r>=ROWS)?' ':M.g[r][c];
 const stand=(r,c)=>{const t=T(r,c);return t==='#'||t==='='||(t==='H'&&T(r-1,c)!=='H')};
 const cv=$('#cv'),ctx=cv.getContext('2d');
 function circ(g,x,y,r){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
-function label(g,t,x,y,col){g.font='18px Jua, sans-serif';const w=g.measureText(t).width+18;g.fillStyle='#000a';g.beginPath();g.roundRect(x-w/2,y-14,w,26,8);g.fill();g.fillStyle=col||'#f3eee2';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)}
+function label(g,t,x,y,col){g.font='19px Jua, sans-serif';const w=g.measureText(t).width+20;g.fillStyle='#000c';g.beginPath();g.roundRect(x-w/2,y-15,w,28,9);g.fill();g.strokeStyle='#ffffff30';g.lineWidth=1.5;g.stroke();g.fillStyle=col||'#f3eee2';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+1)}
 let mode='title';
 const H={x:100,y:480,vx:0,vy:0,face:1,gr:false,climb:false,inv:0,sw:0,drop:0,sx:100,sy:480,kb:0,kbv:0,coy:0,hitIds:null,on:null,safe:null,walk:0};
 const K={up:0,down:0,left:0,right:0};
@@ -956,7 +957,7 @@ function drawTile(r,c,now,wp,w){const t=T(r,c),x=c*TS,y=r*TS;
   if(to>=0&&!(MI===0&&t==='<'))label(ctx,(lock?'잠김 · ':'')+(t==='>'?nm+' ▶':'◀ '+nm),cx,y-62,lock?'#ccc':'#ffe3a0')}
 }
 let focused=true;
-const GIMG={};function gearImg(kind,i){const k=kind+i;if(!GIMG[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon(kind,i).replace('<svg class="ico"','<svg xmlns="http://www.w3.org/2000/svg"'));GIMG[k]=im}return GIMG[k]}
+const GIMG={};function gearImg(kind,i){const k=kind+i;if(!GIMG[k]){const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon(kind,i).replace('<svg class="ico"','<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"'));GIMG[k]=im}return GIMG[k]}
 function drawGear(o,x,y,face,now,alpha){/* o: {a,ra,rh,boots,feather,moving} */const g=ctx;g.save();g.globalAlpha=alpha??1;
  if(o.rh>0){const p=.6+Math.sin(now/300)*.3;g.fillStyle=`rgba(90,209,154,${p})`;g.beginPath();g.arc(x+face*2,y-24,4+o.rh*.6,0,6.3);g.fill();g.strokeStyle='#2b1d2e';g.lineWidth=1.5;g.stroke()}
  if(o.a>=3){const ac=(ARM[o.a]&&ARM[o.a].col)||ICOL.a[o.a]||'#c0c8d8';g.fillStyle=ac;g.strokeStyle='#2b1d2e';g.lineWidth=2;for(const d of[-1,1]){g.beginPath();g.ellipse(x+d*13,y-33,8,6,d*.3,0,6.3);g.fill();g.stroke()}g.fillRect(x-12,y-17,24,4);g.strokeRect(x-12,y-17,24,4);const im=gearImg('a',o.a);if(im.complete)g.drawImage(im,x-8,y-22,16,16)}
@@ -976,11 +977,11 @@ function drawSword(now){const wpn=WEAP[P.w],sw=H.sw>0?1-H.sw/.25:-1,ang=sw>=0?-2
  else{const LL=P.job==='ninja'?L*.6:P.job==='sword'?L+10:L,ww=P.job==='sword'?7:5;ctx.fillStyle=P.job==='ninja'?'#9aa3b5':wpn.col;ctx.beginPath();ctx.moveTo(-ww,-7);ctx.lineTo(-ww,-LL);ctx.lineTo(0,-LL-9);ctx.lineTo(ww,-LL);ctx.lineTo(ww,-7);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ffffff88';ctx.fillRect(-2,-LL,2,LL-10)}
  ctx.restore();
  if(sw>=0){ctx.strokeStyle='#ffffffcc';ctx.lineWidth=8;ctx.globalAlpha=1-sw*.6;ctx.beginPath();const a0=-Math.PI/2-1.6,a1=-Math.PI/2-1.6+sw*3.5;ctx.save();ctx.translate(H.x+H.face*17,H.y-30);ctx.scale(H.face,1);ctx.arc(0,0,L+6,a0,a1);ctx.stroke();ctx.restore();ctx.globalAlpha=1;ctx.lineWidth=1}}
-let SC=1;function fitCanvas(){const r=cv.getBoundingClientRect();const k=Math.max(1,Math.min(2.5,Math.round(r.width*(window.devicePixelRatio||1)/VW*2)/2));if(k!==SC||cv.width!==VW*k){SC=k;cv.width=VW*k;cv.height=VH*k}}
+let SC=1;function fitCanvas(){const r=cv.getBoundingClientRect();const k=Math.max(1,Math.min(3,Math.ceil(r.width*(window.devicePixelRatio||1)/VW*4)/4));if(k!==SC||cv.width!==VW*k){SC=k;cv.width=VW*k;cv.height=VH*k}}
 addEventListener('resize',fitCanvas);setTimeout(fitCanvas,50);setInterval(fitCanvas,2000);
 let CAMY=0;
 function draw(now){
- ctx.setTransform(SC,0,0,SC,0,0);if(SHAKE)ctx.translate((Math.random()-.5)*SHAKE*2,(Math.random()-.5)*SHAKE*2);
+ ctx.setTransform(SC,0,0,SC,0,0);ctx.imageSmoothingQuality='high';if(SHAKE)ctx.translate((Math.random()-.5)*SHAKE*2,(Math.random()-.5)*SHAKE*2);
  if(!M){ctx.fillStyle='#12142b';ctx.fillRect(-20,-20,VW+40,VH+40);return}
  const w=wOf(MI),wp=WP[w];
  const camX=Math.max(0,Math.min(M.W*TS-VW,H.x-VW/2));
@@ -2055,7 +2056,7 @@ function duStep(dt){const me=DU.me,k=DU.keys,now=Date.now();if(DU.shake>0)DU.sha
  for(const f of DU.fx){f.l-=dt;f.y-=40*dt}DU.fx=DU.fx.filter(f=>f.l>0)}
 function duPos(o){if(!o||!o.buf.length)return null;const t=Date.now()-110,b=o.buf;let i=b.length-1;while(i>0&&b[i-1][0]>t)i--;const a=b[Math.max(0,i-1)],c=b[i];if(!a||a===c||c[0]<=t)return{x:c[1],y:c[2],f:c[3]};const r=Math.max(0,Math.min(1,(t-a[0])/(c[0]-a[0])));return{x:a[1]+(c[1]-a[1])*r,y:a[2]+(c[2]-a[2])*r,f:c[3]}}
 /* 🏟 투기장 배경 (한 번만 그려 두고 다시 써요) */
-let DUBG=null;function duBg(){if(DUBG)return DUBG;const cv=document.createElement('canvas');cv.width=ARW;cv.height=DUH;const c=cv.getContext('2d');
+let DUBG=null;function duBg(){if(DUBG)return DUBG;const cv=document.createElement('canvas');cv.width=ARW*2;cv.height=DUH*2;const c=cv.getContext('2d');c.scale(2,2);
  const g=c.createLinearGradient(0,0,0,DUH);g.addColorStop(0,'#1a1440');g.addColorStop(.5,'#3b2a5e');g.addColorStop(1,'#5a3a3a');c.fillStyle=g;c.fillRect(0,0,ARW,DUH);
  c.fillStyle='#fff';for(let i=0;i<90;i++){c.globalAlpha=.3+((i*37)%7)/10;c.fillRect((i*127)%ARW,(i*53)%250,2,2)}c.globalAlpha=1;
  c.fillStyle='#fff7d6';c.beginPath();c.arc(ARW*.8,90,38,0,7);c.fill();c.fillStyle='#1a1440';c.beginPath();c.arc(ARW*.8+14,80,32,0,7);c.fill();
@@ -2077,10 +2078,10 @@ let DUBG=null;function duBg(){if(DUBG)return DUBG;const cv=document.createElemen
  // 돌 발판
  for(const p of DUPLAT){c.fillStyle='#6d6a78';c.fillRect(p.x,p.y,p.w,16);c.fillStyle='#8f8c9c';c.fillRect(p.x,p.y,p.w,5);c.strokeStyle='#2b1d2e';c.lineWidth=2.5;c.strokeRect(p.x,p.y,p.w,16)}
  DUBG=cv;return cv}
-function duDraw(){const cv=$('#ducv');if(!cv)return;const c=cv.getContext('2d');const me=DU.me,t=performance.now();
+function duDraw(){const cv=$('#ducv');if(!cv)return;{const rc=cv.getBoundingClientRect(),k=Math.max(1,Math.min(3,Math.ceil(rc.width*(window.devicePixelRatio||1)/DUW*4)/4));if(cv.width!==Math.round(DUW*k)){cv.width=Math.round(DUW*k);cv.height=Math.round(DUH*k)}DU.k=k}const c=cv.getContext('2d');c.setTransform(DU.k,0,0,DU.k,0,0);c.imageSmoothingQuality='high';const me=DU.me,t=performance.now();
  const camT=Math.max(0,Math.min(ARW-DUW,me.x-DUW/2));DU.cam=DU.cam==null?camT:DU.cam+(camT-DU.cam)*.18;const cx=Math.round(DU.cam);
  let sh=0;if(DU.shake>0){sh=(Math.random()-.5)*DU.shake*18}
- c.save();c.translate(-cx+sh,sh*.5);c.drawImage(duBg(),0,0);
+ c.save();c.translate(-cx+sh,sh*.5);c.drawImage(duBg(),0,0,ARW,DUH);
  for(let x=100;x<ARW;x+=400){const fl=6+Math.sin(t/90+x)*3,ty=DUG-110;c.fillStyle='#3a2a1a';c.fillRect(x-3,ty,6,30);c.fillStyle='#ffb347';c.beginPath();c.ellipse(x,ty-6,6,fl+4,0,0,7);c.fill();c.fillStyle='#fff3a0';c.beginPath();c.ellipse(x,ty-3,3,fl,0,0,7);c.fill()}
  // 무한의 탑처럼: 무기를 크게 휘두르고, 휘두른 자리에 빛나는 궤적이 남아요
  const petD=(x,y,f,pet,dead)=>{const im=pet&&PIMG[pet];if(!im||!im.complete||!im.naturalWidth)return;c.save();c.globalAlpha=dead?.35:1;c.translate(x-f*52,y-44+Math.sin(t/260+x)*6);c.scale(f<0?-1:1,1);c.drawImage(im,-24,-24,48,48);c.restore()};
@@ -2408,7 +2409,7 @@ const NEWS=[
  {id:'n20261223e',d:'12월 23일',t:'길드가 더 좋아졌어요!',L:['⭐ <b>길드 레벨</b>: 길드원이 다 같이 코인을 조금씩 <b>길드 금고</b>에 모으면 길드 레벨이 올라요.','🎉 길드 레벨이 오를 때마다 길드원 모두 <b>레벨 +1, 체력 가득, 경험치 보너스</b>! 레벨이 높을수록 최대 체력과 얻는 경험치도 늘어요.','🏪 <b>길드 상점</b>이 더 좋아지고 물건이 15가지로 늘었어요. 길드 레벨이 오르면 새 물건이 열려요. (용의 기사 옷, 강화권, 힘의 비약, 전설 영웅 옷, 왕관의 축복…)','🎁 길드원 목록에서 <b>선물</b> 버튼으로 길드원에게 아이템을 줄 수 있어요.']},
  {id:'n20261223d',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.','🔥 대결에서도 <b>J 공격, U 필살기</b>를 써요. 필살기는 공격력 2배로 넓게 쳐요.','👀 컴퓨터 시계가 달라도 대결 상대가 잘 보이게 고쳤어요.','🔌 대결 서버 연결이 잘 안 되던 문제를 고쳤어요. 끊기면 저절로 다시 연결하고, 안 되면 오류 코드를 보여 줘요.']},
  {id:'n20261223g',d:'12월 23일',t:'대결이 더 신나졌어요!',L:['🏟 투기장이 <b>2배 넘게 넓어졌어요</b>. 화면이 나를 따라 움직이고, 아래 작은 지도와 화살표로 상대 위치를 알려 줘요.','⚔️ 공격할 때 <b>무한의 탑처럼</b> 무기를 크게 휘두르고 빛나는 궤적과 불꽃이 튀어요. 필살기는 직업마다 달라요 (마법사 불꽃 구슬, 검사 회전 베기, 닌자 표창).','❓ 대결에서는 <b>문제 풀기가 없어졌어요</b>. 오직 실력으로 싸워요!']},
- {id:'n20261224a',d:'12월 24일',t:'대결 보상과 펫',L:['💰 대결에서 이기면 뺏은 코인·경험치·체력이 <b>내 것에 바로 더해져요</b>. 5초만 넘게 싸워도 되고, 하루 10번까지예요.','🐾 대결에도 <b>내 펫</b>이 따라 나와요.','🛡 길드 금고에 코인을 넣을 때 <b>내가 가진 코인 수</b>가 보여요.','🔠 대결 화면 글씨를 크게 하고 검은 바탕을 깔아서 잘 보이게 했어요.','💎 <b>엄청 비싼 최고급 물건</b>이 생겼어요! 우주의 원주검(100만 코인), 은하 원주 성갑(80만), 원주율 드래곤 펫(50만), 원주 황제 옷(30만), 원주율 왕관(200만).','🏟 투기장이 <b>위로 더 높아지고</b> 옆으로는 조금 줄었어요. 발판이 4층까지 있어서 위로 올라가며 싸울 수 있어요.']},
+ {id:'n20261224a',d:'12월 24일',t:'대결 보상과 펫',L:['💰 대결에서 이기면 뺏은 코인·경험치·체력이 <b>내 것에 바로 더해져요</b>. 5초만 넘게 싸워도 되고, 하루 10번까지예요.','🐾 대결에도 <b>내 펫</b>이 따라 나와요.','✨ 게임 화질을 높였어요. 캐릭터·장비·글씨가 더 또렷하게 보여요 (대결 화면도).','🛡 길드 금고에 코인을 넣을 때 <b>내가 가진 코인 수</b>가 보여요.','🔠 대결 화면 글씨를 크게 하고 검은 바탕을 깔아서 잘 보이게 했어요.','💎 <b>엄청 비싼 최고급 물건</b>이 생겼어요! 우주의 원주검(100만 코인), 은하 원주 성갑(80만), 원주율 드래곤 펫(50만), 원주 황제 옷(30만), 원주율 왕관(200만).','🏟 투기장이 <b>위로 더 높아지고</b> 옆으로는 조금 줄었어요. 발판이 4층까지 있어서 위로 올라가며 싸울 수 있어요.']},
  {id:'n20261223f',d:'12월 23일',t:'친구 위치가 보여요',L:['📍 화면 오른쪽 위에 <b>길드원과 팀원이 지금 어느 맵에 있는지</b> 보여요.','➡️ 같은 맵에 있으면 화살표가 친구 쪽을 가리키고, 몇 칸 떨어져 있는지 알려 줘요. (게임 속 위치만 보여요)']},
  {id:'n20261223b',d:'12월 23일',t:'상점 가격이 바뀌고, 상점에 팔 수 있어요',L:['💰 무기·방어구 <b>가격이 올랐어요</b>. 싼 것은 조금, 좋은 것은 아주 많이 올랐어요.','🛡 길드장은 <b>길드 이름을 바꿀</b> 수 있어요.','🏪 <b>길드 상점</b>이 생겼어요! 길드 전용 옷, 힘 물약, 별 조각을 팔아요.','👕 <b>비싼 옷일수록 더 세져요!</b> (공격력·방어력 증가, 대결은 제외)','🛒 대장간 위쪽 <b>사기 / 팔기</b> 버튼으로 바꿔 가며 쓸 수 있어요.','🎨 <b>직접 그린 캐릭터</b>도 옷가게 옷을 입을 수 있어요!','🏷 이제 <b>모든 상점</b>에서 안 쓰는 무기·방어구·물약을 <b>샀던 값 그대로</b> 팔 수 있어요. (끼고 있는 장비는 못 팔아요)','🏪 플레이어 장터는 문을 닫았어요. 장터에 올려 두었던 물건은 저절로 돌려받아요.']},
  {id:'n20261223a',d:'12월 23일',t:'옷가게 옷이 모두 달라졌어요',L:['👕 반짝 옷가게의 옷마다 <b>모양이 달라요</b>! 날개 투구, 초록 두건, 벚꽃 화관, 선원 모자, 불꽃 머리, 그림자 복면, 마법사 모자, 황금 왕관, π 후광까지. 팀원과 대결 상대에게도 그대로 보여요.']},
@@ -2512,7 +2513,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1224004524';
+const BUILD='b1224004713';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
