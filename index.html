@@ -2545,7 +2545,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226071343';
+const BUILD='b1226071524';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
@@ -2571,7 +2571,7 @@ gkLv();
 function hhLv(){try{if(location.hash!=='#h-c6ecdffe21')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('하하하 만들기 전');const nn=x=>String(x||'').replace(/\s/g,''),NM='하하하';
  const cur=load(),L=loadChars(),all=[cur,...L].filter(Boolean);const src=all.filter(c=>['나벌키','가오나씨','코끼리'].includes(nn(c.nick))).sort((a,b)=>(b.lv|0)-(a.lv|0))[0];
  const mk=old=>{let c;if(src){c=JSON.parse(JSON.stringify(src));for(const k of['guild','glv','glvs','glvg','gday','gdon','gb','notes','sent','push','title'])delete c[k]}else{c=Object.assign(NEW(),{lv:100,ok:10,ng:0,floor:70,clear:true,ending:true,max:KING,twr:TWR.map(t=>t.f).filter(f=>f<=70),tut:true});gkBest(c)}
-  c.nick=NM;c.id=old&&old.id||Math.random().toString(36).slice(2,10);c.st=Date.now();c.hp=99999;return c};
+  c.nick=NM;c.job='archer';c.id=old&&old.id||Math.random().toString(36).slice(2,10);c.st=Date.now();c.hp=99999;return c};
  let where='';const ci=L.findIndex(c=>nn(c.nick)===NM);
  if(cur&&nn(cur.nick)===NM){localStorage.setItem(KEY,JSON.stringify(mk(cur)));where='upd'}
  else if(ci>=0){L[ci]=mk(L[ci]);saveChars(L);where='upd'}
