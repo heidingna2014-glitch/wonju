@@ -2519,7 +2519,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226042820';
+const BUILD='b1226043201';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
@@ -2532,14 +2532,28 @@ function kjLv(){try{if(location.hash!=='#k-50fa44a0f6')return;history.replaceSta
  setTimeout(()=>{titleScreen();alert(n?"'긴주' 캐릭터를 레벨 80으로 바꿨어요.":"이 기기에 '긴주' 캐릭터가 없어요. 긴주가 게임하던 기기에서 열어 주세요.")},300)}catch(e){}}
 kjLv();
 const GKITEMS=['w','a','pot','sp','pet','pets','wup','aup','ow','oa','kbell','skins','skin','gbf','star','paid','feather','boots','crown','ghp','gatk','mag','rh','ra','bdef','batk'];
+function gkBest(c){const bi=(L,f)=>L.reduce((b,x,i)=>(x[f]|0)>(L[b][f]|0)?i:b,0);c.ow=WEAP.map((_,i)=>i);c.oa=ARM.map((_,i)=>i);c.w=bi(WEAP,'atk');c.a=bi(ARM,'def');c.pets=Object.keys(PETS);c.pet=PETS.dragon?'dragon':c.pets[0];c.skins=SKINS.map(x=>x.id);c.skin=SKINS.some(x=>x.id==='emperor')?'emperor':c.skin;c.crown=1;c.wup=Math.max(c.wup|0,30);c.aup=Math.max(c.aup|0,30);c.star=Math.max(c.star|0,20);c.pot=Math.max(c.pot|0,30);c.sp=Math.max(c.sp|0,50);c.kbell=Math.max(c.kbell|0,3)}
 function gkLv(){try{if(location.hash!=='#c-cd8afd5f07'&&location.hash!=='#c-696c7ac8b4')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('가오나씨·코끼리 키우기 전');const NMS=['가오나씨','코끼리'],nn=x=>String(x||'').replace(/\s/g,''),isT=c=>c&&NMS.includes(nn(c.nick));
  const all=[load(),...loadChars()].filter(Boolean),src=all.filter(c=>nn(c.nick)==='나벌키').sort((a,b)=>(b.lv|0)-(a.lv|0))[0]||{lv:100,ok:10,ng:0,floor:70,clear:true,ending:true};
- const fix=c=>{c.lv=Math.max(c.lv|0,src.lv|0);c.exp=0;c.ok=Math.max(c.ok|0,src.ok|0);c.ng=Math.min(c.ng|0,src.ng|0);c.floor=Math.max(c.floor|0,src.floor|0);if(src.clear)c.clear=true;if(src.ending)c.ending=true;c.max=Math.max(c.max|0,src.max|0,src.clear?KING:0);c.twr=[...new Set([...(c.twr||[]),...(src.twr||TWR.map(t=>t.f).filter(f=>f<=(src.floor|0)))])];if(nn(src.nick)==='나벌키'){for(const k of GKITEMS)if(src[k]!==undefined)c[k]=JSON.parse(JSON.stringify(src[k]))}else{const bi=(L,f)=>L.reduce((b,x,i)=>(x[f]|0)>(L[b][f]|0)?i:b,0);c.ow=WEAP.map((_,i)=>i);c.oa=ARM.map((_,i)=>i);c.w=bi(WEAP,'atk');c.a=bi(ARM,'def');c.pets=Object.keys(PETS);c.pet=PETS.dragon?'dragon':c.pets[0];c.skins=SKINS.map(x=>x.id);c.skin=SKINS.some(x=>x.id==='emperor')?'emperor':c.skin;c.crown=1;c.wup=Math.max(c.wup|0,30);c.aup=Math.max(c.aup|0,30);c.star=Math.max(c.star|0,20);c.pot=Math.max(c.pot|0,30);c.sp=Math.max(c.sp|0,50);c.kbell=Math.max(c.kbell|0,3)}c.st=Date.now();return c};let n=[];
+ const fix=c=>{c.lv=Math.max(c.lv|0,src.lv|0);c.exp=0;c.ok=Math.max(c.ok|0,src.ok|0);c.ng=Math.min(c.ng|0,src.ng|0);c.floor=Math.max(c.floor|0,src.floor|0);if(src.clear)c.clear=true;if(src.ending)c.ending=true;c.max=Math.max(c.max|0,src.max|0,src.clear?KING:0);c.twr=[...new Set([...(c.twr||[]),...(src.twr||TWR.map(t=>t.f).filter(f=>f<=(src.floor|0)))])];if(nn(src.nick)==='나벌키'){for(const k of GKITEMS)if(src[k]!==undefined)c[k]=JSON.parse(JSON.stringify(src[k]))}else gkBest(c);c.st=Date.now();return c};let n=[];
  const cur=load();if(isT(cur)){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n.push(cur.nick)}
  const L=loadChars();L.forEach(c=>{if(isT(c)){fix(c);n.push(c.nick)}});saveChars(L);
  if(n.length){const c=load();if(isT(c)){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last='';try{P=Object.assign(NEW(),load());cloudPush(true).catch(()=>{});P=null}catch(_){}}}
  setTimeout(()=>{titleScreen();alert(n.length?`${[...new Set(n)].join(', ')} 캐릭터를 나벌키만큼(레벨 ${src.lv}, 무한의 탑 ${src.floor|0}층${nn(src.nick)==='나벌키'?', 아이템까지 똑같이':', 가장 좋은 아이템 전부'}) 키웠어요.`:`이 기기에 '가오나씨'나 '코끼리' 캐릭터가 없어요.\n이 기기에 있는 캐릭터: ${all.map(c=>c.nick||'(이름 없음)').join(', ')||'없음'}\n그 캐릭터로 게임하던 기기에서 열거나, 그 캐릭터의 아이디로 먼저 로그인한 뒤 다시 열어 주세요.`)},300)}catch(e){}}
 gkLv();
+
+function hhLv(){try{if(location.hash!=='#h-c6ecdffe21')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('하하하 만들기 전');const nn=x=>String(x||'').replace(/\s/g,''),NM='하하하';
+ const cur=load(),L=loadChars(),all=[cur,...L].filter(Boolean);const src=all.filter(c=>['나벌키','가오나씨','코끼리'].includes(nn(c.nick))).sort((a,b)=>(b.lv|0)-(a.lv|0))[0];
+ const mk=old=>{let c;if(src){c=JSON.parse(JSON.stringify(src));for(const k of['guild','glv','glvs','glvg','gday','gdon','gb','notes','sent','push','title'])delete c[k]}else{c=Object.assign(NEW(),{lv:100,ok:10,ng:0,floor:70,clear:true,ending:true,max:KING,twr:TWR.map(t=>t.f).filter(f=>f<=70),tut:true});gkBest(c)}
+  c.nick=NM;c.id=old&&old.id||Math.random().toString(36).slice(2,10);c.st=Date.now();c.hp=99999;return c};
+ let where='';const ci=L.findIndex(c=>nn(c.nick)===NM);
+ if(cur&&nn(cur.nick)===NM){localStorage.setItem(KEY,JSON.stringify(mk(cur)));where='upd'}
+ else if(ci>=0){L[ci]=mk(L[ci]);saveChars(L);where='upd'}
+ else if(!cur){localStorage.setItem(KEY,JSON.stringify(mk()));where='new'}
+ else if(L.length+1<CMAX){L.push(mk());saveChars(L);where='new'}
+ if(where){const c=load();if(c){P=Object.assign(NEW(),c);P.hp=maxhp();save();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}}
+ setTimeout(()=>{titleScreen();alert(where?`'하하하' 캐릭터를 ${where==='new'?'만들었어요':'다시 맞췄어요'}! (레벨 ${src?src.lv:100}, ${src?esc(src.nick)+'와 같은 아이템':'가장 좋은 아이템 전부'})\n처음 화면의 [캐릭터 바꾸기]에서 고르세요.${ACCT.id?'\n지금 로그인한 아이디('+ACCT.id+')에 저장했어요.':'\n⚠ 지금 아이디로 로그인되어 있지 않아서 이 기기에만 저장됐어요.'}`:`캐릭터가 이미 ${CMAX}명이라 '하하하'를 만들 자리가 없어요. 하나를 정리한 뒤 다시 열어 주세요.`)},300)}catch(e){}}
+hhLv();
 addEventListener('hashchange',()=>{if(/^#[a-z]-[0-9a-f]{10}$/.test(location.hash)){try{save();if(ACCT.id&&P)cloudPush(true).catch(()=>{})}catch(e){}setTimeout(()=>location.reload(),300)}});
 function nbk70(){try{if(location.hash!=='#f-4ad75558dd')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 탑 70층 전');const NM='나벌키',fix=c=>{c.floor=Math.max(c.floor|0,70);c.clear=true;c.ending=true;c.max=Math.max(c.max|0,KING);c.twr=[...new Set([...(c.twr||[]),...TWR.map(t=>t.f).filter(f=>f<=70)])];c.st=Date.now();return c};let n=0;
  const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
