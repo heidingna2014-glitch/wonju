@@ -1612,7 +1612,8 @@ const regForm=(o=P||prof())=>{const sc=knownSchools(),gm=(o.cls||'').match(/(\d+
  <p style="margin:2px 0 6px;font-size:15px;color:var(--gold)">📢 학교 이름은 <b>00초</b>라고 쓰세요~~ (예: 둥근초등학교 → <b>둥근초</b>)</p>
  <div style="display:flex;gap:10px"><label style="flex:1">학년 <select id="rg">${[1,2,3,4,5,6].map(g=>`<option value="${g}" ${g==gm[1]?'selected':''}>${g}학년</option>`).join('')}</select></label>
  <label style="flex:1">반 <select id="rc">${Array.from({length:15},(_,k)=>k+1).map(c=>`<option value="${c}" ${c==gm[2]?'selected':''}>${c}반</option>`).join('')}</select></label></div>
- <p style="margin:0;font-size:14px;color:var(--dim)">마왕을 물리치면 랭킹에 이 정보가 나와요. <b style="color:var(--red)">진짜 이름 대신 별명을 쓰는 걸 추천해요.</b></p><button class="pri">확인</button></form>`};
+ ${!ACCT.id?`<label>🔒 비밀 숫자 4자리 <input id="rp" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 숫자 4개" style="width:140px"></label><p style="margin:2px 0 6px;font-size:15px;color:var(--gold)">🔑 다른 컴퓨터나 휴대폰에서 <b>별명·학교·학년·반·비밀 숫자</b>를 똑같이 넣으면 같은 캐릭터로 이어서 할 수 있어요. 비밀 숫자는 친구에게 알려 주지 마세요!</p>`:''}
+ <p id="rmsg" style="margin:0;min-height:1.2em;color:#ff8fa3"></p><p style="margin:0;font-size:14px;color:var(--dim)">마왕을 물리치면 랭킹에 이 정보가 나와요. <b style="color:var(--red)">진짜 이름 대신 별명을 쓰는 걸 추천해요.</b></p><button class="pri">확인</button></form>`};
 function bindForm(){const s=$('#rs');if(s)s.onchange=()=>{$('#rs2').style.display=s.value==='__new'?'':'none';if(s.value==='__new')$('#rs2').focus()}}
 function readForm(){const n=$('#rn').value.trim();let s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value;const c=`${$('#rg').value}학년 ${$('#rc').value}반`;
  if(!n){$('#rn').focus();return false}if(!s2){$('#rs2').style.display='';$('#rs2').focus();return false}
@@ -1620,7 +1621,9 @@ function readForm(){const n=$('#rn').value.trim();let s2=$('#rs').value==='__new
  if(P){P.nick=n;P.school=s2;P.cls=c;save()}return true}
 function openRegister(){
  openMenu(`<h2>내 정보</h2>${regForm()}`);bindForm();
- $('#rf').onsubmit=e=>{e.preventDefault();if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(readForm()){saveRank();if(P.clear)openRank('all','acc');else closeMenu()}};
+ $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():'';if(pin&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자는 4자리 숫자예요.';return}
+  if(pin){const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value,c=`${$('#rg').value}학년 ${$('#rc').value}반`;if(!n||!s2)return;$('#rmsg').textContent='저장하는 중…';const r=await infoAcct(pin,{nick:n,school:s2,cls:c},true);if(r.err){$('#rmsg').innerHTML=r.err;return}if(r.keep){$('#rmsg').textContent='이 정보로 저장된 게임을 불러와요…';setTimeout(()=>location.reload(),800);return}}
+  if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(readForm()){saveRank();if(P.clear)openRank('all','acc');else closeMenu()}};
 }
 function openAngel(){
  openMenu(`<div class="qhead">${sprite('angel','x')}<div><h2>천사</h2><p>"성의 원래 주인, ${HN()}님! 이곳 또다른 세계에서 쉬어 가세요."</p></div></div>
@@ -1732,6 +1735,12 @@ function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{con
   for(const x of [load(),...loadChars()])if(x&&typeof x==='object'&&!have.has(cid(x))){others.push(x);have.add(cid(x))}}
  if(c.cur)localStorage.setItem(KEY,JSON.stringify(c.cur));else if(c.del)localStorage.removeItem(KEY);else if(others.length){localStorage.setItem(KEY,JSON.stringify(others.shift()))}
  saveChars(others);ACCT.last=JSON.stringify(c)}catch(e){}}
+/* 내 정보(별명·학교·학년·반)+비밀 숫자로 만드는 계정: 다른 기기에서 똑같이 넣으면 이어하기 */
+function infoId(o){const t=[(o.nick||'').replace(/\s/g,'').toLowerCase(),(o.school||'').replace(/\s/g,''),(o.cls||'').replace(/\s/g,'')].join('|');let a=2166136261,b=5381;for(const ch of t){const c=ch.codePointAt(0);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return'i_'+(a.toString(36)+b.toString(36)).padEnd(10,'0').slice(0,10)}
+async function infoAcct(pin,o,keep){o=o||prof();const id=infoId(o),pw='wonju-pin-'+pin;
+ try{const m=await acctLogin(id,pw);if(keep)return{loaded:1,keep:1};const sv=load();return sv&&!P?{loaded:esc(sv.nick||'')+' Lv '+sv.lv}:{}}
+ catch(e){if(!/INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD/.test(e.message||''))return{err:acctMsg(e)}}
+ try{await acctSignup(id,pw);return{}}catch(e){if(/EMAIL_EXISTS/.test(e.message||''))return{err:'이 별명·학교·학년·반으로 된 캐릭터가 이미 있어요. 비밀 숫자가 맞는지 확인해 주세요. 처음 하는 거라면 별명을 조금 바꿔 주세요.'};return{err:acctMsg(e)}}}
 async function acctSignup(id,pw){await fbAuth();let j;
  try{j=await authCall('update',{idToken:NET.tok,email:idMail(id),password:pw,returnSecureToken:true})}
  catch(e){if(!/OPERATION_NOT_ALLOWED|verify/i.test(e.message)||/PASSWORD_LOGIN_DISABLED/.test(e.message))throw e;
@@ -2411,7 +2420,7 @@ function openGift(st){if(!P)return;
   catch(e){const keep=P;P=Object.assign(NEW(),JSON.parse(bk));P.hp=keep.hp;save();hud();$('#ggo').disabled=false;$('#gmsg').textContent=(e.code===403?'선물 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'선물'))+' (선물한 것은 돌려받았어요)'}}}
 
 const NEWS=[
- {id:'n20261226a',d:'12월 26일',t:'다른 기기에서 이어하기',L:['🔑 다른 컴퓨터나 휴대폰에서 <b>같은 아이디와 비밀번호</b>로 로그인하면 같은 캐릭터로 이어서 할 수 있어요.','처음 화면에 \'아이디 로그인 · 다른 기기에서 이어하기\' 버튼이 잘 보이게 했어요.']},
+ {id:'n20261226b',d:'12월 26일',t:'다른 기기에서 이어하기',L:['🔑 아이디를 따로 안 만들어도 돼요! 처음 시작할 때 넣는 <b>별명·학교·학년·반</b>에 <b>비밀 숫자 4자리</b>만 더 넣으면, 다른 컴퓨터나 휴대폰에서 똑같이 넣었을 때 같은 캐릭터로 이어서 할 수 있어요.','이미 하던 캐릭터는 <b>천사 → 내 정보 바꾸기</b>에서 비밀 숫자를 넣고 확인을 누르면 돼요.','비밀 숫자는 친구에게 알려 주지 마세요!']},
  {id:'n20261223e',d:'12월 23일',t:'길드가 더 좋아졌어요!',L:['⭐ <b>길드 레벨</b>: 길드원이 다 같이 코인을 조금씩 <b>길드 금고</b>에 모으면 길드 레벨이 올라요.','🎉 길드 레벨이 오를 때마다 길드원 모두 <b>레벨 +1, 체력 가득, 경험치 보너스</b>! 레벨이 높을수록 최대 체력과 얻는 경험치도 늘어요.','🏪 <b>길드 상점</b>이 더 좋아지고 물건이 15가지로 늘었어요. 길드 레벨이 오르면 새 물건이 열려요. (용의 기사 옷, 강화권, 힘의 비약, 전설 영웅 옷, 왕관의 축복…)','🎁 길드원 목록에서 <b>선물</b> 버튼으로 길드원에게 아이템을 줄 수 있어요.']},
  {id:'n20261223d',d:'12월 23일',t:'대결 투기장이 새로 열렸어요!',L:['🏟 대결 맵이 진짜 <b>투기장</b>이 됐어요. 관중석, 횃불, 돌 발판이 있어서 점프해서 올라갈 수 있어요.','🎲 <b>랜덤 입장</b>: 방 코드 없이 기다리는 친구와 바로 만나요.','🛡 <b>팀 대결 (2대2)</b>: 파랑 팀과 빨강 팀으로 나눠 싸워요. 같은 팀은 안 맞아요.','💸 <b>지면 뺏겨요!</b> 진 쪽은 코인·경험치·체력의 10%를 이긴 쪽에게 뺏겨요. (15초 넘게 싸운 대결만, 하루 5번까지)','🛡 장착한 갑옷이 어깨 보호대와 허리띠로 보여서 옷을 가리지 않아요. 대결에서도 내 무기와 방패가 보여요.','🏅 칭호는 <b>아래로 갈수록 좋은 칭호</b>예요.','🔥 대결에서도 <b>J 공격, U 필살기</b>를 써요. 필살기는 공격력 2배로 넓게 쳐요.','👀 컴퓨터 시계가 달라도 대결 상대가 잘 보이게 고쳤어요.','🔌 대결 서버 연결이 잘 안 되던 문제를 고쳤어요. 끊기면 저절로 다시 연결하고, 안 되면 오류 코드를 보여 줘요.']},
  {id:'n20261223g',d:'12월 23일',t:'대결이 더 신나졌어요!',L:['🏟 투기장이 <b>2배 넘게 넓어졌어요</b>. 화면이 나를 따라 움직이고, 아래 작은 지도와 화살표로 상대 위치를 알려 줘요.','⚔️ 공격할 때 <b>무한의 탑처럼</b> 무기를 크게 휘두르고 빛나는 궤적과 불꽃이 튀어요. 필살기는 직업마다 달라요 (마법사 불꽃 구슬, 검사 회전 베기, 닌자 표창).','❓ 대결에서는 <b>문제 풀기가 없어졌어요</b>. 오직 실력으로 싸워요!']},
@@ -2443,9 +2452,9 @@ function newsShow(all){try{const seen=localStorage.getItem('wonju-news')||'';let
  document.body.appendChild(ov);const done=()=>{try{localStorage.setItem('wonju-news',NEWS[0].id)}catch(e){}ov.remove();const f=$('#tnew');if(f)f.focus()};$('#newsok').onclick=done;ov.onclick=e=>{if(e.target===ov)done()};setTimeout(()=>{const b=$('#newsok');if(b)b.focus()},80)}catch(e){}}
 function titleScreen(){
  const sv=load();
- const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tchar">👥 캐릭터 바꾸기 · 🕘 예전 기록${nch?` (${nch+(sv?1:0)}명)`:''}</button><button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct"${!ACCT.id&&!sv?' class="pri"':''}>🔑 ${ACCT.id?esc(ACCT.id):'아이디 로그인 · 다른 기기에서 이어하기'}</button><button id="tnews">📢 새 소식</button>`;$('#tnews').onclick=()=>newsShow(true);
+ const nch=loadChars().length;$('#trow').innerHTML=`<button class="pri" id="tnew">${sv?'➕ 새 캐릭터 만들기':'새로 시작'}</button>${sv?`<button id="tcon">이어하기 (${esc(sv.nick||'')} Lv ${sv.lv})</button>`:''}<button id="tchar">👥 캐릭터 바꾸기 · 🕘 예전 기록${nch?` (${nch+(sv?1:0)}명)`:''}</button><button id="tteam">팀 함께하기${NET.team?' ('+NET.team+')':''}</button><button id="tacct">🔑 ${ACCT.id?(/^i_/.test(ACCT.id)?'내 정보로 저장 중':esc(ACCT.id)):'아이디 로그인'}</button><button id="tnews">📢 새 소식</button>`;$('#tnews').onclick=()=>newsShow(true);
  $('#tteam').onclick=()=>teamScreen(titleScreen);$('#tacct').onclick=()=>acctScreen(titleScreen);
- $('#tnew').onclick=()=>{if(!sv&&!ACCT.id&&!titleScreen.askd){titleScreen.askd=1;$('#trow').innerHTML=`<div style="max-width:520px;margin:0 auto;text-align:center"><p style="font-size:21px">🔑 다른 컴퓨터나 휴대폰에서 하던 게임이 있나요?</p><p style="color:var(--dim)">그 기기에서 쓰던 <b>아이디와 비밀번호</b>를 똑같이 넣으면 같은 캐릭터로 이어서 할 수 있어요.</p><div class="row" style="justify-content:center"><button class="pri" id="tq1">🔑 아이디로 로그인</button><button id="tq2">아니요, 처음이에요</button></div></div>`;$('#tq1').onclick=()=>acctScreen(titleScreen);$('#tq2').onclick=()=>{titleScreen();$('#tnew').click()};return}if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
+ $('#tnew').onclick=()=>{if(!charArchive()){charScreen(`캐릭터는 한 사람당 ${CMAX}명까지 키울 수 있어요. 지금 캐릭터가 가득 찼어요.`);return}infoScreen(chooseHero)};if($('#tchar'))$('#tchar').onclick=()=>charScreen();
  if(sv)$('#tcon').onclick=async()=>{if(ACCT.id){const b=$('#tcon');b.disabled=true;b.textContent='아이디에서 최신 게임을 확인하는 중…';try{const c=await cloudGet();if(c){ACCT.ct=Math.max(ACCT.ct||0,c.t);if(c.del&&c.t>((load()||{}).st||0)){useCloud(c);titleScreen();alert('나벌키 님이 이 아이디의 게임 기록을 지웠어요. 새로 시작해 주세요.');return}if(c.cur&&(c.cur.st||0)>((load()||{}).st||0))useCloud(c)}}catch(e){}const s2=load();if(s2)Object.assign(sv,s2)}P=Object.assign(NEW(),sv);if(!P.nick)infoScreen(()=>{$('#title').classList.remove('on');startWorld()});else{$('#title').classList.remove('on');startWorld()}};
  setTimeout(()=>{const f=$('#tnew');if(f)f.focus()},50);
  if(!sv&&!nch)rankRescueOffer();
@@ -2475,7 +2484,8 @@ function backupScreen(msg=''){const L=backupList(),when=t=>{if(!t)return'날짜 
   if(ACCT.id){const sv=load();if(sv){P=Object.assign(NEW(),sv);P.st=Date.now();save();try{await cloudPush(true)}catch(e){}P=null}}titleScreen();setTimeout(()=>alert('기록을 되살렸어요! 이어하기를 눌러 확인해 보세요.'),200)})}
 function infoScreen(next){
  $('#trow').innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 6px">내 정보</h2>${regForm(P||prof())}</div>`;bindForm();
- $('#rf').onsubmit=e=>{e.preventDefault();if(readForm())next()};
+ $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():null;if(pin!==null&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자를 4자리로 넣어 주세요.';$('#rp').focus();return}if(!readForm())return;if(pin===null){next();return}
+  const r=await infoAcct(pin);if(r.err){$('#rmsg').innerHTML=r.err;return}if(r.loaded){titleScreen();$('#trow').insertAdjacentHTML('afterbegin',`<p style="width:100%;text-align:center;color:var(--gold);font-size:20px">✅ ${r.loaded} 게임을 불러왔어요! 이어하기를 누르세요.</p>`);return}next()};
  setTimeout(()=>{const f=$('#rn');if(f)f.focus()},50);
 }
 
@@ -2519,7 +2529,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226035427';
+const BUILD='b1226040002';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
