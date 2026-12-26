@@ -1049,7 +1049,6 @@ function draw(now){
   const a=H.inv>0&&Math.floor(now/100)%2?.35:1;ctx.globalAlpha=a;
   ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(H.x,H.y+1,18,5,0,0,6.3);ctx.fill();
   drawSpr(IMG[HK()],H.x,H.y+H.bob,64,H.face,a,H.sq||0,H.redT>0?'sepia(1) saturate(6) hue-rotate(-40deg)':null);if(H.redT>0)H.redT-=1/60;drawGear({a:P.a,ra:P.ra|0,rh:P.rh|0,boots:P.boots,feather:P.feather,moving:H.gr&&Math.abs(H.vx)>10},H.x,H.y+H.bob,H.face,now,a);if(H.spin>0){ctx.save();ctx.translate(H.x,H.y-30);ctx.rotate(now/40);ctx.translate(-H.x,-(H.y-30));drawSword(now);ctx.restore()}else drawSword(now);drawSpecial(now);ctx.globalAlpha=1;
-   if(P&&mode!=='title'&&(P.nick||P.job))label(ctx,`${jTag(P.job)}${P.nick||''}`,H.x,H.y-84,P.job?'#ffe9a8':'#ffffff');
   const k=hereTile(),tch=matchMedia('(pointer:coarse)').matches;if(mode==='world'&&nearChest())label(ctx,(tch?'▲ 들어가기 버튼으로':'W 키로')+' 보물상자 열기!',H.x,H.y-108,'#ffde59');else if('<>SINC$QRAF'.includes(k)&&mode==='world')label(ctx,(tch?'▲ 버튼으로 ':'W 키로 ')+('<>'.includes(k)?'포털 들어가기':'말 걸기'),H.x,H.y-108,'#f2c14e');
  }
  if(mode!=='title')drawPet();
@@ -1077,7 +1076,7 @@ cv.addEventListener('pointerdown',()=>{focused=true;window.focus()});
 function potion(){if(!P)return;if(P.pot<=0){toast('물약이 없어요. 상인에게 살 수 있어요.');return false}if(P.hp>=maxhp()){toast('HP가 이미 가득 찼어요.');return false}P.pot--;P.hp=Math.min(maxhp(),P.hp+Math.round(maxhp()*.5));save();hud();pop(H.x,H.y-70,'HP 회복','#5ad19a');return true}
 
 /* ---------- HUD ---------- */
-function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&achById(P.title)?`<span style="color:var(--gold)">[${esc(achById(P.title).t)}]</span> `:''}<b>${esc(P.nick||HN())} Lv ${P.lv}</b></span>
+function hud(){if(!P)return;$('#hud').innerHTML=`<span class="stat">${P.title&&achById(P.title)?`<span style="color:var(--gold)">[${esc(achById(P.title).t)}]</span> `:''}<b>${esc(P.nick||HN())} Lv ${P.lv}</b>${JOBS[P.job]?` <span style="color:#7fffd4">· ${JOBS[P.job].n}</span>`:''}</span>
 <span class="stat">HP <span class="bar"><i style="width:${P.hp/maxhp()*100}%"></i></span> ${P.hp}/${maxhp()}</span>
 <span class="stat">EXP <span class="bar e"><i style="width:${P.exp/need()*100}%"></i></span> ${P.exp}/${need()}</span>
 <span class="stat">코인 <b>${P.coin}</b></span>
@@ -2546,7 +2545,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226071323';
+const BUILD='b1226071343';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
