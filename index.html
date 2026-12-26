@@ -1659,7 +1659,10 @@ function openRegister(){
  openMenu(`<h2>내 정보</h2>${regForm()}`);bindForm();
  $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():'';if(pin&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자는 4자리 숫자예요.';return}
   if(pin){const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value,c=`${$('#rg').value}학년 ${$('#rc').value}반`;if(!n||!s2)return;$('#rmsg').textContent='저장하는 중…';const r=await infoAcct(pin,{nick:n,school:s2,cls:c},true);if(r.err){$('#rmsg').innerHTML=r.err;return}if(r.keep){$('#rmsg').textContent='이 정보로 저장된 게임을 불러와요…';setTimeout(()=>location.reload(),800);return}}
-  if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(readForm()){saveRank();if(P.clear)openRank('all','acc');else closeMenu()}};
+  if(!pin&&/^i_/.test(ACCT.id||'')){const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value,c=`${$('#rg').value}학년 ${$('#rc').value}반`;const nid=n&&s2?infoId({nick:n,school:s2,cls:c}):ACCT.id;
+   if(nid!==ACCT.id){$('#rmsg').textContent='바뀐 정보로 계정을 옮기는 중…';try{await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(nid),returnSecureToken:true});setTok(j.idToken,j.localId||NET.uid,j.expiresIn,j.refreshToken);ACCT.id=nid;try{await cloudPush(true)}catch(_){}}
+    catch(e2){$('#rmsg').innerHTML=/EMAIL_EXISTS/.test(e2.message||'')?'이 별명·학교·학년·반으로 된 캐릭터가 이미 있어요. 다른 별명을 써 주세요.':'정보를 바꾸려면 로그아웃한 뒤 원래 정보와 비밀 숫자로 다시 들어와서 바꿔 주세요. '+acctMsg(e2);return}}}
+  if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(readForm()){saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});if(P.clear)openRank('all','acc');else closeMenu()}};
 }
 function openAngel(){
  openMenu(`<div class="qhead">${sprite('angel','x')}<div><h2>천사</h2><p>"성의 원래 주인, ${HN()}님! 이곳 또다른 세계에서 쉬어 가세요."</p></div></div>
@@ -2543,7 +2546,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226043716';
+const BUILD='b1226065314';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
