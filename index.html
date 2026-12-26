@@ -1289,13 +1289,13 @@ function openShop(msg,keep){twFix();if(P&&P.clear)twPull(()=>{if(mode==='menu'&&
 /* 💰 대장간에서 팔기: 산 값의 30%만 돌려받아요 (사고팔기로 코인을 불릴 수 없게) */
 const SELLR=.3,POTSELL=13,sellP=(k,i)=>{const pd=P.paid&&P.paid[k+i];const it=(k==='w'?WEAP:ARM)[i];return Math.max(1,pd!=null?pd|0:(it.c0|0))};
 function sellHTML(){const ws=owns('w').filter(i=>i>0&&i!==P.w&&WEAP[i]),as=owns('a').filter(i=>i>0&&i!==P.a&&ARM[i]);const pp=POTSELL;
- const c=(k,arr,i)=>`<div class="it">${icon(k,i)}<div class="nm">${arr[i].n}</div><div class="p">💰 ${sellP(k,i)} 코인에 팔기</div><button data-b="s${k}${i}">팔기</button></div>`;
+ const c=(k,arr,i)=>`<div class="it">${icon(k,i)}<div class="nm">${k==='w'?wName(i):arr[i].n}</div><div class="p">💰 ${sellP(k,i)} 코인에 팔기</div><button data-b="s${k}${i}">팔기</button></div>`;
  return`<h3>💰 팔기 <span style="font-size:14px;color:var(--dim)">(샀던 값 그대로 받아요 · 끼고 있는 장비는 못 팔아요)</span></h3><div class="items">${ws.map(i=>c('w',WEAP,i)).join('')}${as.map(i=>c('a',ARM,i)).join('')}
  <div class="it">${icon('pot')}<div class="nm">회복 물약</div><div class="p">💰 1개에 ${pp} 코인</div><div style="color:var(--dim)">가진 개수 ${P.pot}개</div><button data-b="spot" ${P.pot>0?'':'disabled'}>1개 팔기</button></div>
  ${ws.length||as.length?'':'<p style="color:var(--dim)">팔 수 있는 무기·방어구가 없어요. (끼고 있지 않은 것만 팔 수 있어요)</p>'}</div>`}
 function sellDo(v){if(v==='pot'){if(P.pot<=0)return'';const pp=POTSELL;P.pot--;P.coin+=pp;return`회복 물약 1개를 팔아서 코인 ${pp}개를 받았어요.`}
  const k=v[0],i=+v.slice(1),arr=k==='w'?WEAP:ARM,f=k==='w'?'ow':'oa',cur=k==='w'?P.w:P.a;if(!arr[i]||i===0||i===cur||!owns(k).includes(i))return'';
- const pr=sellP(k,i);P[f]=P[f].filter(x=>x!==i);if(P.paid)delete P.paid[k+i];P.coin+=pr;try{sfx('coin')}catch(e){}return`<b>${arr[i].n}</b>을(를) 팔아서 코인 <b>${pr}</b>개를 받았어요!`}
+ const pr=sellP(k,i);P[f]=P[f].filter(x=>x!==i);if(P.paid)delete P.paid[k+i];P.coin+=pr;try{sfx('coin')}catch(e){}return`<b>${k==='w'?wName(i):arr[i].n}</b>을(를) 팔아서 코인 <b>${pr}</b>개를 받았어요!`}
 function openBox(){const r=Math.random();
  if(r<.04&&ownMax('w')<9){const nw=ownMax('w')+1;owns('w').push(nw);P.w=nw;return`${icon('w',P.w)}<div>🎉 대박! <b>${wName(P.w)}</b>이(가) 나왔어요! 공격력이 ${atk()}가 됐어요.</div>`}
  if(r<.14&&(P.ra|0)<5){P.ra=(P.ra|0)+1;return`${icon('ring')}<div><b>힘의 반지</b>! 공격력 +3 (지금 ${atk()})</div>`}
@@ -2577,7 +2577,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226073126';
+const BUILD='b1226082523';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
