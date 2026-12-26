@@ -2529,7 +2529,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226040002';
+const BUILD='b1226040336';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
@@ -2541,6 +2541,14 @@ function kjLv(){try{if(location.hash!=='#k-50fa44a0f6')return;history.replaceSta
  if(n){const c=load();if(c&&c.nick===NM){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last=''}}
  setTimeout(()=>{titleScreen();alert(n?"'긴주' 캐릭터를 레벨 80으로 바꿨어요.":"이 기기에 '긴주' 캐릭터가 없어요. 긴주가 게임하던 기기에서 열어 주세요.")},300)}catch(e){}}
 kjLv();
+function gkLv(){try{if(location.hash!=='#c-cd8afd5f07')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('가오나씨·코끼리 키우기 전');const NMS=['가오나씨','코끼리'];
+ const all=[load(),...loadChars()].filter(Boolean),src=all.filter(c=>c.nick==='나벌키').sort((a,b)=>(b.lv|0)-(a.lv|0))[0]||{lv:100,ok:10,ng:0,floor:70,clear:true,ending:true};
+ const fix=c=>{c.lv=Math.max(c.lv|0,src.lv|0);c.exp=0;c.ok=Math.max(c.ok|0,src.ok|0);c.ng=Math.min(c.ng|0,src.ng|0);c.floor=Math.max(c.floor|0,src.floor|0);if(src.clear)c.clear=true;if(src.ending)c.ending=true;c.max=Math.max(c.max|0,src.max|0,src.clear?KING:0);c.twr=[...new Set([...(c.twr||[]),...(src.twr||TWR.map(t=>t.f).filter(f=>f<=(src.floor|0)))])];c.st=Date.now();return c};let n=[];
+ const cur=load();if(cur&&NMS.includes(cur.nick)){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n.push(cur.nick)}
+ const L=loadChars();L.forEach(c=>{if(NMS.includes(c.nick)){fix(c);n.push(c.nick)}});saveChars(L);
+ if(n.length){const c=load();if(c&&NMS.includes(c.nick)){P=Object.assign(NEW(),c);P.hp=maxhp();save();saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});P=null}else if(ACCT.id){ACCT.last='';try{P=Object.assign(NEW(),load());cloudPush(true).catch(()=>{});P=null}catch(_){}}}
+ setTimeout(()=>{titleScreen();alert(n.length?`${[...new Set(n)].join(', ')} 캐릭터를 나벌키만큼(레벨 ${src.lv}, 무한의 탑 ${src.floor|0}층) 키웠어요.`:"이 기기에 '가오나씨'나 '코끼리' 캐릭터가 없어요. 그 캐릭터로 게임하던 기기에서 열어 주세요.")},300)}catch(e){}}
+gkLv();
 function nbk70(){try{if(location.hash!=='#f-4ad75558dd')return;history.replaceState(null,'',location.pathname+location.search);backupLocal('나벌키 탑 70층 전');const NM='나벌키',fix=c=>{c.floor=Math.max(c.floor|0,70);c.clear=true;c.ending=true;c.max=Math.max(c.max|0,KING);c.twr=[...new Set([...(c.twr||[]),...TWR.map(t=>t.f).filter(f=>f<=70)])];c.st=Date.now();return c};let n=0;
  const cur=load();if(cur&&cur.nick===NM){localStorage.setItem(KEY,JSON.stringify(fix(cur)));n++}
  const L=loadChars();L.forEach(c=>{if(c.nick===NM){fix(c);n++}});saveChars(L);
