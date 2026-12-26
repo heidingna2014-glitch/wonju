@@ -838,7 +838,7 @@ $('#lvnote').onclick=e=>{e.currentTarget.blur();if(mode==='world')openQuiz()};
 function TUT(){const t=matchMedia('(pointer:coarse)').matches,k=(a,b)=>t?b:a;return[
  ['👑','원주에 온 걸 환영해요!',`<p>마왕에게 빼앗긴 성을 되찾는 모험이에요. 몬스터를 물리쳐 경험치와 코인을 모으고, <b>원의 둘레와 넓이 문제</b>를 맞혀 레벨업하며 마왕성까지 가요.</p><p>짧게 하는 방법을 알려 줄게요. 언제든 ${k('<kbd>H</kbd> 키나','')} 화면의 <b>? 도움말</b> 버튼으로 다시 볼 수 있어요.</p>`],
  ['🏃','움직이기',k(`<p><kbd>A</kbd> <kbd>D</kbd> 왼쪽·오른쪽으로 걷기<br><kbd>Space</kbd> 점프 (멀리 뛰려면 달리면서!)<br><kbd>W</kbd> 사다리 오르기 · <kbd>S</kbd> 사다리 내려가기, 발판 아래로 내려가기</p><p>방향키(← ↑ → ↓)로도 움직일 수 있어요.</p>`,`<p>화면 한쪽의 <b>◀ ▶</b>로 걷고, <b>점프</b> 버튼으로 뛰어요.<br><b>▲ 들어가기</b>로 사다리를 오르고, <b>▼ 아래</b>로 내려가요.</p><p>⚙ 설정에서 이동 버튼을 왼쪽·오른쪽으로 바꿀 수 있어요.</p>`)],
- ['⚔','싸우기',`<p>${k('<kbd>J</kbd>','<b>공격</b> 버튼')}으로 무기를 휘둘러요. 몬스터 머리를 밟아도 공격돼요.</p><p>두 번째 포털에서 <b>직업</b>(마법사·검사·닌자)을 고르면 ${k('<kbd>U</kbd>','<b>필살</b> 버튼')}으로 필살기를 쓸 수 있어요.</p><p>연속으로 때리면 <b>콤보</b>! 5콤보마다 보너스 코인이 나와요.</p>`],
+ ['⚔','싸우기',`<p>${k('<kbd>J</kbd>','<b>공격</b> 버튼')}으로 무기를 휘둘러요. 몬스터 머리를 밟아도 공격돼요.</p><p>두 번째 포털에서 <b>직업</b>(마법사·검사·닌자·궁수)을 고르면 ${k('<kbd>U</kbd>','<b>필살</b> 버튼')}으로 필살기를 쓸 수 있어요.</p><p>연속으로 때리면 <b>콤보</b>! 5콤보마다 보너스 코인이 나와요.</p>`],
  ['❤','위쪽 정보 줄 보는 법',`<p><b>HP</b>(초록 막대)가 0이 되면 쓰러져요. ${k('<kbd>K</kbd>','<b>물약</b> 버튼')}으로 물약을 마셔 회복해요.</p><p><b>EXP</b>(파란 막대)는 경험치, <b>코인</b>은 상점에서 쓰는 돈이에요. 공격·방어, 장비, 펫도 여기에 보여요.</p>`],
  ['⬆','레벨업하는 법',`<p>EXP 막대가 가득 차면 화면 위에 <b>노란 알림</b>이 반짝여요.</p><p>${k('<kbd>L</kbd> 키나 ','')}알림을 누르면 <b>원주·원주율·원의 넓이 문제</b>가 나와요. 맞히면 레벨업! 레벨이 높아야 열리는 포털도 있어요.</p><p>${k('<kbd>M</kbd>','<b>노트</b> 버튼')}을 누르면 공식 노트를 볼 수 있어요.</p>`],
  ['🌀','포털 · 상점 · 보물상자',`<p>맵 오른쪽 끝 <b>포털</b>에서 ${k('<kbd>W</kbd>','<b>▲</b>')}를 누르면 다음 맵으로 가요.</p><p><b>상인</b>과 마을 <b>대장간</b>에서 무기·방어구·펫·랜덤박스를 사요. 대장간에서는 <b>무기 강화</b>도 해요.</p><p><b>?</b>가 떠 있는 <b>보물상자</b>는 ${k('<kbd>W</kbd>','<b>▲</b>')}로 열어요. <b>둥근 원판 자물쇠</b>가 달린 상자는 원 문제를 맞혀야 열리고, 보물이 두 배예요!</p><p>보스 방에 들어가면 <b>봉인 마법진</b> 문제가 나와요. 맞히면 보스 체력이 줄어요.</p>`],
@@ -2546,7 +2546,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226065314';
+const BUILD='b1226071323';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
