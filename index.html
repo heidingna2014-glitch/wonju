@@ -1439,7 +1439,7 @@ const netMsg=(e,w)=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e
 /* 명예의 전당 */
 const cut=(s,n)=>String(s||'').trim().slice(0,n);
 async function pushRank(){if(!P||!P.nick||!P.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
- const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(10000000,Math.max(1,P.lv|0)),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0,title:P.title&&achById(P.title)?achById(P.title).t:'',star:P.star|0};
+ const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(10000000,Math.max(1,P.lv|0)),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0,title:P.title&&achById(P.title)?achById(P.title).t:'',star:P.star|0,sub:getMain()&&P.id&&getMain()!==P.id?1:0};
  const put=f=>fs(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:`${FSN}/ranks/${id}`,fields:encF(f)},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})});
  try{await put(f)}catch(e){if(e.code===403&&f.lv>300){f.lv0=f.lv;f.lv=300;await put(f)}else throw e}
  }catch(e){console.log('rank',e.message)}}
@@ -1631,16 +1631,16 @@ function openRank(scope,by,fresh){
  showRank(scope,by)}
 function showRank(scope,by){
  const myId=NET.uid?NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24):P.id;
- let L=RANKC.L.slice();if(RANKC.on&&P.clear&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,star:P.star|0,title:P.title&&achById(P.title)?achById(P.title).t:''});
+ let L=RANKC.L.slice().filter(r=>!r.sub);if(RANKC.on&&P.clear&&!(getMain()&&getMain()!==P.id)&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,star:P.star|0,title:P.title&&achById(P.title)?achById(P.title).t:''});
  {const me=L.find(r=>r.id===myId);if(me&&P.clear){me.lv=Math.max(rLv(me),P.lv|0);me.lv0=0;me.ok=Math.max(me.ok|0,P.ok|0);me.floor=Math.max(me.floor|0,P.floor|0)}}
  if(scope==='school')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school));if(scope==='cls')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school)&&clsKey(r.cls)===clsKey(P.cls));
  {const seen=new Map();for(const r of L){const k=r.id;if(!seen.has(k))seen.set(k,r)}L=[...seen.values()]}
- L.sort(by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||rLv(b)-rLv(a):by==='floor'?(a,b)=>(b.floor|0)-(a.floor|0)||rLv(b)-rLv(a):(a,b)=>rLv(b)-rLv(a)||(b.floor|0)-(a.floor|0)||acc(b)-acc(a));
+ L.sort(by==='star'?(a,b)=>(b.star|0)-(a.star|0)||rLv(b)-rLv(a):by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||rLv(b)-rLv(a):by==='floor'?(a,b)=>(b.floor|0)-(a.floor|0)||rLv(b)-rLv(a):(a,b)=>rLv(b)-rLv(a)||(b.floor|0)-(a.floor|0)||acc(b)-acc(a));
  const mine=r=>r.id===myId||r.id===P.id;
  const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${r.title?`<span style="color:var(--gold);font-size:13px">[${esc(r.title)}]</span> `:''}${esc(r.nick)}</td><td>${esc(schoolKey(r.school))}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${rLv(r)}${r.star?` <span style="color:var(--gold)">★${r.star}</span>`:''}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
  const tb=(k,v,t)=>`<button data-r="${k}" data-v="${v}" class="${(k==='s'?scope:by)===v?'pri':''}">${t}</button>`;
  openMenu(`<h2>또다른 세계의 랭킹 ${RANKC.on?'<span style="font-size:16px;color:var(--hp)">● 전국 온라인</span>':''}</h2>
- <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}${tb('b','floor','무한의 탑 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
+ <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}${tb('b','floor','무한의 탑 순')}${tb('b','star','★ 별 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
  <div class="scroll" style="margin-top:12px"><table class="rk"><thead><tr><th>순위</th><th>이름(별명)</th><th>학교</th><th>반</th><th>직업</th><th>레벨</th><th>정답률</th><th>무한의 탑</th></tr></thead><tbody>${rows||'<tr><td colspan="8">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
  <p style="color:var(--dim);font-size:14px">${RANKC.on?'마왕을 물리친 전국 친구들의 기록이에요. 레벨업 시험을 볼 때마다 내 기록이 새로 올라가요. 진짜 이름 대신 별명을 써 주세요.':esc(RANKC.msg||'')+' 이 기기에서 마왕을 물리친 친구들의 기록이에요.'}</p>`);
  $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='f')openRank(scope,by,true);else if(b.dataset.r==='s')showRank(b.dataset.v,by);else showRank(scope,b.dataset.v)};
@@ -1664,11 +1664,12 @@ function readForm(){const n=$('#rn').value.trim();let s2=$('#rs').value==='__new
 function openRegister(){
  openMenu(`<h2>내 정보</h2>${regForm()}`);bindForm();
  $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():'';if(pin&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자는 4자리 숫자예요.';return}
+  {const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value;if(!(P&&nkey(P.nick)===nkey(n))){$('#rmsg').textContent='별명 확인 중…';const er=await nameTaken(n,{same:!!pin,school:s2,cls:`${$('#rg').value}학년 ${$('#rc').value}반`});if(er){$('#rmsg').innerHTML=er;return}$('#rmsg').textContent=''}}
   if(pin){const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value,c=`${$('#rg').value}학년 ${$('#rc').value}반`;if(!n||!s2)return;$('#rmsg').textContent='저장하는 중…';const r=await infoAcct(pin,{nick:n,school:s2,cls:c},true);if(r.err){$('#rmsg').innerHTML=r.err;return}if(r.keep){$('#rmsg').textContent='이 정보로 저장된 게임을 불러와요…';setTimeout(()=>location.reload(),800);return}}
   if(!pin&&/^i_/.test(ACCT.id||'')){const n=$('#rn').value.trim(),s2=$('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value,c=`${$('#rg').value}학년 ${$('#rc').value}반`;const nid=n&&s2?infoId({nick:n,school:s2,cls:c}):ACCT.id;
    if(nid!==ACCT.id){$('#rmsg').textContent='바뀐 정보로 계정을 옮기는 중…';try{await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(nid),returnSecureToken:true});setTok(j.idToken,j.localId||NET.uid,j.expiresIn,j.refreshToken);ACCT.id=nid;try{await cloudPush(true)}catch(_){}}
     catch(e2){$('#rmsg').innerHTML=/EMAIL_EXISTS/.test(e2.message||'')?'이 별명·학교·학년·반으로 된 캐릭터가 이미 있어요. 다른 별명을 써 주세요.':'정보를 바꾸려면 로그아웃한 뒤 원래 정보와 비밀 숫자로 다시 들어와서 바꿔 주세요. '+acctMsg(e2);return}}}
-  if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(readForm()){saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});if(P.clear)openRank('all','acc');else closeMenu()}};
+  if(P.nick){const L=loadRanks().filter(r=>r.id!==P.id);try{localStorage.setItem(RKEY,JSON.stringify(L))}catch(_){}}if(await readFormU()){saveRank();if(ACCT.id)cloudPush(true).catch(()=>{});if(P.clear)openRank('all','acc');else closeMenu()}};
 }
 function openAngel(){
  openMenu(`<div class="qhead">${sprite('angel','x')}<div><h2>천사</h2><p>"성의 원래 주인, ${HN()}님! 이곳 또다른 세계에서 쉬어 가세요."</p></div></div>
@@ -1764,7 +1765,7 @@ function acctMsg0(e){const m=String(e&&e.message||'');
  if(e&&e.code===403||/PERMISSION/.test(m))return'서버에 게임을 저장하는 규칙이 아직 준비되지 않았어요. 나벌키 님께 알려 주세요.';
  return'인터넷에 연결할 수 없어요. 잠시 뒤에 다시 해 보세요.'}
 async function cloudGet(){await fbAuth();try{const d=await fs(`/saves/${NET.uid}`);const o=decF(d.fields);if(!o.d)return null;const j=JSON.parse(o.d);const r=j&&j.cur!==undefined?j:{cur:j,others:[]};r.t=+o.t||0;if(r.del){r.cur=null;r.others=[]}return r}catch(e){if(e.code===404)return null;throw e}}
-async function cloudPush(force){if(!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0||d0==='null')return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id||''});if(!force&&d===ACCT.last)return;
+async function cloudPush(force){if(!P||ACCT.busy)return;const d0=localStorage.getItem(KEY);if(!d0||d0==='null')return;const d=JSON.stringify({cur:JSON.parse(d0),others:loadChars(),dev:MYDEV,acct:ACCT.id||'',main:getMain()});if(!force&&d===ACCT.last)return;
  await fbAuth();const t=Date.now();await fs(`/saves/${NET.uid}`,{method:'PATCH',body:JSON.stringify({fields:encF({d,t,v:1})})});ACCT.last=d;ACCT.ct=t;ACCT.err=''}
 const MYDEV=(()=>{try{let v=sessionStorage.getItem('wonju-dev');if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem('wonju-dev',v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
 /* 다른 기기에서 더 최근에 저장했으면 그 게임을 불러오기 */
@@ -1774,7 +1775,7 @@ async function cloudTick(){if(!P||ACCT.busy||!['world','title','menu'].includes(
  if(c&&c.del&&c.t>(ACCT.ct||0)){ACCT.ct=c.t;cloudWiped();return}
  if(c&&c.cur&&c.dev&&c.dev!==MYDEV&&c.t>(ACCT.ct||0)&&(c.dev==='teacher'||(ACCT.id&&(c.cur.st||0)>=(P.st||0)))&&['world','title','menu'].includes(mode)){if(mode==='menu'){$('#menu').classList.remove('on');mode='world';clearKeys()}const keepTeam=NET.team;useCloud(c);ACCT.ct=c.t;P=Object.assign(NEW(),c.cur);P.hp=Math.min(P.hp||maxhp(),maxhp());if(mode==='world'){enter(0);hud();toast('다른 기기에서 한 게임을 불러왔어요! (Lv '+P.lv+')')}return}
  await cloudPush(false)}
-function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);
+function useCloud(c){backupLocal('아이디의 게임 불러오기 전');try{if(c&&c.main)setMain(c.main);const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur);
  /* 캐릭터 목록 합치기: 이 기기에만 있는 캐릭터는 절대 지우지 않아요 (나벌키 님이 지운 경우만 빼고) */
  let others=(c.others||[]).filter(x=>x&&typeof x==='object');if(!c.del){const cid=x=>String(x&&x.id||'');const have=new Set([c.cur,...others].filter(Boolean).map(cid));
   for(const x of [load(),...loadChars()])if(x&&typeof x==='object'&&!have.has(cid(x))){others.push(x);have.add(cid(x))}}
@@ -1812,7 +1813,7 @@ setInterval(()=>{if(P&&ONLINE())cloudTick().catch(e=>ACCT.err=acctMsg(e))},20000
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&P&&ONLINE())cloudTick().catch(()=>{})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&P&&ONLINE())cloudPush(false).catch(()=>{})});
 const ONLINE=()=>/^https?:$/.test(location.protocol);
-let TVT=0;
+let TVT=0,TVALL=false;
 /* 나벌키 찾기: 띄어쓰기 무시, 초성(ㄴㅂㅋ) 찾기, 여러 낱말은 모두 맞는 것만 */
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';const choOf=t=>[...t].map(ch=>{const k=ch.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:ch}).join('');
 function tvMatch(r,q){const ws=String(q||'').toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length)return true;
@@ -1835,21 +1836,21 @@ async function teacherView0(back,sortBy='lv',q='',fresh=true){
  try{for(let pg=0;pg<10;pg++){const j=await fs(`/saves?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);docs=docs.concat(j.documents||[]);tok=j.nextPageToken;if(!tok)break}}
  catch(e){TVROWS=null;if(e.relogin||e.code===403||/PERMISSION/.test(e.message)){tvRelogin(back,sortBy,q);return}T0.innerHTML=`<div style="text-align:center"><p style="color:#ff8fa3">${e.code===403||/PERMISSION/.test(e.message)?'서버가 관리자 보기를 거절했어요. ① [돌아가기] → [로그아웃] → 관리자 아이디로 다시 로그인한 뒤 해 보세요. ② 그래도 안 되면 새 서버 규칙을 붙여 넣고 [게시]해 주세요. <span style="font-size:13px;opacity:.8">(오류 코드: 403)</span>':netMsg(e,'학생 기록')}</p><button id="tvb">돌아가기</button></div>`;$('#tvb').onclick=back;return}
  const rows0=[],pend={};for(const d of docs){try{const o=decF(d.fields);const j=JSON.parse(o.d);if(j&&j.del)continue;if(j&&j.patch&&!j.cur){pend[d.name.split('/').pop()]=j.patch;continue}const a=j&&j.cur!==undefined?j:{cur:j,others:[]};if(!a.cur)a.cur=Object.assign(NEW(),{nick:'(빈 기록)'});const id='acct'in a?(a.acct||'(아이디 없음)'):'(예전 저장)',uid=d.name.split('/').pop();
-  [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,job:c.job||'',st:c.st||+o.t||0,...statOf(c)})})}catch(e){}}
+  [a.cur,...(a.others||[])].forEach((c,k)=>{if(c&&typeof c==='object')rows0.push({uid,a,k,id,main:k===0,star1:!!(a.main&&c.id===a.main),sub:!!(a.main&&c.id!==a.main),nsub:a.main?[a.cur,...(a.others||[])].filter(x=>x&&x.id!==a.main).length:0,nick:c.nick||'',school:c.school||'',cls:c.cls||'',lv:c.lv|0,ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,clear:!!c.clear,coin:c.coin|0,job:c.job||'',st:c.st||+o.t||0,...statOf(c)})})}catch(e){}}
  /* 서버 저장이 없는 학생도 랭킹 기록으로 보여 주기 */
  try{const have=new Set(rows0.map(r=>r.uid)),seen=new Set(rows0.map(r=>r.uid+'|'+r.nick));for(const k of await pullRanks()){const uid=String(k.id).split('_')[0];if(have.has(uid)||seen.has(uid+'|'+(k.nick||'')))continue;seen.add(uid+'|'+(k.nick||''));
   rows0.push({uid,rank:k.id,cid:String(k.id).slice(uid.length+1),pend:pend[uid]||null,rankOnly:true,id:'(기기에만 저장)',main:true,nick:k.nick||'',school:k.school||'',cls:k.cls||'',lv:k.lv|0,ok:k.ok|0,ng:k.ng|0,floor:k.floor|0,clear:true,coin:0,job:k.job||'',st:Date.parse(k.t)||0})}}catch(e){}
  TVROWS=rows0}const rows=TVROWS;const ac=r=>r.ok+r.ng?r.ok/(r.ok+r.ng):0;
- let L=rows.filter(r=>tvMatch(r,q));
+ let L=rows.filter(r=>tvMatch(r,q)&&(TVALL||q.trim()||!r.sub));
  const S={atk:(a,b)=>(b.atkV|0)-(a.atkV|0),def:(a,b)=>(b.defV|0)-(a.defV|0),lv:(a,b)=>b.lv-a.lv,acc:(a,b)=>ac(b)-ac(a)||b.ok-a.ok,floor:(a,b)=>b.floor-a.floor,name:(a,b)=>a.nick.localeCompare(b.nick,'ko'),recent:(a,b)=>b.st-a.st,cls:(a,b)=>(a.school+a.cls).localeCompare(b.school+b.cls,'ko')||a.nick.localeCompare(b.nick,'ko')};L.sort(S[sortBy]||S.lv);
  const when=t=>{if(!t)return'';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
  const sb=(k,n)=>`<button data-s="${k}" ${sortBy===k?'class="pri"':''}>${n}</button>`;
  T0.innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 4px;text-align:center">👩‍🏫 학생 기록 보기 <span style="font-size:16px;color:var(--dim)">(전체 캐릭터 ${rows.length}개${q.trim()?` · 찾은 것 ${L.length}개`:''})</span></h2>
- <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('atk','공격력')}${sb('def','방어력')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="🔍 찾기: 이름·아이디·학교·반·레벨 (예: 나벌키, ㄴㅂㅋ, 1반, 묘곡 6-1)" value="${esc(q)}" style="flex:1;min-width:220px"><button id="tvr">새로고침</button><button id="tvb">돌아가기</button></div>
+ <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('atk','공격력')}${sb('def','방어력')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="🔍 찾기: 이름·아이디·학교·반·레벨 (예: 나벌키, ㄴㅂㅋ, 1반, 묘곡 6-1)" value="${esc(q)}" style="flex:1;min-width:220px"><button id="tvr">새로고침</button><button id="tvall">${TVALL?'⭐ 대표 캐릭터만 보기':'👥 모든 캐릭터 보기'}</button><button id="tvb">돌아가기</button></div>
  <div class="scroll" style="margin-top:8px;max-height:52vh;overflow:auto"><table class="rk" style="font-size:14px;white-space:nowrap"><thead><tr><th>아이디</th><th>이름(별명)</th><th>학교</th><th>반</th><th>레벨</th><th>정확도</th><th>맞힘/틀림</th><th>무한의 탑</th><th>마왕</th><th>⚔️ 공격력</th><th>🛡 방어력</th><th>❤ 체력</th><th>🐾 펫</th><th>장비</th><th>코인</th><th>마지막 저장</th><th>관리</th></tr></thead><tbody>
- ${L.map(r=>`<tr><td>${esc(r.id)}${r.main?'':' <span style="color:var(--dim)">(다른 캐릭터)</span>'}${r.rankOnly?' <span style="color:var(--dim)">(랭킹 기록)</span>':''}${r.pend?' <span style="color:var(--gold)">⏳ 학생이 접속하면 전달돼요</span>':''}</td><td>${esc(r.nick)}</td><td>${esc(r.school)}</td><td>${esc(r.cls)}</td><td>${r.lv}</td><td>${r.ok+r.ng?Math.round(ac(r)*100)+'%':'-'}</td><td>${r.ok} / ${r.ng}</td><td>${r.floor?r.floor+'층':'-'}</td><td>${r.clear?'👑':''}</td>${r.rankOnly?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':`<td><b>${r.atkV??'-'}</b></td><td><b>${r.defV??'-'}</b></td><td>${r.hpV??'-'}</td><td style="white-space:normal;min-width:140px;font-size:13px">${(r.petL||[]).length?r.petL.map(p=>`${p.on?'✅':''}${esc(p.n)} Lv${p.l}`).join(', '):'없음'}</td><td style="font-size:13px;white-space:normal;min-width:200px">${r.job?`<b>${esc(r.job)}</b> · `:''}⚔ ${esc(r.wN||'')}${r.wup?' +'+r.wup:''} · 🛡 ${esc(r.aN||'')}${r.aup?' +'+r.aup:''}${r.skN?` · 👕 ${esc(r.skN)}`:''}${r.crown?' · 👑 왕관':''}${r.star?` · ★${r.star}`:''}</td>`}<td>${r.rankOnly?'-':r.coin}</td><td>${when(r.st)}</td><td><button data-ed="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">✏️ 고치기</button> <button data-gf="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🎁 선물</button> <button data-pn="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">⚠️ 벌칙</button>${r.main?` <button class="red" data-dl="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🗑 지우기</button>`:''}</td></tr>`).join('')||'<tr><td colspan="17">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
+ ${L.map(r=>`<tr><td>${esc(r.id)}${r.main?'':' <span style="color:var(--dim)">(다른 캐릭터)</span>'}${r.rankOnly?' <span style="color:var(--dim)">(랭킹 기록)</span>':''}${r.pend?' <span style="color:var(--gold)">⏳ 학생이 접속하면 전달돼요</span>':''}</td><td>${r.star1?'⭐ ':''}${esc(r.nick)}${r.star1&&r.nsub&&!TVALL?` <span style="color:var(--dim);font-size:12px">(+캐릭터 ${r.nsub}개)</span>`:''}${r.sub?' <span style="color:var(--dim);font-size:12px">(대표 아님)</span>':''}</td><td>${esc(r.school)}</td><td>${esc(r.cls)}</td><td>${r.lv}</td><td>${r.ok+r.ng?Math.round(ac(r)*100)+'%':'-'}</td><td>${r.ok} / ${r.ng}</td><td>${r.floor?r.floor+'층':'-'}</td><td>${r.clear?'👑':''}</td>${r.rankOnly?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':`<td><b>${r.atkV??'-'}</b></td><td><b>${r.defV??'-'}</b></td><td>${r.hpV??'-'}</td><td style="white-space:normal;min-width:140px;font-size:13px">${(r.petL||[]).length?r.petL.map(p=>`${p.on?'✅':''}${esc(p.n)} Lv${p.l}`).join(', '):'없음'}</td><td style="font-size:13px;white-space:normal;min-width:200px">${r.job?`<b>${esc(r.job)}</b> · `:''}⚔ ${esc(r.wN||'')}${r.wup?' +'+r.wup:''} · 🛡 ${esc(r.aN||'')}${r.aup?' +'+r.aup:''}${r.skN?` · 👕 ${esc(r.skN)}`:''}${r.crown?' · 👑 왕관':''}${r.star?` · ★${r.star}`:''}</td>`}<td>${r.rankOnly?'-':r.coin}</td><td>${when(r.st)}</td><td><button data-ed="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">✏️ 고치기</button> <button data-gf="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🎁 선물</button> <button data-pn="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">⚠️ 벌칙</button>${r.main?` <button class="red" data-dl="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🗑 지우기</button>`:''}</td></tr>`).join('')||'<tr><td colspan="17">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
  <p style="color:var(--dim);font-size:14px;margin:6px 0 0">※ 이제 아이디 없이 하는 학생도 게임을 하면 자동으로 여기에 나와요("(아이디 없음)"). "(기기에만 저장)·(랭킹 기록)"은 오늘 업데이트 전에 마지막으로 한 학생이라 랭킹 기록만 보여요. 그 학생이 게임을 한 번 더 켜면 모든 기록이 보이고 고칠 수도 있어요.</p></div>`;
- T0.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>teacherView(back,b.dataset.s,$('#tvq').value,false));$('#tvr').onclick=()=>teacherView(back,sortBy,$('#tvq').value);$('#tvb').onclick=back;
+ T0.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>teacherView(back,b.dataset.s,$('#tvq').value,false));$('#tvr').onclick=()=>teacherView(back,sortBy,$('#tvq').value);$('#tvall').onclick=()=>{TVALL=!TVALL;teacherView(back,sortBy,$('#tvq').value,false)};$('#tvb').onclick=back;
  $('#tvq').onkeydown=e=>{if(e.key==='Enter')teacherView(back,sortBy,$('#tvq').value,false)};
  $('#tvq').oninput=e=>{if(e.isComposing)return;clearTimeout(TVT);TVT=setTimeout(()=>{const v=$('#tvq').value;teacherView(back,sortBy,v,false).then(()=>{const i=$('#tvq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}})},250)};
  $('#tvq').addEventListener('compositionend',()=>$('#tvq').oninput({}));
@@ -1989,7 +1990,7 @@ const duCap=()=>DU.mode===2?4:2;
 function duCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s===DULOBBY?duCode():s}
 function openDuel(){if(!P||mode!=='world')return;
  if(!ONLINE()){openMenu(`<h2>⚔️ 대결</h2><p>대결은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
- if(!P.nick){openMenu(`<h2>⚔️ 대결</h2><p>대결하려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openDuel()};return}
+ if(!P.nick){openMenu(`<h2>⚔️ 대결</h2><p>대결하려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=async e=>{e.preventDefault();if(await readFormU())openDuel()};return}
  const dr=P.duel||{};
  openMenu(`<h2>⚔️ 대결 투기장 (V)</h2>
  <p><b>A·D</b> 움직이기, <b>W·Space</b> 점프(발판 위로 올라갈 수 있어요), <b>J</b> 공격, <b>U</b> 필살기(공격력 ×2, 넓게, 3.5초마다). 넓은 투기장에서 상대를 찾아 싸워요! 레벨·장비·옷과 상관없이 모두 똑같이 시작해요.</p>
@@ -2297,7 +2298,7 @@ async function gPatch(id,obj,ut){const q=Object.keys(obj).map(k=>'updateMask.fie
  return fs(`/guilds/${id}?${q}${ut?'&currentDocument.updateTime='+encodeURIComponent(ut):''}`,{method:'PATCH',body:JSON.stringify({fields:encF(body)})})}
 async function openGuild(msg){if(!P||mode!=='world'&&mode!=='menu')return;
  if(!ONLINE()){openMenu(`<h2>🛡 길드</h2><p>길드는 게임 웹사이트에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
- if(!P.nick){openMenu(`<h2>🛡 길드</h2><p>길드에 들어가려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openGuild()};return}
+ if(!P.nick){openMenu(`<h2>🛡 길드</h2><p>길드에 들어가려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=async e=>{e.preventDefault();if(await readFormU())openGuild()};return}
  openMenu(`<h2>🛡 길드</h2><p>불러오는 중…</p>`);
  try{await fbAuth();if(P.guild){let g=null;try{g=await gLoad(P.guild)}catch(e){if(e.code!==404)throw e}
    if(g&&g.m&&g.m[NET.uid]){return gHome(g,msg)}P.guild='';save()}
@@ -2305,13 +2306,13 @@ async function openGuild(msg){if(!P||mode!=='world'&&mode!=='menu')return;
 async function gList(msg){let L=[];try{const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'guilds'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:60}})});L=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{id:x.document.name.split('/').pop()}))}catch(e){}
  const pw=g=>Object.values(g.m||{}).reduce((a,m)=>a+(m.lv|0),0);L.sort((a,b)=>pw(b)-pw(a));
  openMenu(`<h2>🛡 길드</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p>길드는 친구들과 <b>계속 함께하는 모임</b>이에요. 길드원끼리 대화하고, 길드 힘(길드원 레벨 합)으로 순위를 겨뤄요. 길드원이 많을수록 모두 <b>출석 보상 코인이 더</b> 늘어나요!</p>
- <form id="gcf" class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><input id="gcn" maxlength="12" placeholder="새 길드 이름" style="font-size:19px;width:200px"><button class="pri">🛡 길드 만들기 (${GCOST} 코인)</button></form>
+ <form id="gcf" class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><input id="gcn" maxlength="12" placeholder="새 길드 이름" style="font-size:19px;width:200px"><input id="gcd" maxlength="40" placeholder="길드 소개 한 줄 (안 써도 돼요)" style="font-size:17px;width:300px"><button class="pri">🛡 길드 만들기 (${GCOST} 코인)</button></form>
  <p id="gm" style="min-height:1.2em;color:var(--gold);text-align:center"></p>
- <h3>길드 순위 · 들어갈 길드 고르기</h3><div class="items">${L.length?L.map((g,i)=>{const n=Object.keys(g.m||{}).length;return`<div class="it"><div class="nm">${i<3?['🥇','🥈','🥉'][i]:i+1+'위'} ${esc(g.name)}</div><div>길드장 ${esc(g.on||'')}</div><div>길드원 ${n} / ${GMAX} · 힘 ${pw(g)}</div><button data-j="${esc(g.id)}" ${n>=GMAX?'disabled':''}>${n>=GMAX?'꽉 찼어요':'들어가기'}</button></div>`}).join(''):'<p style="color:var(--dim)">아직 길드가 없어요. 첫 길드를 만들어 보세요!</p>'}</div>`);
- $('#gcn').onkeydown=e=>e.stopPropagation();
+ <h3>길드 순위 · 들어갈 길드 고르기</h3><div class="items">${L.length?L.map((g,i)=>{const n=Object.keys(g.m||{}).length;return`<div class="it"><div class="nm">${i<3?['🥇','🥈','🥉'][i]:i+1+'위'} ${esc(g.name)}</div>${g.desc?`<div style="color:#7fffd4;font-size:15px">💬 ${esc(g.desc)}</div>`:''}<div>길드장 ${esc(g.on||'')}</div><div>길드원 ${n} / ${GMAX} · 힘 ${pw(g)}</div><button data-j="${esc(g.id)}" ${n>=GMAX?'disabled':''}>${n>=GMAX?'꽉 찼어요':'들어가기'}</button></div>`}).join(''):'<p style="color:var(--dim)">아직 길드가 없어요. 첫 길드를 만들어 보세요!</p>'}</div>`);
+ $('#gcn').onkeydown=e=>e.stopPropagation();$('#gcd').onkeydown=e=>e.stopPropagation();
  $('#gcf').onsubmit=async e=>{e.preventDefault();const nm=$('#gcn').value.trim().slice(0,12);if(!nm){$('#gm').textContent='길드 이름을 써 주세요.';return}if(P.coin<GCOST){$('#gm').textContent=`코인이 ${GCOST-P.coin}개 부족해요.`;return}
   const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let id='';for(let i=0;i<6;i++)id+=A[Math.floor(Math.random()*A.length)];
-  $('#gm').textContent='만드는 중…';try{await fs(`/guilds?documentId=${id}`,{method:'POST',body:JSON.stringify({fields:encF({name:nm,owner:NET.uid,on:String(P.nick).slice(0,12),m:{[NET.uid]:gMe()},t:Date.now()})})});P.coin-=GCOST;P.guild=id;save();hud();openGuild(`🎉 <b>${esc(nm)}</b> 길드를 만들었어요! 친구들에게 길드 이름을 알려 주세요.`)}catch(er){$('#gm').textContent=er.code===403?'길드가 아직 열리지 않았어요. 나벌키 님께 서버 규칙 붙여 넣기를 부탁해 주세요.':netMsg(er,'길드')}};
+  $('#gm').textContent='만드는 중…';const ds=$('#gcd').value.trim().slice(0,40);try{const f0={name:nm,owner:NET.uid,on:String(P.nick).slice(0,12),m:{[NET.uid]:gMe()},t:Date.now()};try{await fs(`/guilds?documentId=${id}`,{method:'POST',body:JSON.stringify({fields:encF(ds?Object.assign({desc:ds},f0):f0)})})}catch(e1){if(!(ds&&e1.code===403))throw e1;await fs(`/guilds?documentId=${id}`,{method:'POST',body:JSON.stringify({fields:encF(f0)})})}P.coin-=GCOST;P.guild=id;save();hud();openGuild(`🎉 <b>${esc(nm)}</b> 길드를 만들었어요! 친구들에게 길드 이름을 알려 주세요.`)}catch(er){$('#gm').textContent=er.code===403?'길드가 아직 열리지 않았어요. 나벌키 님께 서버 규칙 붙여 넣기를 부탁해 주세요.':netMsg(er,'길드')}};
  $('#mbox').querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await gPatch(b.dataset.j,{['m.'+NET.uid]:gMe(),t:Date.now()});P.guild=b.dataset.j;save();openGuild('🎉 길드에 들어왔어요!')}catch(er){b.disabled=false;$('#gm').textContent=er.code===403?'들어갈 수 없어요 (꽉 찼거나 서버 규칙이 아직 없어요).':netMsg(er,'길드')}})}
 async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g.id,{['m.'+me]:gMe(),t:Date.now()})}catch(e){}
  const M=Object.entries(g.m||{}).sort((a,b)=>(b[1].lv|0)-(a[1].lv|0));const pw=M.reduce((a,[,m])=>a+(m.lv|0),0);
@@ -2324,7 +2325,7 @@ async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g
  <h3>💬 길드 대화</h3><div id="gchat" style="max-height:200px;overflow:auto;background:#0003;border-radius:10px;padding:6px 10px;text-align:left">${chat.length?chat.map(c=>`<div><b style="color:${c.u===me?'#5ad19a':'#f2c14e'}">${esc(c.n)}</b>: ${esc(c.x)}</div>`).join(''):'<p style="color:var(--dim)">아직 대화가 없어요. 인사해 보세요!</p>'}</div>
  <form id="gsf" class="row" style="gap:6px;margin-top:6px"><input id="gsx" maxlength="100" placeholder="길드원에게 할 말 (나쁜 말은 안 돼요)" style="flex:1"><button class="pri">보내기</button><button type="button" id="grf">새로고침</button></form>
  <h3>👥 길드원</h3><table style="width:100%;border-collapse:collapse;font-size:15px">${M.map(([u,m])=>`<tr><td>${u===g.owner?'👑 ':''}<b>${esc(m.nick)}</b>${u===me?' (나)':''}</td><td>${esc(m.cls||'')}</td><td>Lv ${m.lv|0}</td><td>${ago(m.t)}</td><td>${u!==me?`<button data-gift="${esc(m.nick)}" style="min-height:26px;padding:0 8px">🎁 코인·선물 주기</button>`:''}</td><td>${own&&u!==me?`<button data-k="${esc(u)}" style="min-height:26px;padding:0 8px">내보내기</button>`:''}</td></tr>`).join('')}</table>
- ${own?`<h3>✏️ 길드 이름 바꾸기 (길드장만)</h3><form id="grnf" class="row" style="gap:6px;justify-content:center"><input id="grn" maxlength="12" value="${esc(g.name)}" style="font-size:18px;width:200px"><button class="pri">이름 바꾸기</button></form>`:''}
+ ${own?`<h3>✏️ 길드 이름 바꾸기 (길드장만)</h3><form id="grnf" class="row" style="gap:6px;justify-content:center"><input id="grn" maxlength="12" value="${esc(g.name)}" style="font-size:18px;width:200px"><button class="pri">이름 바꾸기</button></form><h3>💬 길드 소개 한 줄 (길드장만)</h3><form id="gdsf" class="row" style="gap:6px;justify-content:center"><input id="gds" maxlength="40" value="${esc(g.desc||'')}" placeholder="예: 매일 탑 같이 올라가요!" style="font-size:17px;width:320px"><button class="pri">소개 바꾸기</button></form>`:''}
  <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="gshop" style="font-size:20px">🏪 길드 상점</button></div>
  <div class="row" style="justify-content:center;margin-top:10px"><button class="red" id="glv">${own&&M.length===1?'길드 없애기':'길드 나가기'}</button></div>`);
  const gc=$('#gchat');if(gc)gc.scrollTop=gc.scrollHeight;$('#gsx').onkeydown=e=>e.stopPropagation();
@@ -2337,6 +2338,7 @@ async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g
     openGuild(m)}catch(er){openGuild(er.code===403?'금고에 넣을 수 없어요. 나벌키 님이 새 서버 규칙을 붙여 넣어야 해요.':netMsg(er,'길드'))}}}
  if($('#grnf')){$('#grn').onkeydown=e=>e.stopPropagation();$('#grnf').onsubmit=async e=>{e.preventDefault();const nm=$('#grn').value.trim().slice(0,12);if(!nm||nm===g.name)return;
   try{await gPatch(g.id,{name:nm,t:Date.now()});openGuild(`길드 이름을 <b>${esc(nm)}</b>(으)로 바꿨어요!`)}catch(er){openGuild(er.code===403?'이름을 바꿀 수 없어요. 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(er,'길드'))}}}
+ if($('#gdsf')){$('#gds').onkeydown=e=>e.stopPropagation();$('#gdsf').onsubmit=async e=>{e.preventDefault();const d=$('#gds').value.trim().slice(0,40);if(d===(g.desc||''))return;try{await gPatch(g.id,{desc:d,t:Date.now()});openGuild('길드 소개를 바꿨어요!')}catch(er){openGuild(er.code===403?'소개를 바꿀 수 없어요. 나벌키 님이 새 서버 규칙을 붙여 넣어야 해요.':netMsg(er,'길드'))}}}
  $('#gsf').onsubmit=async e=>{e.preventDefault();const x=$('#gsx').value.trim().slice(0,100);if(!x)return;$('#gsx').value='';try{await fs(`/guilds/${g.id}/chat`,{method:'POST',body:JSON.stringify({fields:encF({u:me,n:String(P.nick).slice(0,12),x,t:Date.now()})})})}catch(er){}openGuild()};
  $('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(!confirm('이 길드원을 내보낼까요?'))return;try{await gPatch(g.id,{['m.'+b.dataset.k]:null,t:Date.now()})}catch(er){}openGuild('길드원을 내보냈어요.')});
  $('#glv').onclick=async()=>{if(!confirm(own&&M.length===1?'길드를 없앨까요? 되돌릴 수 없어요.':'정말 길드에서 나갈까요?'))return;
@@ -2367,7 +2369,7 @@ async function mktResolve(){if(!P||!ONLINE())return;P.mbuy=P.mbuy||{};P.mpay=P.m
  if(ch){save();hud()}}
 function mktGive(o){if(o.k==='w'){owns('w');if(!P.ow.includes(o.i))P.ow.push(o.i)}else if(o.k==='a'){owns('a');if(!P.oa.includes(o.i))P.oa.push(o.i)}else if(o.k==='pot')P.pot+=o.q|0;else if(o.k==='sp')P.sp=(P.sp|0)+(o.q|0)}
 async function openMarket(msg,tab){if(!P)return;if(!ONLINE()){openMenu(`<h2>🏪 플레이어 장터</h2><p>장터는 게임 웹사이트에서 인터넷에 연결되어 있을 때만 열려요.</p>`);return}
- if(!P.nick){openMenu(`<h2>🏪 플레이어 장터</h2><p>장터를 쓰려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm())openMarket()};return}
+ if(!P.nick){openMenu(`<h2>🏪 플레이어 장터</h2><p>장터를 쓰려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=async e=>{e.preventDefault();if(await readFormU())openMarket()};return}
  openMenu('<h2>🏪 플레이어 장터</h2><p>불러오는 중…</p>');let L=[];
  try{await fbAuth();await mktResolve();const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'market'}],where:{fieldFilter:{field:{fieldPath:'st'},op:'EQUAL',value:{stringValue:'open'}}},limit:100}})});
   L=(q||[]).filter(x=>x.document).map(x=>Object.assign(decF(x.document.fields),{id:x.document.name.split('/').pop(),ut:x.document.updateTime})).sort((a,b)=>(b.t|0)-(a.t|0))}
@@ -2430,7 +2432,7 @@ async function giftPull(){if(!ONLINE()||!P||GPB)return;GPB=true;
  }catch(e){}GPB=false}
 function openGift(st){if(!P)return;
  if(!ONLINE()){openMenu(`<h2>🎁 친구에게 선물</h2><p>친구 선물은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
- if(!P.nick){openMenu(`<h2>🎁 친구에게 선물</h2><p>선물을 주고받으려면 먼저 <b>별명·학교·반</b>을 정해 주세요. 친구가 이 별명으로 나를 찾아요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=e=>{e.preventDefault();if(readForm()){DIRS='';dirPush();openGift()}};return}
+ if(!P.nick){openMenu(`<h2>🎁 친구에게 선물</h2><p>선물을 주고받으려면 먼저 <b>별명·학교·반</b>을 정해 주세요. 친구가 이 별명으로 나를 찾아요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=async e=>{e.preventDefault();if(await readFormU()){DIRS='';dirPush();openGift()}};return}
  dirPush();st=st||{};
  if(!st.to){openMenu(`<h2>🎁 친구에게 선물 (G)</h2><p>선물 받을 친구의 <b>별명</b>을 써 주세요. (앞 글자만 써도 찾아요)</p>
   <form id="gff" class="row" style="gap:8px;justify-content:center"><input id="gfn" maxlength="12" placeholder="친구 별명" style="font-size:20px;width:220px" value="${esc(st.q||'')}"><button class="pri">🔍 찾기</button></form>
@@ -2493,11 +2495,32 @@ async function rankRescueOffer(){try{await fbAuth();const uid=NET.uid;if(!uid)re
  box.querySelectorAll('[data-rr]').forEach(b=>b.onclick=async()=>{const r=L[+b.dataset.rr];const pid=String(r.id).slice(uid.length+1);
   const c=Object.assign(NEW(),{id:pid,nick:r.nick||'용사',school:r.school||'',cls:r.cls||'',job:JOBS[r.job]?r.job:'',lv:Math.max(1,r.lv|0),ok:r.ok|0,ng:r.ng|0,floor:r.floor|0,clear:true,ending:true,max:KING,tut:true,coin:3000});
   c.twr=TWR.filter(t=>t.f<=c.floor).map(t=>t.f);P=c;P.hp=maxhp();save();if(ACCT.id){try{await cloudPush(true)}catch(e){}}P=null;titleScreen();setTimeout(()=>alert(`'${c.nick}'(Lv ${c.lv})를 되살렸어요! 아이템은 남아 있지 않아서 코인 3000개를 넣었어요. 이어하기를 눌러 주세요.`),200)})}catch(e){}}
-function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
- $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}</p>
+const MAINK='wonju-main';const getMain=()=>{try{return localStorage.getItem(MAINK)||''}catch(e){return''}};const setMain=id=>{try{id?localStorage.setItem(MAINK,id):localStorage.removeItem(MAINK)}catch(e){}};
+/* 비밀 숫자 계정: 별명·학교·반이 바뀌면 계정도 같이 옮겨요. 실패하면 오류 글을 돌려줘요 */
+async function infoMove(o){if(!/^i_/.test(ACCT.id||''))return'';const nid=infoId(o);if(nid===ACCT.id)return'';try{await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(nid),returnSecureToken:true});setTok(j.idToken,j.localId||NET.uid,j.expiresIn,j.refreshToken);ACCT.id=nid;return''}catch(e){return/EMAIL_EXISTS/.test(e.message||'')?'이 별명·학교·학년·반으로 된 캐릭터가 이미 있어요. 다른 별명을 써 주세요.':'지금은 바꿀 수 없어요. 로그아웃한 뒤 원래 정보와 비밀 숫자로 다시 들어와서 바꿔 주세요. '+acctMsg(e)}}
+async function mainSync(){const keep=P;try{for(const c of [load(),...loadChars()].filter(Boolean)){if(!c.clear||!c.nick)continue;P=Object.assign(NEW(),c);await pushRank()}}catch(e){}finally{P=keep}}
+/* 같은 별명 막기: 띄어쓰기·대소문자는 무시하고, 다른 사람(다른 계정)이 쓰는 별명이면 막아요 */
+const nkey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();let NAMEC={t:0,L:[]};
+async function nameList(){if(Date.now()-NAMEC.t<60e3)return NAMEC.L;const L=[];await fbAuth();for(const col of ['dir','ranks']){let tok='';for(let pg=0;pg<8;pg++){const j=await fs(`/${col}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);for(const d of j.documents||[]){const f=decF(d.fields||{});L.push({uid:d.name.split('/').pop().split('_')[0],nick:f.nick,school:f.school,cls:f.cls})}tok=j.nextPageToken;if(!tok)break}}NAMEC={t:Date.now(),L};return L}
+/* 쓸 수 있으면 '' , 막히면 이유 글. same: 같은 학교·반이면 괜찮음(비밀 숫자로 이어하기) */
+async function nameTaken(n,o={}){if(!ONLINE()||!n)return'';const k=nkey(n);if(!k)return'';let L;try{L=await nameList()}catch(e){return''}
+ const hit=L.find(r=>nkey(r.nick)===k&&r.uid!==NET.uid&&!(o.same&&nkey(r.school)===nkey(o.school)&&nkey(r.cls)===nkey(o.cls)));
+ return hit?`<b>${esc(n)}</b>(은)는 다른 친구가 이미 쓰고 있는 별명이에요. 다른 별명을 써 주세요.`:''}
+async function readFormU(o={}){const n=$('#rn')?$('#rn').value.trim():'';if(P&&nkey(P.nick)===nkey(n))return readForm();const box=$('#rmsg');if(box)box.textContent='별명 확인 중…';
+ const s2=$('#rs')?($('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value):'',c=$('#rg')?`${$('#rg').value}학년 ${$('#rc').value}반`:'';
+ const er=await nameTaken(n,{same:o.same,school:s2,cls:c});if(er){if(box)box.innerHTML=er;else $('#rf').insertAdjacentHTML('beforeend',`<p style="color:var(--red)">${er}</p>`);$('#rn').focus();return false}if(box)box.textContent='';return readForm()}
+function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${getMain()&&getMain()===c.id?'<div style="color:var(--gold);font-weight:bold">⭐ 대표 캐릭터</div>':`<button data-mn="${i}" style="font-size:14px">⭐ 대표 캐릭터로 정하기</button>`}<button data-rn="${i}" style="font-size:14px">✏️ 이름 바꾸기</button>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
+ $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}<br><span style="font-size:15px;color:var(--dim)">⭐ <b>대표 캐릭터</b>를 정하면 랭킹과 선생님 화면에서 그 캐릭터 하나로 보여요. (다른 캐릭터도 계속 할 수 있어요)</span></p>
  <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbak">🕘 예전 기록 되살리기</button><button id="cbk">돌아가기</button></div></div>`;
  $('#cbk').onclick=titleScreen;$('#cbak').onclick=()=>backupScreen();
  $('#trow').querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{charSwap(+b.dataset.sw);if(ACCT.id||ONLINE()){P=Object.assign(NEW(),load());cloudPush(true).catch(()=>{});P=null}titleScreen()});
+ const pick=i=>i<0?load():loadChars()[i];
+ $('#trow').querySelectorAll('[data-mn]').forEach(b=>b.onclick=async()=>{const c=pick(+b.dataset.mn);if(!c)return;if(!c.id){c.id=Math.random().toString(36).slice(2,10)}setMain(c.id);b.disabled=true;b.textContent='정하는 중…';if(ONLINE()){await mainSync();if(ACCT.id){P=Object.assign(NEW(),load()||c);await cloudPush(true).catch(()=>{});P=null}}charScreen(`⭐ <b>${esc(c.nick||'')}</b>을(를) 대표 캐릭터로 정했어요!`)});
+ $('#trow').querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rn,c=pick(i);if(!c)return;const box=b.parentElement;box.insertAdjacentHTML('beforeend',`<form class="rnf" style="display:flex;gap:4px;margin-top:4px"><input maxlength="10" value="${esc(c.nick||'')}" style="width:120px;font-size:16px"><button class="pri" style="font-size:14px">저장</button></form>`);b.remove();const f=box.querySelector('.rnf'),inp=f.querySelector('input');inp.onkeydown=e=>e.stopPropagation();inp.focus();
+  f.onsubmit=async e=>{e.preventDefault();const n=inp.value.trim().slice(0,10);if(!n||n===c.nick){charScreen();return}if(nkey(n)!==nkey(c.nick)){f.querySelector('button').textContent='확인 중…';const er=await nameTaken(n);if(er){charScreen(er);return}}if(i<0&&ACCT.id){const er=await infoMove({nick:n,school:c.school,cls:c.cls});if(er){charScreen(er);return}}
+   if(i<0){const cur=load();cur.nick=n;cur.st=Date.now();localStorage.setItem(KEY,JSON.stringify(cur));try{const pr=prof();if(pr.nick!==undefined){pr.nick=n;localStorage.setItem(PKEY,JSON.stringify(pr))}}catch(_){}}else{const A=loadChars();A[i].nick=n;A[i].st=Date.now();saveChars(A)}
+   if(ONLINE()){const keep=P;try{P=Object.assign(NEW(),i<0?load():loadChars()[i]);if(P.clear)await pushRank();if(i<0&&typeof dirPush==='function'){DIRS='';dirPush()}P=Object.assign(NEW(),load()||{});if(ACCT.id&&load())await cloudPush(true)}catch(_){}finally{P=keep}}
+   charScreen(`✏️ 이름을 <b>${esc(n)}</b>(으)로 바꿨어요!`)}});
  $('#trow').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}const A=loadChars();A.splice(+b.dataset.del,1);saveChars(A);ACCT.last='';charScreen('캐릭터를 지웠어요.')})}
 function backupScreen(msg=''){const L=backupList(),when=t=>{if(!t)return'날짜 모름';const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
  const desc=b=>{const out=[];try{const c=b.sv&&JSON.parse(b.sv);if(c)out.push(`${esc(c.nick||'이름 없음')} Lv ${c.lv|0}${c.floor?' · 탑 '+c.floor+'층':''}`)}catch(e){}try{for(const c of JSON.parse(b.ch||'[]'))out.push(`${esc(c.nick||'')} Lv ${c.lv|0}`)}catch(e){}return out.join(', ')||'(빈 기록)'};
@@ -2509,7 +2532,7 @@ function backupScreen(msg=''){const L=backupList(),when=t=>{if(!t)return'날짜 
   if(ACCT.id){const sv=load();if(sv){P=Object.assign(NEW(),sv);P.st=Date.now();save();try{await cloudPush(true)}catch(e){}P=null}}titleScreen();setTimeout(()=>alert('기록을 되살렸어요! 이어하기를 눌러 확인해 보세요.'),200)})}
 function infoScreen(next){
  $('#trow').innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 6px">내 정보</h2>${regForm(P||prof())}</div>`;bindForm();
- $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():null;if(pin!==null&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자를 4자리로 넣어 주세요.';$('#rp').focus();return}if(!readForm())return;if(pin===null){next();return}
+ $('#rf').onsubmit=async e=>{e.preventDefault();const pin=$('#rp')?$('#rp').value.trim():null;if(pin!==null&&!/^\d{4}$/.test(pin)){$('#rmsg').textContent='비밀 숫자를 4자리로 넣어 주세요.';$('#rp').focus();return}if(!(await readFormU({same:pin!==null})))return;if(pin===null){next();return}
   const r=await infoAcct(pin);if(r.err){$('#rmsg').innerHTML=r.err;return}if(r.loaded){titleScreen();$('#trow').insertAdjacentHTML('afterbegin',`<p style="width:100%;text-align:center;color:var(--gold);font-size:20px">✅ ${r.loaded} 게임을 불러왔어요! 이어하기를 누르세요.</p>`);return}next()};
  setTimeout(()=>{const f=$('#rn');if(f)f.focus()},50);
 }
@@ -2554,7 +2577,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226072137';
+const BUILD='b1226073126';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
