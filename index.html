@@ -2519,7 +2519,7 @@ function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class
  $('#trow').querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rn,c=pick(i);if(!c)return;const box=b.parentElement;box.insertAdjacentHTML('beforeend',`<form class="rnf" style="display:flex;gap:4px;margin-top:4px"><input maxlength="10" value="${esc(c.nick||'')}" style="width:120px;font-size:16px"><button class="pri" style="font-size:14px">저장</button></form>`);b.remove();const f=box.querySelector('.rnf'),inp=f.querySelector('input');inp.onkeydown=e=>e.stopPropagation();inp.focus();
   f.onsubmit=async e=>{e.preventDefault();const n=inp.value.trim().slice(0,10);if(!n||n===c.nick){charScreen();return}if(nkey(n)!==nkey(c.nick)){f.querySelector('button').textContent='확인 중…';const er=await nameTaken(n);if(er){charScreen(er);return}}if(i<0&&ACCT.id){const er=await infoMove({nick:n,school:c.school,cls:c.cls});if(er){charScreen(er);return}}
    if(i<0){const cur=load();cur.nick=n;cur.st=Date.now();localStorage.setItem(KEY,JSON.stringify(cur));try{const pr=prof();if(pr.nick!==undefined){pr.nick=n;localStorage.setItem(PKEY,JSON.stringify(pr))}}catch(_){}}else{const A=loadChars();A[i].nick=n;A[i].st=Date.now();saveChars(A)}
-   if(ONLINE()){const keep=P;try{P=Object.assign(NEW(),i<0?load():loadChars()[i]);if(P.clear)await pushRank();if(i<0&&typeof dirPush==='function'){DIRS='';dirPush()}P=Object.assign(NEW(),load()||{});if(ACCT.id&&load())await cloudPush(true)}catch(_){}finally{P=keep}}
+   if(ONLINE()){const keep=P;try{P=Object.assign(NEW(),i<0?load():loadChars()[i]);if(P.clear)await pushRank();if(typeof dirPush==='function'){DIRS='';await dirPush()}P=Object.assign(NEW(),load()||{});if(ACCT.id&&load())await cloudPush(true)}catch(_){}finally{P=keep}}
    charScreen(`✏️ 이름을 <b>${esc(n)}</b>(으)로 바꿨어요!`)}});
  $('#trow').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}const A=loadChars();A.splice(+b.dataset.del,1);saveChars(A);ACCT.last='';charScreen('캐릭터를 지웠어요.')})}
 function backupScreen(msg=''){const L=backupList(),when=t=>{if(!t)return'날짜 모름';const d=new Date(t);return`${d.getMonth()+1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
@@ -2577,7 +2577,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1226173225';
+const BUILD='b1227073641';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
