@@ -2358,7 +2358,7 @@ async function gBonus(){try{if(!P||!P.guild||!ONLINE())return 0;const g=await gL
 /* ---------- 🏪 플레이어 장터 (플레이어끼리 사고팔기) ----------
    파는 사람이 올리면 그 물건은 가방에서 빠지고, 사는 사람은 한 명만 살 수 있게 서버가 지켜 줘요. */
 const MKT={busy:false};
-const mktName=o=>o.k==='w'?(WEAP[o.i]||{}).n:o.k==='a'?(ARM[o.i]||{}).n:o.k==='pot'?`회복 물약 ${o.q}개`:o.k==='sp'?`⭐ 별 조각 ${o.q}개`:'?';
+const mktName=o=>o.k==='w'?(WEAP[o.i]?wName(o.i):''):o.k==='a'?(ARM[o.i]||{}).n:o.k==='pot'?`회복 물약 ${o.q}개`:o.k==='sp'?`⭐ 별 조각 ${o.q}개`:'?';
 async function mktResolve(){if(!P||!ONLINE())return;P.mbuy=P.mbuy||{};P.mpay=P.mpay||{};let ch=false;
  for(const id of Object.keys(P.mbuy)){const pend=P.mbuy[id];try{const d=await fs(`/market/${id}`);const o=decF(d.fields);if(o.st!=='open'&&o.bu===NET.uid){mktGive(o)}else if(o.st!=='open'){P.coin+=pend.p}else continue}catch(e){if(e.code===404)P.coin+=pend.p;else continue}delete P.mbuy[id];ch=true}
  try{const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'market'}],where:{fieldFilter:{field:{fieldPath:'su'},op:'EQUAL',value:{stringValue:NET.uid}}},limit:50}})});
@@ -2380,7 +2380,7 @@ async function openMarket(msg,tab){if(!P)return;if(!ONLINE()){openMenu(`<h2>🏪
  openMenu(`<h2>🏪 플레이어 장터</h2>${msg?`<div class="boxres">${msg}</div>`:''}<p style="margin-top:0">다른 친구가 올린 물건을 코인으로 사거나, 내 물건을 올려서 팔아요. 가진 코인 <b style="color:var(--gold)">${P.coin}</b></p>
  <h3>🛒 사기</h3><div class="items">${others.length?others.map(o=>`<div class="it">${ic(o)}<div class="nm">${esc(mktName(o))}</div><div>파는 사람 ${esc(o.sn)}</div><div class="p">${o.p} 코인</div><button data-b="${esc(o.id)}" ${P.coin<o.p?'disabled':''}>${P.coin<o.p?`코인 ${o.p-P.coin}개 부족`:'사기'}</button></div>`).join(''):'<p style="color:var(--dim)">지금 올라온 물건이 없어요.</p>'}</div>
  <h3>📦 팔려고 올리기</h3><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;justify-content:center">
-  <label style="display:flex;flex-direction:column;font-size:14px">물건<select id="mkk">${ws.map(i=>`<option value="w${i}">${esc(WEAP[i].n)}</option>`).join('')}${as.map(i=>`<option value="a${i}">${esc(ARM[i].n)}</option>`).join('')}${P.pot>0?'<option value="pot">회복 물약</option>':''}${(P.sp|0)>0?'<option value="sp">⭐ 별 조각</option>':''}</select></label>
+  <label style="display:flex;flex-direction:column;font-size:14px">물건<select id="mkk">${ws.map(i=>`<option value="w${i}">${esc(wName(i))}</option>`).join('')}${as.map(i=>`<option value="a${i}">${esc(ARM[i].n)}</option>`).join('')}${P.pot>0?'<option value="pot">회복 물약</option>':''}${(P.sp|0)>0?'<option value="sp">⭐ 별 조각</option>':''}</select></label>
   <label style="display:flex;flex-direction:column;font-size:14px">개수 (물약·별 조각)<input id="mkq" type="number" min="1" max="99" value="1" style="width:90px"></label>
   <label style="display:flex;flex-direction:column;font-size:14px">값 (코인)<input id="mkp" type="number" min="1" max="1000000" value="100" style="width:120px"></label><button class="pri" id="mkgo">올리기</button></div>
  <p style="font-size:13px;color:var(--dim);text-align:center">※ 올리면 가방에서 빠져요. 끼고 있는 장비는 못 올려요. 팔리면 코인이 저절로 들어와요. 한 사람이 5개까지 올릴 수 있어요.</p>
@@ -2577,7 +2577,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1227073641';
+const BUILD='b1229054138';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
