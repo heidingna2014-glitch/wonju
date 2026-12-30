@@ -98,6 +98,10 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 #bagbtn small,#tpbtn small,#helpbtn small,#stbtn small{font:12px Jua,sans-serif;color:#d9c8ff}
 #tpbtn{top:38%}#helpbtn{top:calc(38% + 72px);box-shadow:0 0 0 3px #6aa8ff,0 4px 0 #0006}
 #bagbtn.on,#tpbtn.on,#helpbtn.on,#stbtn.on{display:flex}
+#mailbtn{position:absolute;right:10px;top:calc(38% - 144px);z-index:4;width:62px;height:62px;min-height:0;padding:0;border-radius:16px;background:#262b55dd;box-shadow:0 0 0 3px #7fffd4,0 4px 0 #0006;font:26px/1 "Black Han Sans",Jua,sans-serif;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#mailbtn small{font:12px Jua,sans-serif;color:#d9c8ff}#mailbtn.on{display:flex}#mailbtn b{position:absolute;top:-6px;right:-6px;background:#e05263;color:#fff;border-radius:10px;font:13px Jua;padding:1px 6px;display:none}#mailbtn b.on{display:block}
+@media (pointer:coarse){#mailbtn{top:calc(14% + 62px);right:8px;width:52px;height:52px;font-size:22px}}
+#vicov{position:fixed;inset:0;z-index:9990;background:#05071a;display:flex;align-items:center;justify-content:center}#vicov canvas{width:100%;height:100%;display:block}#vicov button{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);font-size:22px;padding:10px 30px;opacity:0;transition:opacity .6s}#vicov button.on{opacity:1}
 #stbtn{top:calc(38% + 144px);box-shadow:0 0 0 3px #5ad19a,0 4px 0 #0006}#stbtn.cd{opacity:.55}
 #bagbtn{top:calc(38% - 72px);box-shadow:0 0 0 3px #f2c14e,0 4px 0 #0006}
 #lvnote{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:4;display:none;background:linear-gradient(#ffe066,#ffb347);color:#3a2000;font:20px "Black Han Sans",Jua,sans-serif;padding:10px 22px;border-radius:999px;box-shadow:0 0 0 4px #2b1d2e,0 0 24px #ffde59;animation:lvp 1s ease-in-out infinite}
@@ -177,11 +181,11 @@ kbd{display:inline-block;min-width:26px;text-align:center;background:var(--panel
 <noscript><h1>나벌키의 원주 게임 (원주게임)</h1><p>원주율과 원의 넓이 문제를 풀며 마왕에게 빼앗긴 성을 되찾는 초등 6학년 수학 RPG 게임이에요. 이 게임은 자바스크립트를 켜야 할 수 있어요.</p></noscript>
 <div id="wrap">
   <div id="hud"></div>
-  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="bagbtn" aria-label="가방">🎒<small>가방</small></button><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="stbtn" aria-label="문제 풀기">📝<small id="stsm">문제 풀기</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
+  <div id="stage"><canvas id="cv" width="960" height="600"></canvas><div id="toast"></div><button id="bagbtn" aria-label="가방">🎒<small>가방</small></button><button id="mailbtn" aria-label="메시지">✉️<small>메시지</small><b id="mailn"></b></button><button id="tpbtn" aria-label="순간이동">T<small>순간이동</small></button><button id="stbtn" aria-label="문제 풀기">📝<small id="stsm">문제 풀기</small></button><button id="helpbtn" aria-label="도움말">?<small>도움말</small></button><button id="lvnote">⬆ 레벨업 시험을 볼 수 있어요! <b>L</b> 또는 여기를 누르세요</button></div>
   <div id="keys">
     <span><kbd>A</kbd> 왼쪽</span><span><kbd>D</kbd> 오른쪽</span><span><kbd>Space</kbd> 점프</span>
     <span><kbd>W</kbd> 앞으로: 포털 들어가기, 상인·문에 말 걸기, 사다리 오르기</span><span><kbd>S</kbd> 뒤로: 사다리·발판 아래로</span>
-    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span><span><kbd>B</kbd> 가방</span><span><kbd>Q</kbd> 문제 풀고 힘 얻기</span>
+    <span><kbd>J</kbd> 무기 휘두르기</span><span><kbd>U</kbd> 필살기 (직업을 고른 뒤)</span><span><kbd>K</kbd> 물약</span><span><kbd>L</kbd> 레벨업 시험</span><span><kbd>M</kbd> 공식 노트</span><span><kbd>T</kbd> 순간이동</span><span><kbd>H</kbd> 도움말</span><span><kbd>B</kbd> 가방</span><span><kbd>N</kbd> 메시지</span><span><kbd>Q</kbd> 문제 풀고 힘 얻기</span>
     <span>방향키(← ↑ → ↓)로도 움직일 수 있어요.</span><span>몬스터 머리를 밟아도 공격돼요. 경험치가 가득 차면 문제를 맞혀야 레벨업!</span>
   </div>
   <div id="pad">
@@ -567,8 +571,8 @@ function hitBoss(d,fromMate){if(!BO||BO.hp<=0)return;BO.hp-=d;BO.hurt=.2;pop(BO.
   P.coin+=cn;gainExp(ex);pop(BO.x,BO.y-120,`EXP +${ex}  코인 +${cn}`,'#f2c14e',1.4);
   const rt=()=>setTimeout(()=>{if(mode==='world')openRoulette(`${bd.n}을(를) 물리친 상! 룰렛 ${spins}번`,spins)},1300);
   if(MI===KING){const first=!P.clear;P.clear=true;P.kingT=Date.now();P.kingN=(P.kingN|0)+1;
-   if(first)toast(`어둠의 마왕을 물리쳤다! 코인 +${cn}! 룰렛 뒤 오른쪽 또다른 세계 포털로 가세요. 마왕은 6시간 뒤 더 강해져서 돌아와요.`);
-   else toast(`어둠의 마왕을 또 물리쳤다! (${P.kingN}번째) 코인 +${cn}. 6시간 뒤 더 강해져서 돌아와요.`);rt()}
+   const spin=()=>{if(mode==='world')openRoulette(`${bd.n}을(를) 물리친 상! 룰렛 ${spins}번`,spins)};
+   setTimeout(()=>victory(first,()=>{if(first){ENDAFTER=()=>{spin();toast(`룰렛 뒤 오른쪽 또다른 세계 포털로 가 보세요! 마왕은 6시간 뒤 더 강해져서 돌아와요.`)};ending()}else{toast(`코인 +${cn}! 마왕은 6시간 뒤 더 강해져서 돌아와요.`);setTimeout(spin,400)}}),900)}
   else{const again=P.beat[MI];P.beat[MI]=true;P.bk=P.bk||{};P.bk[MI]=(P.bk[MI]|0)+1;toast(again?`${bd.n}을(를) 또 물리쳤다! 다음엔 더 강해지고 상도 커져요.`:`${bd.n}을(를) 물리쳤다! 다음 포털이 열렸어요.`);rt()}
   BO=null;orbs=[];save();hud()}}
 function monAir(m,dt){m.vy=Math.min(900,m.vy+1800*dt);const ny=m.y+m.vy*dt,nx=m.x+m.dir*m.sp*1.5*dt,c=Math.floor(nx/TS),cf=Math.floor((nx+m.dir*14)/TS);
@@ -826,11 +830,12 @@ function openRoulette(title,left){left=left||1;
 
 /* 화면 버튼 · 레벨업 알림 */
 let lvAlerted=false;
-setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#bagbtn').classList.toggle('on',!!w);$('#stbtn').classList.toggle('on',!!w);if(w){const sl=studyLeft();$('#stbtn').classList.toggle('cd',sl>0);$('#stsm').textContent=sl>0?Math.ceil(sl/1000)+'초':'문제 풀기'}$('#helpbtn').classList.toggle('on',!!w);
+setInterval(()=>{const w=mode==='world'&&P&&M;$('#tpbtn').classList.toggle('on',!!w);$('#bagbtn').classList.toggle('on',!!w);$('#mailbtn').classList.toggle('on',!!w);if(w){const un=MAILU,mb=$('#mailn');mb.textContent=un>9?'9+':un;mb.classList.toggle('on',un>0)}$('#stbtn').classList.toggle('on',!!w);if(w){const sl=studyLeft();$('#stbtn').classList.toggle('cd',sl>0);$('#stsm').textContent=sl>0?Math.ceil(sl/1000)+'초':'문제 풀기'}$('#helpbtn').classList.toggle('on',!!w);
  const can=!!(w&&P.exp>=need());$('#lvnote').classList.toggle('on',can);
  if(can&&!lvAlerted){lvAlerted=true;sfx('open');shake(4);pop(H.x,H.y-110,'레벨업 준비 완료!','#ffde59',1.6);burst(H.x,H.y-40,'#ffde59',24)}if(!can&&P&&P.exp<need())lvAlerted=false},250);
 $('#stbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openStudy()};
 $('#bagbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openBag()};
+$('#mailbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openMail()};
 $('#tpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openWarp()};
 $('#helpbtn').onclick=e=>{e.currentTarget.blur();if(mode==='world')openTut(0)};
 $('#lvnote').onclick=e=>{e.currentTarget.blur();if(mode==='world')openQuiz()};
@@ -1438,8 +1443,8 @@ async function fs(path,opt={}){const tok=await fbAuth();const r=await fetch(FSB+
 const netMsg=(e,w)=>/auth|ADMIN_ONLY|OPERATION_NOT_ALLOWED|CONFIGURATION/.test(e.message)?'온라인 로그인이 아직 꺼져 있어요. 나벌키 님께 알려 주세요.':e.code===403||/PERMISSION/.test(e.message)?`온라인 저장이 거절됐어요${w?' ('+w+')':''}. 화면을 새로고침(F5)한 뒤 다시 해 보세요. 그래도 안 되면 팀을 새로 만들어 주세요.`:'인터넷에 연결할 수 없어요.'+(location.hostname.endsWith('github.io')?'':' 팀과 전국 랭킹은 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 돼요.');
 /* 명예의 전당 */
 const cut=(s,n)=>String(s||'').trim().slice(0,n);
-async function pushRank(){if(!P||!P.nick||!P.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
- const f={nick:cut(P.nick,12)||'용사',school:cut(P.school,20)||'모름',cls:cut(P.cls,12)||'모름',job:JOBS[P.job]?P.job:'',lv:Math.min(10000000,Math.max(1,P.lv|0)),ok:P.ok|0,ng:P.ng|0,floor:P.floor|0,title:P.title&&achById(P.title)?achById(P.title).t:'',star:P.star|0,sub:getMain()&&P.id&&getMain()!==P.id?1:0};
+async function pushRank(c){c=c||P;if(!c||!c.nick||!c.clear)return;try{await fbAuth();const id=NET.uid+'_'+String(c.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24);
+ const f={nick:cut(c.nick,12)||'용사',school:cut(c.school,20)||'모름',cls:cut(c.cls,12)||'모름',job:JOBS[c.job]?c.job:'',lv:Math.min(10000000,Math.max(1,c.lv|0)),ok:c.ok|0,ng:c.ng|0,floor:c.floor|0,title:c.title&&achById(c.title)?achById(c.title).t:'',star:c.star|0,sp:c.sp|0,sub:getMain()&&c.id&&getMain()!==c.id?1:0,mn:String(getMain()||'').replace(/[^A-Za-z0-9]/g,'').slice(0,24)};
  const put=f=>fs(':commit',{method:'POST',body:JSON.stringify({writes:[{update:{name:`${FSN}/ranks/${id}`,fields:encF(f)},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}]}]})});
  try{await put(f)}catch(e){if(e.code===403&&f.lv>300){f.lv0=f.lv;f.lv=300;await put(f)}else throw e}
  }catch(e){console.log('rank',e.message)}}
@@ -1629,21 +1634,23 @@ function openRank(scope,by,fresh){
  if(!RANKC||fresh){openMenu('<h2>또다른 세계의 랭킹</h2><p>전국 기록을 불러오는 중…</p>');
   pullRanks().then(L=>{RANKC={on:true,L,t:Date.now()};if(mode==='menu')showRank(scope,by)}).catch(e=>{RANKC={on:false,L:loadRanks(),msg:netMsg(e,'랭킹')};if(mode==='menu')showRank(scope,by)});return}
  showRank(scope,by)}
+let RANKMAIN=true;
 function showRank(scope,by){
  const myId=NET.uid?NET.uid+'_'+String(P.id).replace(/[^A-Za-z0-9]/g,'').slice(0,24):P.id;
- let L=RANKC.L.slice().filter(r=>!r.sub);if(RANKC.on&&P.clear&&!(getMain()&&getMain()!==P.id)&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,star:P.star|0,title:P.title&&achById(P.title)?achById(P.title).t:''});
+ const MN={};for(const r of RANKC.L){const u=String(r.id||'').split('_')[0],tt=Date.parse(r.t)||0;if(r.mn!=null&&(!MN[u]||tt>MN[u].t))MN[u]={t:tt,mn:r.mn}}const isSub=r=>{const k=String(r.id||''),u=k.split('_')[0],m=MN[u];return m?!!(m.mn&&k.slice(u.length+1)!==m.mn):!!r.sub};
+ let L=RANKC.L.slice().filter(r=>!RANKMAIN||!isSub(r));if(RANKC.on&&P.clear&&!(RANKMAIN&&getMain()&&getMain()!==P.id)&&!L.some(r=>r.id===myId))L.push({id:myId,nick:P.nick,school:P.school,cls:P.cls,job:P.job,lv:P.lv,ok:P.ok,ng:P.ng,floor:P.floor,star:P.star|0,title:P.title&&achById(P.title)?achById(P.title).t:''});
  {const me=L.find(r=>r.id===myId);if(me&&P.clear){me.lv=Math.max(rLv(me),P.lv|0);me.lv0=0;me.ok=Math.max(me.ok|0,P.ok|0);me.floor=Math.max(me.floor|0,P.floor|0)}}
  if(scope==='school')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school));if(scope==='cls')L=L.filter(r=>schoolKey(r.school)===schoolKey(P.school)&&clsKey(r.cls)===clsKey(P.cls));
  {const seen=new Map();for(const r of L){const k=r.id;if(!seen.has(k))seen.set(k,r)}L=[...seen.values()]}
- L.sort(by==='star'?(a,b)=>(b.star|0)-(a.star|0)||rLv(b)-rLv(a):by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||rLv(b)-rLv(a):by==='floor'?(a,b)=>(b.floor|0)-(a.floor|0)||rLv(b)-rLv(a):(a,b)=>rLv(b)-rLv(a)||(b.floor|0)-(a.floor|0)||acc(b)-acc(a));
+ L.sort(by==='star'?(a,b)=>(b.star|0)-(a.star|0)||(b.sp|0)-(a.sp|0)||rLv(b)-rLv(a):by==='acc'?(a,b)=>acc(b)-acc(a)||b.ok-a.ok||rLv(b)-rLv(a):by==='floor'?(a,b)=>(b.floor|0)-(a.floor|0)||rLv(b)-rLv(a):(a,b)=>rLv(b)-rLv(a)||(b.floor|0)-(a.floor|0)||acc(b)-acc(a));
  const mine=r=>r.id===myId||r.id===P.id;
- const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${r.title?`<span style="color:var(--gold);font-size:13px">[${esc(r.title)}]</span> `:''}${esc(r.nick)}</td><td>${esc(schoolKey(r.school))}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${rLv(r)}${r.star?` <span style="color:var(--gold)">★${r.star}</span>`:''}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
+ const rows=L.slice(0,50).map((r,i)=>`<tr${mine(r)?' style="color:var(--gold)"':''}><td>${i+1}</td><td>${r.title?`<span style="color:var(--gold);font-size:13px">[${esc(r.title)}]</span> `:''}${esc(r.nick)}</td><td>${esc(schoolKey(r.school))}</td><td>${esc(r.cls||'')}</td><td>${JOBS[r.job]?JOBS[r.job].n:''}</td><td>${rLv(r)}</td><td style="color:var(--gold);white-space:nowrap">★${r.star|0}${r.sp!=null?` <span style="font-size:12px;color:var(--dim)">조각 ${r.sp|0}</span>`:''}</td><td>${Math.round(acc(r)*100)}% (${r.ok}/${r.ok+r.ng})</td><td>${r.floor||0}층</td></tr>`).join('');
  const tb=(k,v,t)=>`<button data-r="${k}" data-v="${v}" class="${(k==='s'?scope:by)===v?'pri':''}">${t}</button>`;
  openMenu(`<h2>또다른 세계의 랭킹 ${RANKC.on?'<span style="font-size:16px;color:var(--hp)">● 전국 온라인</span>':''}</h2>
- <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}${tb('b','floor','무한의 탑 순')}${tb('b','star','★ 별 순')}<button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
- <div class="scroll" style="margin-top:12px"><table class="rk"><thead><tr><th>순위</th><th>이름(별명)</th><th>학교</th><th>반</th><th>직업</th><th>레벨</th><th>정답률</th><th>무한의 탑</th></tr></thead><tbody>${rows||'<tr><td colspan="8">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
+ <div class="row">${tb('s','all','전국')}${tb('s','school','우리 학교')}${tb('s','cls','우리 반')}<span style="width:12px"></span>${tb('b','acc','문제 정확도 순')}${tb('b','lv','레벨 순')}${tb('b','floor','무한의 탑 순')}${tb('b','star','★ 별 순')}<button data-r="m" class="${RANKMAIN?'pri':''}">${RANKMAIN?'⭐ 대표 캐릭터만 보는 중':'👥 모든 캐릭터 보는 중'}</button><button data-r="f" data-v="1">새로고침</button></div><p style="margin:8px 0 0">내 정보: ${esc(P.nick)} · ${esc(P.school)} · ${esc(P.cls)}</p>
+ <div class="scroll" style="margin-top:12px"><table class="rk"><thead><tr><th>순위</th><th>이름(별명)</th><th>학교</th><th>반</th><th>직업</th><th>레벨</th><th>★ 별</th><th>정답률</th><th>무한의 탑</th></tr></thead><tbody>${rows||'<tr><td colspan="9">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
  <p style="color:var(--dim);font-size:14px">${RANKC.on?'마왕을 물리친 전국 친구들의 기록이에요. 레벨업 시험을 볼 때마다 내 기록이 새로 올라가요. 진짜 이름 대신 별명을 써 주세요.':esc(RANKC.msg||'')+' 이 기기에서 마왕을 물리친 친구들의 기록이에요.'}</p>`);
- $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='f')openRank(scope,by,true);else if(b.dataset.r==='s')showRank(b.dataset.v,by);else showRank(scope,b.dataset.v)};
+ $('#mbox').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='m'){RANKMAIN=!RANKMAIN;showRank(scope,by);return}if(b.dataset.r==='f')openRank(scope,by,true);else if(b.dataset.r==='s')showRank(b.dataset.v,by);else showRank(scope,b.dataset.v)};
 }
 const PKEY='wonju-profile';const prof=()=>{try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){return{}}};
 const knownSchools=()=>{const S=new Set();for(const r of loadRanks())if(r.school)S.add(r.school);const o=prof();if(o.school)S.add(o.school);try{for(const x of JSON.parse(localStorage.getItem('wonju-schools')||'[]'))S.add(x)}catch(e){}return[...S]};
@@ -1731,7 +1738,7 @@ function pixelEditor(){
 }
 function showStory(){si=0;$('#title').classList.remove('on');$('#story').classList.add('on');mode='story';pageStory()}
 function pageStory(){const S=STORY();$('#sth').textContent=S[si][0];$('#stx').textContent=S[si][1];$('#stn').textContent=si<S.length-1?'다음 ▶':'모험 시작!';setTimeout(()=>{const f=$('#stn');if(f)f.focus()},50)}
-$('#stn').onclick=()=>{if(mode==='ending'){$('#story').classList.remove('on');mode='world';hud();if(!P.nick)openRegister();else openRank('all','acc');return}si++;if(si<STORY().length)pageStory();else{$('#story').classList.remove('on');startWorld()}};
+$('#stn').onclick=()=>{if(mode==='ending'){$('#story').classList.remove('on');mode='world';hud();const af=ENDAFTER;ENDAFTER=null;if(!P.nick)openRegister();else if(af)af();else openRank('all','acc');return}si++;if(si<STORY().length)pageStory();else{$('#story').classList.remove('on');startWorld()}};
 setInterval(()=>{if(P&&mode==='world')backupLocal('게임 중 자동 백업')},300000);
 function startWorld(){twFix();backupLocal('게임 시작');if(NET.team&&!NET.started&&!LB){openLobby(startWorld);return}mode='world';if(P&&!P.tut)setTimeout(()=>{if(mode==='world')openTut(0)},700);enter(0);hud();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();focused=document.hasFocus();setTimeout(()=>toast(matchMedia('(pointer:coarse)').matches?'◀ ▶로 걷고 점프! 오른쪽 끝 포털에서 ▲들어가기를 누르면 숲으로 가요.':'A, D로 걷고 Space로 점프! 오른쪽 끝 포털에서 W를 누르면 숲으로 가요.'),1500)}
 
@@ -1846,11 +1853,11 @@ async function teacherView0(back,sortBy='lv',q='',fresh=true){
  const when=t=>{if(!t)return'';const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
  const sb=(k,n)=>`<button data-s="${k}" ${sortBy===k?'class="pri"':''}>${n}</button>`;
  T0.innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 4px;text-align:center">👩‍🏫 학생 기록 보기 <span style="font-size:16px;color:var(--dim)">(전체 캐릭터 ${rows.length}개${q.trim()?` · 찾은 것 ${L.length}개`:''})</span></h2>
- <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('atk','공격력')}${sb('def','방어력')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="🔍 찾기: 이름·아이디·학교·반·레벨 (예: 나벌키, ㄴㅂㅋ, 1반, 묘곡 6-1)" value="${esc(q)}" style="flex:1;min-width:220px"><button id="tvr">새로고침</button><button id="tvall">${TVALL?'⭐ 대표 캐릭터만 보기':'👥 모든 캐릭터 보기'}</button><button id="tvb">돌아가기</button></div>
+ <div class="row" style="flex-wrap:wrap;gap:6px;align-items:center">정렬: ${sb('lv','레벨')}${sb('acc','정확도')}${sb('floor','탑 층')}${sb('atk','공격력')}${sb('def','방어력')}${sb('cls','학교·반')}${sb('name','이름')}${sb('recent','최근 접속')}<input id="tvq" placeholder="🔍 찾기: 이름·아이디·학교·반·레벨 (예: 나벌키, ㄴㅂㅋ, 1반, 묘곡 6-1)" value="${esc(q)}" style="flex:1;min-width:220px"><button id="tvr">새로고침</button><button id="tvmail">✉️ 모든 메시지</button><button id="tvall">${TVALL?'⭐ 대표 캐릭터만 보기':'👥 모든 캐릭터 보기'}</button><button id="tvb">돌아가기</button></div>
  <div class="scroll" style="margin-top:8px;max-height:52vh;overflow:auto"><table class="rk" style="font-size:14px;white-space:nowrap"><thead><tr><th>아이디</th><th>이름(별명)</th><th>학교</th><th>반</th><th>레벨</th><th>정확도</th><th>맞힘/틀림</th><th>무한의 탑</th><th>마왕</th><th>⚔️ 공격력</th><th>🛡 방어력</th><th>❤ 체력</th><th>🐾 펫</th><th>장비</th><th>코인</th><th>마지막 저장</th><th>관리</th></tr></thead><tbody>
  ${L.map(r=>`<tr><td>${esc(r.id)}${r.main?'':' <span style="color:var(--dim)">(다른 캐릭터)</span>'}${r.rankOnly?' <span style="color:var(--dim)">(랭킹 기록)</span>':''}${r.pend?' <span style="color:var(--gold)">⏳ 학생이 접속하면 전달돼요</span>':''}</td><td>${r.star1?'⭐ ':''}${esc(r.nick)}${r.star1&&r.nsub&&!TVALL?` <span style="color:var(--dim);font-size:12px">(+캐릭터 ${r.nsub}개)</span>`:''}${r.sub?' <span style="color:var(--dim);font-size:12px">(대표 아님)</span>':''}</td><td>${esc(r.school)}</td><td>${esc(r.cls)}</td><td>${r.lv}</td><td>${r.ok+r.ng?Math.round(ac(r)*100)+'%':'-'}</td><td>${r.ok} / ${r.ng}</td><td>${r.floor?r.floor+'층':'-'}</td><td>${r.clear?'👑':''}</td>${r.rankOnly?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':`<td><b>${r.atkV??'-'}</b></td><td><b>${r.defV??'-'}</b></td><td>${r.hpV??'-'}</td><td style="white-space:normal;min-width:140px;font-size:13px">${(r.petL||[]).length?r.petL.map(p=>`${p.on?'✅':''}${esc(p.n)} Lv${p.l}`).join(', '):'없음'}</td><td style="font-size:13px;white-space:normal;min-width:200px">${r.job?`<b>${esc(r.job)}</b> · `:''}⚔ ${esc(r.wN||'')}${r.wup?' +'+r.wup:''} · 🛡 ${esc(r.aN||'')}${r.aup?' +'+r.aup:''}${r.skN?` · 👕 ${esc(r.skN)}`:''}${r.crown?' · 👑 왕관':''}${r.star?` · ★${r.star}`:''}</td>`}<td>${r.rankOnly?'-':r.coin}</td><td>${when(r.st)}</td><td><button data-ed="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">✏️ 고치기</button> <button data-gf="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🎁 선물</button> <button data-pn="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">⚠️ 벌칙</button>${r.main?` <button class="red" data-dl="${L.indexOf(r)}" style="font-size:13px;padding:3px 8px;min-height:0">🗑 지우기</button>`:''}</td></tr>`).join('')||'<tr><td colspan="17">아직 기록이 없어요.</td></tr>'}</tbody></table></div>
  <p style="color:var(--dim);font-size:14px;margin:6px 0 0">※ 이제 아이디 없이 하는 학생도 게임을 하면 자동으로 여기에 나와요("(아이디 없음)"). "(기기에만 저장)·(랭킹 기록)"은 오늘 업데이트 전에 마지막으로 한 학생이라 랭킹 기록만 보여요. 그 학생이 게임을 한 번 더 켜면 모든 기록이 보이고 고칠 수도 있어요.</p></div>`;
- T0.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>teacherView(back,b.dataset.s,$('#tvq').value,false));$('#tvr').onclick=()=>teacherView(back,sortBy,$('#tvq').value);$('#tvall').onclick=()=>{TVALL=!TVALL;teacherView(back,sortBy,$('#tvq').value,false)};$('#tvb').onclick=back;
+ T0.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>teacherView(back,b.dataset.s,$('#tvq').value,false));$('#tvr').onclick=()=>teacherView(back,sortBy,$('#tvq').value);$('#tvmail').onclick=()=>adminMail(()=>teacherView(back,sortBy,$('#tvq')?$('#tvq').value:''));$('#tvall').onclick=()=>{TVALL=!TVALL;teacherView(back,sortBy,$('#tvq').value,false)};$('#tvb').onclick=back;
  $('#tvq').onkeydown=e=>{if(e.key==='Enter')teacherView(back,sortBy,$('#tvq').value,false)};
  $('#tvq').oninput=e=>{if(e.isComposing)return;clearTimeout(TVT);TVT=setTimeout(()=>{const v=$('#tvq').value;teacherView(back,sortBy,v,false).then(()=>{const i=$('#tvq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}})},250)};
  $('#tvq').addEventListener('compositionend',()=>$('#tvq').oninput({}));
@@ -1972,7 +1979,7 @@ function acctScreen(back){
 /* ===== 업데이트 소식: 새 버전마다 맨 위에 한 줄 추가 (id가 바뀌면 모든 기기에서 한 번 보여요) ===== */
 function showNotes(){try{if(!P||!Array.isArray(P.notes)||$('#noteov')||$('#newsov'))return;const L=P.notes.filter(n=>!n.seen);if(!L.length)return;
  const ov=document.createElement('div');ov.id='noteov';ov.style.cssText='position:fixed;inset:0;background:#000a;z-index:9998;display:flex;align-items:center;justify-content:center;padding:12px';
- ov.innerHTML=`<div style="background:var(--panel,#1f2340);border:3px solid var(--gold,#f2c14e);border-radius:18px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;color:#fff;text-align:center">${L.map(n=>`<div style="margin:6px 0 14px"><div style="font-size:44px">${n.pen?'⚠️':'🎁'}</div><div style="font-size:21px;line-height:1.5;color:${n.pen?'#ff8fa3':'var(--gold,#f2c14e)'}">${n.gm?'🛡 길드원 ':''}<b>${esc(n.from)}</b> 님이 ${n.pen?'벌로 ':''}(${esc(n.what||'')})를 ${n.pen?'하셨습니다!':'주셨습니다!'}</div>${n.msg?`<div style="margin-top:8px;background:#ffffff14;border-radius:12px;padding:10px 12px;font-size:18px">💬 ${esc(n.msg)}</div>`:''}</div>`).join('')}
+ ov.innerHTML=`<div style="background:var(--panel,#1f2340);border:3px solid var(--gold,#f2c14e);border-radius:18px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;color:#fff;text-align:center">${L.map(n=>n.mail?`<div style="margin:6px 0 14px"><div style="font-size:44px">✉️</div><div style="font-size:21px;color:#7fffd4"><b>${esc(n.from)}</b> 님이 메시지를 보냈어요!</div><div style="margin-top:8px;background:#ffffff14;border-radius:12px;padding:10px 12px;font-size:18px">💬 ${esc(n.msg||'')}</div><div style="font-size:14px;color:var(--dim)">답장은 위의 ✉️ 메시지 버튼(N)에서 할 수 있어요.</div></div>`:`<div style="margin:6px 0 14px"><div style="font-size:44px">${n.pen?'⚠️':'🎁'}</div><div style="font-size:21px;line-height:1.5;color:${n.pen?'#ff8fa3':'var(--gold,#f2c14e)'}">${n.gm?'🛡 길드원 ':''}<b>${esc(n.from)}</b> 님이 ${n.pen?'벌로 ':''}(${esc(n.what||'')})를 ${n.pen?'하셨습니다!':'주셨습니다!'}</div>${n.msg?`<div style="margin-top:8px;background:#ffffff14;border-radius:12px;padding:10px 12px;font-size:18px">💬 ${esc(n.msg)}</div>`:''}</div>`).join('')}
  <button class="pri" id="noteok" style="font-size:20px">확인</button></div>`;
  document.body.appendChild(ov);clearKeys&&clearKeys();try{sfx('gold')}catch(_){}const done=()=>{for(const n of P.notes)n.seen=1;save();ov.remove()};$('#noteok').onclick=done;setTimeout(()=>{const b=$('#noteok');if(b)b.focus()},80)}catch(e){}}
 setInterval(()=>{if(P&&(mode==='world'||mode==='menu'))showNotes()},1500);
@@ -2339,7 +2346,7 @@ async function gHome(g,msg){const me=NET.uid,own=g.owner===me;try{await gPatch(g
  if($('#grnf')){$('#grn').onkeydown=e=>e.stopPropagation();$('#grnf').onsubmit=async e=>{e.preventDefault();const nm=$('#grn').value.trim().slice(0,12);if(!nm||nm===g.name)return;
   try{await gPatch(g.id,{name:nm,t:Date.now()});openGuild(`길드 이름을 <b>${esc(nm)}</b>(으)로 바꿨어요!`)}catch(er){openGuild(er.code===403?'이름을 바꿀 수 없어요. 서버 규칙을 붙여 넣었는지 확인해 주세요.':netMsg(er,'길드'))}}}
  if($('#gdsf')){$('#gds').onkeydown=e=>e.stopPropagation();$('#gdsf').onsubmit=async e=>{e.preventDefault();const d=$('#gds').value.trim().slice(0,40);if(d===(g.desc||''))return;try{await gPatch(g.id,{desc:d,t:Date.now()});openGuild('길드 소개를 바꿨어요!')}catch(er){openGuild(er.code===403?'소개를 바꿀 수 없어요. 나벌키 님이 새 서버 규칙을 붙여 넣어야 해요.':netMsg(er,'길드'))}}}
- $('#gsf').onsubmit=async e=>{e.preventDefault();const x=$('#gsx').value.trim().slice(0,100);if(!x)return;$('#gsx').value='';try{await fs(`/guilds/${g.id}/chat`,{method:'POST',body:JSON.stringify({fields:encF({u:me,n:String(P.nick).slice(0,12),x,t:Date.now()})})})}catch(er){}openGuild()};
+ $('#gsf').onsubmit=async e=>{e.preventDefault();const x=$('#gsx').value.trim().slice(0,100);if(!x)return;if(badW(x)){$('#gsx').value='';openGuild(swearHit());return}$('#gsx').value='';try{await fs(`/guilds/${g.id}/chat`,{method:'POST',body:JSON.stringify({fields:encF({u:me,n:String(P.nick).slice(0,12),x,t:Date.now()})})})}catch(er){}openGuild()};
  $('#mbox').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(!confirm('이 길드원을 내보낼까요?'))return;try{await gPatch(g.id,{['m.'+b.dataset.k]:null,t:Date.now()})}catch(er){}openGuild('길드원을 내보냈어요.')});
  $('#glv').onclick=async()=>{if(!confirm(own&&M.length===1?'길드를 없앨까요? 되돌릴 수 없어요.':'정말 길드에서 나갈까요?'))return;
   try{if(own&&M.length===1)await fs(`/guilds/${g.id}`,{method:'DELETE'});else if(own){const nx=M.find(([u])=>u!==me);await gPatch(g.id,{owner:nx[0],on:String(nx[1].nick).slice(0,12),['m.'+me]:null,t:Date.now()})}else await gPatch(g.id,{['m.'+me]:null,t:Date.now()})}catch(er){}
@@ -2461,6 +2468,7 @@ function openGift(st){if(!P)return;
  $('#ggo').onclick=async()=>{const n=(id,mx)=>Math.max(0,Math.min(mx,Math.floor(+$('#'+id).value||0)));
   const d=giftClean({coin:n('gc',P.coin|0),pot:n('gp',P.pot|0),sp:n('gs',P.sp|0),w:$('#gw').value?[+$('#gw').value]:[],a:$('#ga').value?[+$('#ga').value]:[],msg:$('#gm').value.trim()});
   if(!d.coin&&!d.pot&&!d.sp&&!d.w.length&&!d.a.length){$('#gmsg').textContent='선물할 것을 골라 주세요.';return}
+  if(badW(d.msg)){$('#gmsg').innerHTML=swearHit();return}
   if(d.w.includes(P.w)||d.a.includes(P.a)){$('#gmsg').textContent='끼고 있는 장비는 줄 수 없어요.';return}
   const bk=JSON.stringify(P);P.coin-=d.coin;P.pot-=d.pot;P.sp=(P.sp|0)-d.sp;if(d.w.length)P.ow=(P.ow||[0]).filter(i=>!d.w.includes(i));if(d.a.length)P.oa=(P.oa||[0]).filter(i=>!d.a.includes(i));save();hud();
   $('#ggo').disabled=true;$('#gmsg').textContent='보내는 중…';
@@ -2498,7 +2506,8 @@ async function rankRescueOffer(){try{await fbAuth();const uid=NET.uid;if(!uid)re
 const MAINK='wonju-main';const getMain=()=>{try{return localStorage.getItem(MAINK)||''}catch(e){return''}};const setMain=id=>{try{id?localStorage.setItem(MAINK,id):localStorage.removeItem(MAINK)}catch(e){}};
 /* 비밀 숫자 계정: 별명·학교·반이 바뀌면 계정도 같이 옮겨요. 실패하면 오류 글을 돌려줘요 */
 async function infoMove(o){if(!/^i_/.test(ACCT.id||''))return'';const nid=infoId(o);if(nid===ACCT.id)return'';try{await fbAuth();const j=await authCall('update',{idToken:NET.tok,email:idMail(nid),returnSecureToken:true});setTok(j.idToken,j.localId||NET.uid,j.expiresIn,j.refreshToken);ACCT.id=nid;return''}catch(e){return/EMAIL_EXISTS/.test(e.message||'')?'이 별명·학교·학년·반으로 된 캐릭터가 이미 있어요. 다른 별명을 써 주세요.':'지금은 바꿀 수 없어요. 로그아웃한 뒤 원래 정보와 비밀 숫자로 다시 들어와서 바꿔 주세요. '+acctMsg(e)}}
-async function mainSync(){const keep=P;try{for(const c of [load(),...loadChars()].filter(Boolean)){if(!c.clear||!c.nick)continue;P=Object.assign(NEW(),c);await pushRank()}}catch(e){}finally{P=keep}}
+async function mainSync(){try{const cur=P&&P.id?P:load();const L=[cur,...loadChars()].filter(c=>c&&c.clear&&c.nick);const seen=new Set();for(const c of L){if(seen.has(c.id))continue;seen.add(c.id);await pushRank(Object.assign(NEW(),c))}}catch(e){}}
+setTimeout(()=>{try{if(ONLINE())mainSync()}catch(e){}},7000);setInterval(()=>{try{if(ONLINE()&&P)mainSync()}catch(e){}},30*60000);
 /* 같은 별명 막기: 띄어쓰기·대소문자는 무시하고, 다른 사람(다른 계정)이 쓰는 별명이면 막아요 */
 const nkey=v=>String(v||'').replace(/\s+/g,'').toLowerCase();let NAMEC={t:0,L:[]};
 async function nameList(){if(Date.now()-NAMEC.t<60e3)return NAMEC.L;const L=[];await fbAuth();for(const col of ['dir','ranks']){let tok='';for(let pg=0;pg<8;pg++){const j=await fs(`/${col}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);for(const d of j.documents||[]){const f=decF(d.fields||{});L.push({uid:d.name.split('/').pop().split('_')[0],nick:f.nick,school:f.school,cls:f.cls})}tok=j.nextPageToken;if(!tok)break}}NAMEC={t:Date.now(),L};return L}
@@ -2509,6 +2518,117 @@ async function nameTaken(n,o={}){if(!ONLINE()||!n)return'';const k=nkey(n);if(!k
 async function readFormU(o={}){const n=$('#rn')?$('#rn').value.trim():'';if(P&&nkey(P.nick)===nkey(n))return readForm();const box=$('#rmsg');if(box)box.textContent='별명 확인 중…';
  const s2=$('#rs')?($('#rs').value==='__new'?$('#rs2').value.trim():$('#rs').value):'',c=$('#rg')?`${$('#rg').value}학년 ${$('#rc').value}반`:'';
  const er=await nameTaken(n,{same:o.same,school:s2,cls:c});if(er){if(box)box.innerHTML=er;else $('#rf').insertAdjacentHTML('beforeend',`<p style="color:var(--red)">${er}</p>`);$('#rn').focus();return false}if(box)box.textContent='';return readForm()}
+
+/* ---------- 🚫 나쁜 말 거르기: 쓰면 코인 SWEAR개를 빼고 보내지 않아요 ---------- */
+const SWEAR=100;
+const BADL=['시발','씨발','씨바','씨빨','시빨','쓰발','ㅅㅂ','ㅆㅂ','ㅅ발','시1발','병신','븅신','빙신','ㅂㅅ','ㅄ','개새','개색','개세','새끼','섀끼','쌔끼','ㅅㄲ','좆','ㅈㄴ','존나','졸라','좃','지랄','ㅈㄹ','미친놈','미친년','미친새','엠창','느금','니애미','니엄마','니미','애미','애비','썅','염병','등신','꺼져','닥쳐','죽어라','뒤져','디져','fuck','shit','bitch','sibal','ssibal','tlqkf'];
+function badW(t){const x=String(t||'').toLowerCase().replace(/[\s\d.,!?~^*_\-+=\/\\|'"`:;()\[\]{}<>@#$%&]+/g,'');return!!x&&BADL.some(w=>x.includes(w))}
+function swearHit(){const lost=Math.min(P.coin|0,SWEAR);P.coin=(P.coin|0)-lost;P.swear=(P.swear|0)+1;save();hud();try{sfx('hurt')}catch(e){}toast(`🚫 나쁜 말을 써서 코인 ${lost}개를 잃었어요!`);
+ return`<span style="color:#ff8fa3">🚫 나쁜 말이 들어 있어서 보내지 않았어요. 벌로 <b>코인 ${lost}개</b>를 잃었어요.</span>`}
+
+/* ---------- ✉️ 메시지: 모든 플레이어 중에서 골라 (여러 명도) 보내기 · 주고받은 기록이 남아요 ----------
+   서버의 msgs 에 한 통씩 저장돼요. 보낸 사람·받은 사람과 관리자만 읽을 수 있어요. */
+let MAILT=0,MAILU=0,MAILB=false,MAILC={inb:[],out:[],t:0};
+const msgOf=d=>Object.assign(decF(d.fields||{}),{id:d.name.split('/').pop()});
+async function msgQuery(field){const q=await fs(':runQuery',{method:'POST',body:JSON.stringify({structuredQuery:{from:[{collectionId:'msgs'}],where:{fieldFilter:{field:{fieldPath:field},op:'EQUAL',value:{stringValue:NET.uid}}},limit:500}})});return(q||[]).filter(x=>x.document).map(x=>msgOf(x.document))}
+async function mailLoad(){await fbAuth();const [inb,out]=await Promise.all([msgQuery('to'),msgQuery('fu')]);MAILC={inb,out,t:Date.now()};return MAILC}
+async function mailPull(){if(!ONLINE()||!P||!NET.uid||MAILB)return;MAILB=true;try{await fbAuth();const inb=await msgQuery('to');MAILC.inb=inb;const seen=(+P.mseen||0),first=P.mlast==null,last=(+P.mlast||0);
+  MAILU=inb.filter(m=>(+m.t||0)>seen).length;const nw=inb.filter(m=>(+m.t||0)>last).sort((a,b)=>a.t-b.t);
+  if(first){P.mlast=Math.max(0,...inb.map(m=>+m.t||0));save()}else if(nw.length){P.notes=[...(P.notes||[]),...nw.slice(-3).map(m=>({from:String(m.fn||'친구'),mail:1,msg:m.x,t:Date.now(),seen:0}))].slice(-10);P.mlast=+nw[nw.length-1].t||0;save()}}catch(e){}MAILB=false}
+setInterval(()=>{try{if(P&&(mode==='world'||mode==='menu'))mailPull()}catch(e){}},20000);setTimeout(()=>{try{mailPull()}catch(e){}},4000);
+async function mailPeople(){const L=[],seen=new Set();await fbAuth();for(const col of ['dir','ranks']){let tok='';for(let pg=0;pg<8;pg++){const j=await fs(`/${col}?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);
+  for(const d of j.documents||[]){const key=d.name.split('/').pop(),k=key.lastIndexOf('_');if(k<1)continue;const f=decF(d.fields||{});const id=key.slice(0,k)+'|'+nkey(f.nick);if(seen.has(id))continue;seen.add(id);
+   L.push({to:key.slice(0,k),tc:key.slice(k+1),nick:String(f.nick||''),school:String(f.school||''),cls:String(f.cls||''),lv:f.lv|0,t:typeof f.t==='number'?f.t:Date.parse(f.t)||0})}tok=j.nextPageToken;if(!tok)break}}
+ return L.filter(r=>r.nick&&r.to!==NET.uid).sort((a,b)=>b.t-a.t)}
+const mWhen=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const MAILNOTE='<p style="font-size:13px;color:var(--dim);margin:4px 0;text-align:center">👀 관리자가 메시지를 볼 수도 있어요.</p>';
+async function mailSend(list,x){await fbAuth();let ok=0;for(const r of list){try{await fs('/msgs',{method:'POST',body:JSON.stringify({fields:encF({fu:NET.uid,fc:cidOf2(P),fn:String(P.nick).slice(0,12),to:r.to,tc:String(r.tc||'-').slice(0,24),tn:String(r.nick||r.tn||'친구').slice(0,12),x,t:Date.now()})})});ok++}catch(e){if(!ok&&e.code===403)throw e}}return ok}
+function openMail(st){if(!P)return;st=st||{};
+ if(!ONLINE()){openMenu(`<h2>✉️ 메시지</h2><p>메시지는 게임 웹사이트(heidingna2014-glitch.github.io/wonju)에서 인터넷에 연결되어 있을 때만 할 수 있어요.</p>`);return}
+ if(!P.nick){openMenu(`<h2>✉️ 메시지</h2><p>메시지를 주고받으려면 먼저 <b>별명·학교·반</b>을 정해 주세요.</p>${regForm()}`);bindForm();$('#rf').onsubmit=async e=>{e.preventDefault();if(await readFormU()){DIRS='';dirPush();openMail()}};return}
+ dirPush();
+ const tabs=`<div class="row" style="justify-content:center;gap:8px"><button id="mlin" class="${st.pick||st.chat?'':'pri'}">💬 대화 목록</button><button id="mlnew" class="${st.pick?'pri':''}">✏️ 새 메시지 (여러 명 가능)</button></div>`;
+ const bind=()=>{$('#mlin').onclick=()=>openMail();$('#mlnew').onclick=()=>openMail({pick:1})};
+ const sendBox=(id)=>`<textarea id="${id}" maxlength="80" rows="2" style="width:100%;font-size:18px;border-radius:10px;padding:8px" placeholder="하고 싶은 말 (80자까지)"></textarea><p style="font-size:13px;color:#ff8fa3;margin:2px 0">🚫 욕이나 나쁜 말을 쓰면 보내지지 않고 <b>코인 ${SWEAR}개</b>를 잃어요.</p>`;
+ const trySend=async(list,tx,msgEl,btn,done)=>{const m=tx.value.trim().slice(0,80);if(!m){msgEl.textContent='메시지를 써 주세요.';return}if(badW(m)){tx.value='';msgEl.innerHTML=swearHit();return}if(!list.length){msgEl.textContent='받을 사람을 골라 주세요.';return}if(Date.now()-MAILT<4000){msgEl.textContent='조금만 기다렸다가 보내 주세요.';return}
+  btn.disabled=true;msgEl.textContent='보내는 중…';try{const n=await mailSend(list,m);MAILT=Date.now();try{sfx('coin')}catch(e){}tx.value='';toast(`✉️ ${n}명에게 메시지를 보냈어요!`);done&&done(n)}
+  catch(e){msgEl.textContent=e.code===403?'메시지 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':netMsg(e,'메시지')}btn.disabled=false};
+ /* 한 사람과의 대화 */
+ if(st.chat){const c=st.chat;openMenu(`<h2>💬 ${esc(c.tn)} 님과의 대화</h2>${tabs}<div id="mlc" style="max-height:44vh;overflow:auto;background:#0003;border-radius:10px;padding:8px;margin-top:8px"><p>불러오는 중…</p></div>${sendBox('mltx')}<p id="mlmsg" style="min-height:1.2em;color:var(--gold);text-align:center;margin:2px"></p><div class="row" style="justify-content:center"><button class="pri" id="mlgo">✉️ 보내기</button></div>${MAILNOTE}`);bind();
+  const tx=$('#mltx');tx.onkeydown=e=>e.stopPropagation();
+  const draw=()=>{const L=[...MAILC.inb.filter(m=>m.fu===c.to),...MAILC.out.filter(m=>m.to===c.to)].sort((a,b)=>a.t-b.t);const box=$('#mlc');if(!box)return;
+   box.innerHTML=L.length?L.map(m=>{const me=m.fu===NET.uid;return`<div style="display:flex;justify-content:${me?'flex-end':'flex-start'};margin:4px 0"><div style="max-width:75%;background:${me?'#5ad19a33':'#ffffff18'};border-radius:12px;padding:6px 10px;text-align:left"><div style="font-size:12px;color:var(--dim)">${me?'나 ('+esc(m.fn||'')+')':esc(m.fn||'')} → ${esc(m.tn||'')} · ${mWhen(m.t)}</div><div style="font-size:17px">${esc(m.x)}</div></div></div>`}).join(''):'<p style="color:var(--dim)">아직 주고받은 메시지가 없어요. 먼저 인사해 보세요!</p>';box.scrollTop=box.scrollHeight};
+  mailLoad().then(draw).catch(e=>{$('#mlc').innerHTML=`<p>${esc(netMsg(e,'메시지'))}</p>`});setTimeout(()=>tx.focus(),50);
+  $('#mlgo').onclick=()=>trySend([{to:c.to,tc:c.tc,nick:c.tn}],tx,$('#mlmsg'),$('#mlgo'),()=>{$('#mlmsg').textContent='';mailLoad().then(draw).catch(()=>{})});return}
+ /* 받을 사람 고르기 (여러 명) */
+ if(st.pick){const sel=new Map();openMenu(`<h2>✏️ 새 메시지</h2>${tabs}<p style="margin:6px 0;font-size:15px">받을 사람을 눌러서 골라요. <b>여러 명</b>을 골라도 돼요. (한 번에 20명까지)</p><input id="mlq" maxlength="12" placeholder="🔍 별명·학교·반으로 찾기" style="width:100%;font-size:18px"><div id="mll" class="items" style="margin-top:8px;max-height:30vh;overflow:auto"><p>모든 플레이어를 불러오는 중…</p></div>
+  <p id="mlsel" style="margin:6px 0;color:#7fffd4">아직 아무도 고르지 않았어요.</p>${sendBox('mltx')}<p id="mlmsg" style="min-height:1.2em;color:var(--gold);text-align:center;margin:2px"></p><div class="row" style="justify-content:center"><button class="pri" id="mlgo">✉️ 고른 사람들에게 보내기</button></div>${MAILNOTE}`);bind();
+  const q=$('#mlq'),tx=$('#mltx');q.onkeydown=tx.onkeydown=e=>e.stopPropagation();let L=[];
+  const key=r=>r.to+'_'+r.tc;
+  const selTxt=()=>{$('#mlsel').innerHTML=sel.size?`받는 사람 ${sel.size}명: ${[...sel.values()].map(r=>`<b>${esc(r.nick)}</b>`).join(', ')}`:'아직 아무도 고르지 않았어요.'};
+  const draw=()=>{const k=nkey(q.value);const R=L.filter(r=>!k||nkey(r.nick+r.school+r.cls).includes(k)).slice(0,80);
+   $('#mll').innerHTML=R.length?R.map(r=>`<button data-mi="${L.indexOf(r)}" class="${sel.has(key(r))?'pri':''}" style="text-align:left">${sel.has(key(r))?'✅ ':''}<b>${esc(r.nick)}</b><br><span style="font-size:13px;color:${sel.has(key(r))?'#2b1d2e':'var(--dim)'}">${esc(r.school)} ${esc(r.cls)} · Lv ${r.lv}</span></button>`).join(''):'<p>찾는 플레이어가 없어요.</p>'};
+  $('#mll').onclick=e=>{const b=e.target.closest('[data-mi]');if(!b)return;const r=L[+b.dataset.mi],k=key(r);if(sel.has(k))sel.delete(k);else{if(sel.size>=20){$('#mlmsg').textContent='한 번에 20명까지 고를 수 있어요.';return}sel.set(k,r)}draw();selTxt()};
+  q.oninput=draw;mailPeople().then(x=>{L=x;draw()}).catch(e=>{$('#mll').innerHTML=`<p>${esc(netMsg(e,'플레이어 목록'))}</p>`});
+  $('#mlgo').onclick=()=>trySend([...sel.values()],tx,$('#mlmsg'),$('#mlgo'),n=>{sel.clear();draw();selTxt();$('#mlmsg').textContent=`${n}명에게 보냈어요! "💬 대화 목록"에서 볼 수 있어요.`});return}
+ /* 대화 목록 */
+ openMenu(`<h2>✉️ 메시지 (N)</h2>${tabs}<div id="mlt" style="margin-top:8px;text-align:left"><p style="text-align:center">불러오는 중…</p></div>${MAILNOTE}`);bind();
+ mailLoad().then(({inb,out})=>{const T=new Map();const add=(uid,cid,nm,m)=>{let t=T.get(uid);if(!t){t={to:uid,tc:cid,tn:nm,last:m,n:0,un:0};T.set(uid,t)}if((+m.t||0)>=(+t.last.t||0)){t.last=m;t.tn=nm||t.tn;if(cid&&cid!=='-')t.tc=cid}t.n++};
+  for(const m of inb){add(m.fu,m.fc,m.fn,m);if((+m.t||0)>((+P.mseen||0)))T.get(m.fu).un++}for(const m of out)add(m.to,m.tc,m.tn,m);
+  const L=[...T.values()].sort((a,b)=>b.last.t-a.last.t);const box=$('#mlt');if(!box)return;
+  box.innerHTML=L.length?L.map((t,i)=>`<button data-ci="${i}" style="display:block;width:100%;text-align:left;margin:5px 0;background:${t.un?'#7fffd433':''}"><b style="color:#7fffd4">${esc(t.tn)}</b> <span style="font-size:13px;color:var(--dim)">${mWhen(t.last.t)} · ${t.n}통${t.un?` · <b style="color:#ff8fa3">새 메시지 ${t.un}</b>`:''}</span><br><span style="font-size:16px">${t.last.fu===NET.uid?'나: ':''}${esc(t.last.x)}</span></button>`).join(''):'<p style="text-align:center;color:var(--dim)">아직 주고받은 메시지가 없어요. "✏️ 새 메시지"로 먼저 인사해 보세요!</p>';
+  box.onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;openMail({chat:L[+b.dataset.ci]})};
+  P.mseen=Math.max((+P.mseen||0),...inb.map(m=>+m.t||0),0);MAILU=0;save()}).catch(e=>{const b=$('#mlt');if(b)b.innerHTML=`<p>${e.code===403?'메시지 상자가 아직 열리지 않았어요. 나벌키 님께 "서버 규칙 새로 붙여 넣기"를 부탁해 주세요.':esc(netMsg(e,'메시지'))}</p>`})}
+/* 관리자: 모든 메시지 보기 */
+async function adminMail(back){const T0=$('#trow')||$('#mbox');T0.innerHTML='<p>모든 메시지를 불러오는 중…</p>';let L=[];
+ try{await fbAuth();let tok='';for(let pg=0;pg<20;pg++){const j=await fs(`/msgs?pageSize=300${tok?'&pageToken='+encodeURIComponent(tok):''}`);for(const d of j.documents||[])L.push(msgOf(d));tok=j.nextPageToken;if(!tok)break}}
+ catch(e){T0.innerHTML=`<p>${e.code===403?'서버가 거절했어요. 관리자 아이디로 로그인했는지, 새 서버 규칙을 게시했는지 확인해 주세요.':esc(netMsg(e,'메시지'))}</p><button id="amb">돌아가기</button>`;$('#amb').onclick=back;return}
+ L.sort((a,b)=>b.t-a.t);const bad=m=>badW(m.x);
+ const draw=q=>{const k=nkey(q);const R=L.filter(m=>!k||nkey((m.fn||'')+(m.tn||'')+(m.x||'')).includes(k));
+  $('#aml').innerHTML=R.length?`<table class="rk" style="font-size:14px;width:100%"><thead><tr><th>시간</th><th>보낸 사람</th><th>받은 사람</th><th>내용</th></tr></thead><tbody>${R.slice(0,500).map(m=>`<tr${bad(m)?' style="color:#ff8fa3"':''}><td style="white-space:nowrap">${mWhen(m.t)}</td><td>${esc(m.fn||'')}</td><td>${esc(m.tn||'')}</td><td style="text-align:left">${esc(m.x||'')}</td></tr>`).join('')}</tbody></table>`:'<p>메시지가 없어요.</p>'};
+ T0.innerHTML=`<div style="width:100%;text-align:left"><h2 style="margin:0 0 4px;text-align:center">✉️ 모든 메시지 <span style="font-size:16px;color:var(--dim)">(${L.length}통)</span></h2><div class="row" style="gap:6px"><input id="amq" placeholder="🔍 이름이나 내용으로 찾기" style="flex:1"><button id="amb">돌아가기</button></div><div id="aml" class="scroll" style="margin-top:8px;max-height:56vh;overflow:auto"></div></div>`;
+ const q=$('#amq');q.onkeydown=e=>e.stopPropagation();q.oninput=()=>draw(q.value);draw('');$('#amb').onclick=back}
+
+/* ---------- 🏰 마왕을 물리치면: 성을 되찾는 축하 장면 ---------- */
+function fanfare(){try{const a=ac();if(!a)return;const t0=a.currentTime+.05;[[523,0,.18],[659,.18,.18],[784,.36,.18],[1047,.54,.5],[784,1.1,.16],[1047,1.26,.8]].forEach(([f,s,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+s);g.gain.exponentialRampToValueAtTime(.22,t0+s+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+s+d);o.connect(g);g.connect(a.destination);o.start(t0+s);o.stop(t0+s+d+.05)})}catch(e){}}
+function victory(first,after){if($('#vicov'))return;const prev=mode;mode='victory';clearKeys();fanfare();
+ const ov=document.createElement('div');ov.id='vicov';ov.innerHTML=`<canvas width="960" height="600"></canvas><button class="pri">${first?'이야기 계속 ▶':'계속하기 ▶'}</button>`;document.body.appendChild(ov);
+ const cv=ov.querySelector('canvas'),g=cv.getContext('2d'),btn=ov.querySelector('button');const fit=()=>{const r=Math.min(innerWidth/960,innerHeight/600);cv.style.width=960*r+'px';cv.style.height=600*r+'px'};fit();addEventListener('resize',fit);
+ const name=String(P.nick||HN()),t0=performance.now(),FW=[],CF=[];let last=t0,alive=true,shots=0;
+ const stars=Array.from({length:90},()=>({x:Math.random()*960,y:Math.random()*330,r:Math.random()*1.6+.3,p:Math.random()*6}));
+ const boom=(x,y)=>{const col=['#f2c14e','#7fffd4','#ff8fa3','#b57bff','#6ac8ff','#fff'][Math.floor(Math.random()*6)],n=44;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,v=150+Math.random()*30;FW.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4,col})}try{sfx('open')}catch(e){}};
+ const castle=(k)=>{g.save();g.fillStyle=`rgb(${20+k*40},${22+k*30},${50+k*30})`;const B=455;
+  g.fillRect(300,B-150,360,150);for(let x=300;x<660;x+=30)g.fillRect(x,B-170,18,22);
+  [[250,190],[660,190]].forEach(([x,h])=>{g.fillRect(x,B-h,50,h);for(let i=0;i<3;i++)g.fillRect(x+i*18,B-h-18,12,18)});
+  g.fillRect(430,B-250,100,100);g.beginPath();g.moveTo(420,B-250);g.lineTo(480,B-320);g.lineTo(540,B-250);g.fill();
+  g.fillStyle=`rgba(255,${200+k*40},${80+k*60},${.15+k*.85})`;g.beginPath();g.arc(480,B-200,22,0,7);g.fill();
+  [[275,B-140],[685,B-140],[340,B-90],[400,B-90],[560,B-90],[620,B-90]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,9,0,7);g.fill()});
+  g.fillStyle='#0b0d22';g.beginPath();g.arc(480,B,38,Math.PI,0);g.fill();
+  g.strokeStyle=`rgba(242,193,78,${k})`;g.lineWidth=3;g.beginPath();g.moveTo(480,B-320);g.lineTo(480,B-365);g.stroke();g.fillStyle=`rgba(242,193,78,${k})`;g.beginPath();g.moveTo(480,B-365);g.lineTo(515,B-352);g.lineTo(480,B-340);g.fill();g.restore()};
+ const frame=now=>{if(!alive)return;const t=(now-t0)/1000,dt=Math.min(.05,(now-last)/1000);last=now;
+  const k=Math.min(1,Math.max(0,(t-.6)/2.2));
+  const sky=g.createLinearGradient(0,0,0,600);sky.addColorStop(0,`rgb(${5+k*30},${7+k*40},${26+k*90})`);sky.addColorStop(1,`rgb(${20+k*230},${18+k*150},${40+k*60})`);g.fillStyle=sky;g.fillRect(0,0,960,600);
+  for(const s of stars){g.globalAlpha=(1-k*.7)*(.5+.5*Math.sin(t*2+s.p));g.fillStyle='#fff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()}g.globalAlpha=1;
+  const sy=470-k*190;const sg=g.createRadialGradient(480,sy,10,480,sy,230);sg.addColorStop(0,'rgba(255,240,180,.95)');sg.addColorStop(.25,'rgba(242,193,78,.55)');sg.addColorStop(1,'rgba(242,193,78,0)');g.fillStyle=sg;g.beginPath();g.arc(480,sy,230,0,7);g.fill();
+  g.strokeStyle=`rgba(255,240,180,${k*.5})`;g.lineWidth=2;for(let i=0;i<14;i++){const a=i/14*Math.PI*2+t*.15;g.beginPath();g.moveTo(480+Math.cos(a)*90,sy+Math.sin(a)*90);g.lineTo(480+Math.cos(a)*(150+20*Math.sin(t*3+i)),sy+Math.sin(a)*(150+20*Math.sin(t*3+i)));g.stroke()}
+  castle(k);g.fillStyle=`rgb(${16+k*30},${40+k*60},${30+k*30})`;g.fillRect(0,455,960,145);
+  for(let i=0;i<14;i++){const x=60+i*65+(i%2)*12,j=Math.abs(Math.sin(t*6+i))*k*12;g.fillStyle=['#f2c14e','#ff8fa3','#6ac8ff','#7fffd4'][i%4];g.beginPath();g.arc(x,520-j,11,0,7);g.fill();g.fillRect(x-8,530-j,16,22);if(k>.5){g.fillRect(x-14,512-j-(i%2?8:0),5,16);g.fillRect(x+9,512-j-(i%2?0:8),5,16)}}
+  if(t>1.6&&shots<14&&t>1.6+shots*.55){shots++;boom(160+Math.random()*640,80+Math.random()*200)}
+  for(const f of FW){f.life-=dt;f.vy+=60*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.985;g.globalAlpha=Math.max(0,f.life/1.4);g.fillStyle=f.col;g.beginPath();g.arc(f.x,f.y,2.6,0,7);g.fill()}g.globalAlpha=1;
+  for(let i=FW.length-1;i>=0;i--)if(FW[i].life<=0)FW.splice(i,1);
+  if(t>2&&CF.length<160)for(let i=0;i<3;i++)CF.push({x:Math.random()*960,y:-10,vy:60+Math.random()*80,vx:(Math.random()-.5)*40,r:Math.random()*6,c:['#f2c14e','#ff8fa3','#7fffd4','#b57bff','#fff'][i%5]});
+  for(const c of CF){c.y+=c.vy*dt;c.x+=c.vx*dt+Math.sin(t*3+c.r)*.6;g.fillStyle=c.c;g.save();g.translate(c.x,c.y);g.rotate(t*4+c.r);g.fillRect(-4,-2,8,4);g.restore();if(c.y>610)c.y=-10}
+  const a1=Math.min(1,Math.max(0,(t-1.4)/.8));if(a1>0){g.save();g.globalAlpha=a1;g.textAlign='center';const sc=1+.25*(1-a1);g.translate(480,92);g.scale(sc,sc);g.font='64px "Black Han Sans",Jua,sans-serif';g.lineWidth=10;g.strokeStyle='#2b1d2e';g.strokeText('🏰 성을 되찾았다!',0,0);g.fillStyle='#f2c14e';g.fillText('🏰 성을 되찾았다!',0,0);g.restore()}
+  const a2=Math.min(1,Math.max(0,(t-2.6)/.8));if(a2>0){g.save();g.globalAlpha=a2;g.textAlign='center';g.font='28px Jua,sans-serif';g.lineWidth=6;g.strokeStyle='#2b1d2e';
+   const l1=first?`원주(原主) ${name}, 마침내 왕좌에 오르다!`:`어둠의 마왕을 또 물리쳤다! (${P.kingN|0}번째 승리)`;g.strokeText(l1,480,140);g.fillStyle='#fff';g.fillText(l1,480,140);g.restore()}
+  const a3=Math.min(1,Math.max(0,(t-3.6)/.8));if(a3>0){g.save();g.globalAlpha=a3;g.fillStyle='#0b0d22aa';g.fillRect(250,160,460,32);g.textAlign='center';g.font='18px Jua,sans-serif';g.fillStyle='#f2c14e';
+   g.fillText(`레벨 ${P.lv} · 물리친 몬스터 ${P.kills|0} · 정답률 ${Math.round(acc(P)*100)}%`,480,182);g.restore()}
+  if(t>3.2&&!btn.classList.contains('on')){btn.classList.add('on');btn.focus()}
+  requestAnimationFrame(frame)};
+ requestAnimationFrame(frame);
+ const close=()=>{if(!btn.classList.contains('on'))return;alive=false;removeEventListener('resize',fit);removeEventListener('keydown',kd,true);ov.remove();mode=prev==='victory'?'world':prev;if(mode!=='world')mode='world';hud();if(after)after()};
+ const kd=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}};addEventListener('keydown',kd,true);btn.onclick=close}
+let ENDAFTER=null;
 function charScreen(msg=''){const sv=load(),L=loadChars(),row=(c,i)=>`<div class="it ${i<0?'own':''}" style="align-items:center;text-align:center"><div class="nm">${esc(c.nick||'이름 없음')} <b style="color:var(--gold)">Lv ${c.lv|0}</b></div><div class="up">${c.job&&JOBS[c.job]?JOBS[c.job].n:'직업 아직 없음'}${c.clear?' · 👑 마왕을 물리침':''}${c.floor>1?' · 🗼 '+c.floor+'층':''}</div><div class="p">코인 ${c.coin|0}</div>${getMain()&&getMain()===c.id?'<div style="color:var(--gold);font-weight:bold">⭐ 대표 캐릭터</div>':`<button data-mn="${i}" style="font-size:14px">⭐ 대표 캐릭터로 정하기</button>`}<button data-rn="${i}" style="font-size:14px">✏️ 이름 바꾸기</button>${i<0?'<div>지금 캐릭터</div>':`<button class="pri" data-sw="${i}">이 캐릭터로 하기</button><button class="red" data-del="${i}" style="font-size:14px">지우기</button>`}</div>`;
  $('#trow').innerHTML=`<div style="width:100%;max-width:760px;margin:0 auto;text-align:left"><h2 style="margin:0 0 6px;text-align:center">👥 내 캐릭터 (${L.length+(sv?1:0)} / ${CMAX})</h2><p style="text-align:center">한 사람이 캐릭터를 ${CMAX}명까지 키울 수 있어요. 바꿔도 다른 캐릭터는 그대로 남아 있어요.${ACCT.id?' 아이디에 모두 함께 저장돼요.':''}<br><span style="font-size:15px;color:var(--dim)">⭐ <b>대표 캐릭터</b>를 정하면 랭킹과 관리자 화면에서 그 캐릭터 하나로 보여요. (다른 캐릭터도 계속 할 수 있어요)</span></p>
  <div class="items">${sv?row(sv,-1):''}${L.map(row).join('')}</div><p id="cmsg" style="min-height:1.5em;color:var(--gold);text-align:center">${msg}</p><div class="row" style="justify-content:center"><button id="cbak">🕘 예전 기록 되살리기</button><button id="cbk">돌아가기</button></div></div>`;
@@ -2555,7 +2675,7 @@ addEventListener('keydown',e=>{
   else if(c==='KeyH')openTut(0);
   else if(c==='KeyB')openBag();
   else if(c==='KeyO')openQuest();
-  else if(c==='KeyG')openGift();
+  else if(c==='KeyG')openGift();   else if(c==='KeyN')openMail();
   else if(c==='KeyV')openDuel();
   else if(c==='KeyY')openGuild();
   else if(c==='KeyQ')openStudy();
@@ -2577,7 +2697,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1229054138';
+const BUILD='b1230015934';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
