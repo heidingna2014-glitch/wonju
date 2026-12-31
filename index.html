@@ -2425,7 +2425,7 @@ let DIRS='',DIRT=0,GPB=false;
 async function dirPush(){if(!ONLINE()||!P||!P.nick)return;const sig=[P.nick,P.school,P.cls,P.lv].join('|');if(sig===DIRS&&Date.now()-DIRT<3*3600e3)return;
  try{await fbAuth();const cl=(v,m)=>String(v||'-').slice(0,m)||'-';
   await fs(`/dir/${NET.uid}_${cidOf2(P)}`,{method:'PATCH',body:JSON.stringify({fields:encF({nick:cl(P.nick,12),school:cl(P.school,20),cls:cl(P.cls,12),lv:Math.max(1,Math.min(10000000,P.lv|0)),t:Date.now()})})});DIRS=sig;DIRT=Date.now()}catch(e){}}
-function giftWhat(d){const p=[];if(d.coin)p.push(`코인 ${d.coin}개`);if(d.pot)p.push(`회복 물약 ${d.pot}개`);if(d.sp)p.push(`별 조각 ${d.sp}개`);for(const i of d.w||[])if(WEAP[i])p.push(WEAP[i].n);for(const i of d.a||[])if(ARM[i])p.push(ARM[i].n);return p.join(', ')}
+function giftWhat(d){const p=[];if(d.coin)p.push(`코인 ${d.coin}개`);if(d.pot)p.push(`회복 물약 ${d.pot}개`);if(d.sp)p.push(`별 조각 ${d.sp}개`);for(const i of d.w||[])if(WEAP[i])p.push(wName(i));for(const i of d.a||[])if(ARM[i])p.push(ARM[i].n);return p.join(', ')}
 function giftClean(d){const n=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v||0)));const ix=(a,A)=>(Array.isArray(a)?a:[]).map(x=>x|0).filter(x=>x>0&&x<A.length).slice(0,1);
  return{coin:n(d.coin,GLIM.coin),pot:n(d.pot,GLIM.pot),sp:n(d.sp,GLIM.sp),w:ix(d.w,WEAP),a:ix(d.a,ARM),msg:String(d.msg||'').slice(0,80)}}
 async function giftPull(){if(!ONLINE()||!P||GPB)return;GPB=true;
@@ -2697,7 +2697,7 @@ $('#padset').onclick=()=>{clearKeys();$('#padcfg').classList.add('on')};
 $('#pl').onclick=()=>padSide(false);$('#pr').onclick=()=>padSide(true);$('#pcx').onclick=()=>$('#padcfg').classList.remove('on');
 document.addEventListener('pointerdown',()=>{if(matchMedia('(pointer:coarse)').matches&&screen.orientation&&screen.orientation.lock){const d=document.documentElement;const f=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):null;Promise.resolve(f).then(()=>screen.orientation.lock('landscape')).catch(()=>{})}},{once:true});
 
-const BUILD='b1230023223';
+const BUILD='b1231054445';
 function verCheck(){if(!/^https?:/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/const BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||$('#newver'))return;
  if(mode==='title'){location.reload();return}
  const d=document.createElement('button');d.id='newver';d.className='pri';d.textContent='🆕 새 버전이 나왔어요! 여기를 눌러 새로고침하세요';d.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:9999;font-size:18px;padding:8px 18px';
